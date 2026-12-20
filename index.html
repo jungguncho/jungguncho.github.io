@@ -162,6 +162,25 @@
     .item-meta a:hover {
       text-decoration: underline;
     }
+    .subhead {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+      margin: 0 0 4px;
+    }
+    .subnote {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .subhead + .list,
+    .subnote + .list {
+      margin-top: 12px;
+    }
+    .list + .subhead {
+      margin-top: 26px;
+    }
     .badge {
       display: inline-block;
       font-size: 11.5px;
@@ -231,6 +250,12 @@
         break-after: avoid;
         page-break-after: avoid;
       }
+      .subhead, .subnote {
+        color: #000 !important;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .list + .subhead { margin-top: 18px; }
       .badge, .tag {
         background: none !important;
         box-shadow: none !important;
@@ -284,7 +309,7 @@
     <section>
       <h2>About &amp; Research Interests</h2>
       <p class="bio">
-        I oversee national R&amp;D programs in smart agriculture at the Rural Development Administration (RDA) of Korea, covering AI crop monitoring, agricultural satellite imagery, and intelligent agricultural robotics. My research focuses on orchard climate modeling, apple phenology and chilling dynamics, and sensor-based precision horticulture. My long-term research interest is to understand how crops respond to changing environments and to translate that understanding into practical technologies and sustainable agricultural systems.
+        I oversee national R&amp;D programs in smart agriculture at the Rural Development Administration (RDA) of Korea, covering AI crop monitoring, agricultural satellite imagery, and intelligent agricultural robotics. My research focuses on orchard climate modeling, apple phenology and chilling dynamics, and sensor-based precision horticulture. My current responsibilities include the planning, coordination, and management of national agricultural R&amp;D programs, with a particular focus on smart agriculture, agricultural robotics, AI-driven technologies, and multi-ministry R&amp;D initiatives. My long-term research interest is to understand how crops respond to changing environments and to translate that understanding into practical technologies and sustainable agricultural systems.
       </p>
       <div class="tags">
         <span class="tag">Smart Agriculture R&amp;D</span>
@@ -413,49 +438,56 @@
     </section>
 
     <section>
-      <h2>Selected Grants &amp; Program Leadership</h2>
+      <h2>Selected R&amp;D Program Planning &amp; Research Leadership</h2>
+
+      <h3 class="subhead">National R&amp;D Program Planning</h3>
+      <p class="subnote">Planning and coordination of national agricultural R&amp;D programs, including RDA-led and multi-ministry initiatives.</p>
       <ul class="list">
         <li class="item">
           <p class="item-title">Physical AI Core Technologies for Autonomous Open-Field Agriculture</p>
-          <p class="item-meta">
-            <span class="badge">Program Planning</span> Multi-Ministry Co-Planner (MSIT · MAFRA · RDA) · 2027–2031 · Budget Approved · KRW 22.8B (approx. USD 16.3M)
-          </p>
+          <p class="item-meta"><strong>Role:</strong> Multi-Ministry Co-Planner (MSIT · MAFRA · RDA)</p>
+          <p class="item-meta"><strong>Period:</strong> 2027–2031 | Budget Approved</p>
+          <p class="item-meta"><strong>Total Program Budget:</strong> KRW 22.8B (approx. USD 16.3M)</p>
         </li>
         <li class="item">
           <p class="item-title">AI-Based Crop Monitoring and Diagnosis Platform Development</p>
-          <p class="item-meta">
-            <span class="badge">Program Planning</span> Lead Planner · 2026–2030 · Ongoing · KRW 60.4B (approx. USD 43.1M)
-          </p>
+          <p class="item-meta"><strong>Role:</strong> Lead Planner (RDA)</p>
+          <p class="item-meta"><strong>Period:</strong> 2026–2030 | Ongoing</p>
+          <p class="item-meta"><strong>Total Program Budget:</strong> KRW 60.4B (approx. USD 43.1M)</p>
         </li>
         <li class="item">
           <p class="item-title">Core Technologies for Intelligent Agricultural Robots</p>
-          <p class="item-meta">
-            <span class="badge">Program Planning</span> Co-Planner (MAFRA · RDA) · 2026–2030 · Ongoing · KRW 17.4B (approx. USD 12.4M)
-          </p>
+          <p class="item-meta"><strong>Role:</strong> Joint Program Planner (MAFRA · RDA)</p>
+          <p class="item-meta"><strong>Period:</strong> 2026–2030 | Ongoing</p>
+          <p class="item-meta"><strong>Total Program Budget:</strong> KRW 17.4B (approx. USD 12.4M)</p>
         </li>
         <li class="item">
           <p class="item-title">Agricultural Satellite Imagery Analytics for Data-Driven Crop Observation</p>
-          <p class="item-meta">
-            <span class="badge">Program Planning</span> Lead Planner · 2026–2030 · Ongoing · KRW 16.0B (approx. USD 11.4M)
-          </p>
+          <p class="item-meta"><strong>Role:</strong> Lead Planner (RDA)</p>
+          <p class="item-meta"><strong>Period:</strong> 2026–2030 | Ongoing</p>
+          <p class="item-meta"><strong>Total Program Budget:</strong> KRW 16.0B (approx. USD 11.4M)</p>
         </li>
+      </ul>
+
+      <h3 class="subhead">Research Project Leadership</h3>
+      <ul class="list">
         <li class="item">
           <p class="item-title">Image-Based Precision Physiological and Ecological Diagnosis for Apple and Pear Productivity</p>
-          <p class="item-meta">
-            <span class="badge">Principal Investigator</span> 2021–2023 · KRW 1.80B (approx. USD 1.3M)
-          </p>
+          <p class="item-meta"><strong>Role:</strong> Principal Investigator (PI)</p>
+          <p class="item-meta"><strong>Period:</strong> 2021–2023</p>
+          <p class="item-meta"><strong>Total Project Budget:</strong> KRW 1.80B (approx. USD 1.3M)</p>
         </li>
         <li class="item">
           <p class="item-title">Climate Change Impact Assessment on Fruit Quality and Productivity (Phase 1)</p>
-          <p class="item-meta">
-            <span class="badge">Principal Investigator</span> 2020–2023 · KRW 0.95B (approx. USD 0.7M)
-          </p>
+          <p class="item-meta"><strong>Role:</strong> Principal Investigator (PI)</p>
+          <p class="item-meta"><strong>Period:</strong> 2020–2023</p>
+          <p class="item-meta"><strong>Total Project Budget:</strong> KRW 0.95B (approx. USD 0.7M)</p>
         </li>
         <li class="item">
           <p class="item-title">Phenology and Fruit Quality Changes in Major Fruit Crops</p>
-          <p class="item-meta">
-            <span class="badge">Principal Investigator</span> 2019–2023 · KRW 2.11B (approx. USD 1.5M)
-          </p>
+          <p class="item-meta"><strong>Role:</strong> Principal Investigator (PI)</p>
+          <p class="item-meta"><strong>Period:</strong> 2019–2023</p>
+          <p class="item-meta"><strong>Total Project Budget:</strong> KRW 2.11B (approx. USD 1.5M)</p>
         </li>
       </ul>
     </section>
@@ -515,7 +547,8 @@
         </li>
         <li class="item">
           <p class="item-title">Pilot of an Ultra Light Vehicle — Unmanned Multicopter, Class 1</p>
-          <p class="item-meta">Korea Transportation Safety Authority · Jul 2022 · Instructor Qualification (Jun 2023)</p>
+          <p class="item-meta">Korea Transportation Safety Authority · Jul 2022</p>
+          <p class="item-meta">↳ Instructor Qualification · Jun 2023</p>
         </li>
       </ul>
     </section>
