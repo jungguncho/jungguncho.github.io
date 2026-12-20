@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jung Gun Cho — Smart Agriculture &amp; Orchard Climate Research</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1c242b;
+      --muted: #5a6570;
+      --line: #e4e7eb;
+      --accent: #1f4e5f;
+      --accent-soft: #eef4f6;
+      --tag-bg: #f1f4f6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 44px 24px 72px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 24px;
+    }
+    .lang-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .lang-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    header {
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 29px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .role {
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .affil {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .pill.placeholder {
+      color: var(--muted);
+      border-style: dashed;
+    }
+    section {
+      margin-top: 34px;
+    }
+    h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
+    .bio {
+      margin: 0;
+      font-size: 15.5px;
+      color: #2c363f;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .tag {
+      background: var(--tag-bg);
+      color: #36414b;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    ul.list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .item-title {
+      font-weight: 600;
+      font-size: 15px;
+      margin: 0 0 4px;
+      color: var(--text);
+    }
+    .item-meta {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .item-meta a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .item-meta a:hover {
+      text-decoration: underline;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .slot {
+      border: 1px dashed #cfd6dd;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    [data-lang] { display: none; }
+    body.lang-en [data-lang="en"] { display: block; }
+    body.lang-ko [data-lang="ko"] { display: block; }
+    body.lang-en span[data-lang="en"],
+    body.lang-ko span[data-lang="ko"] { display: inline; }
+  </style>
+</head>
+<body class="lang-en">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="lang-btn" id="toggleLang" type="button">한국어 / English</button>
+    </div>
+
+    <header>
+      <h1>
+        <span data-lang="en">Jung Gun Cho</span>
+        <span data-lang="ko">조정건</span>
+      </h1>
+      <p class="role">
+        <span data-lang="en">Director of Operations, Smart Agriculture Team · Rural Development Administration (RDA), Korea</span>
+        <span data-lang="ko">농촌진흥청 연구정책국 스마트농업팀 사업운영실장 · 농업연구관</span>
+      </p>
+      <p class="affil">
+        <span data-lang="en">Formerly National Institute of Horticultural &amp; Herbal Science · Ph.D. Candidate (ABD), Colorado State University</span>
+        <span data-lang="ko">국립원예특작과학원 과수과(전) · Colorado State University 원예·조경학 박사과정 수료</span>
+      </p>
+      <div class="links">
+        <a class="pill" href="https://orcid.org/0000-0002-7276-5702" target="_blank" rel="noopener">ORCID</a>
+        <a class="pill" href="https://scholar.google.com/citations?hl=ko&amp;user=CNTUNJ0AAAAJ" target="_blank" rel="noopener">Google Scholar</a>
+        <a class="pill placeholder" href="#" onclick="return false;">LinkedIn (link pending)</a>
+        <a class="pill" href="mailto:cho.junggun@gmail.com">cho.junggun@gmail.com</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>About</h2>
+      <p class="bio">
+        I oversee national R&amp;D programs in smart agriculture at the Rural Development Administration (RDA) of Korea, covering AI crop monitoring, agricultural satellite imagery, and intelligent agricultural robotics. My research focuses on orchard climate modeling, apple phenology and chilling dynamics, and sensor-based precision horticulture.
+      </p>
+      <div class="tags">
+        <span class="tag">Smart Agriculture R&amp;D</span>
+        <span class="tag">Apple Phenology &amp; Chilling</span>
+        <span class="tag">Climate Modeling</span>
+        <span class="tag">Precision Horticulture</span>
+        <span class="tag">Spectral Sensing</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Selected Publications</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Apple phenology occurs earlier across South Korea with higher temperatures and increased precipitation</p>
+          <p class="item-meta">
+            <span class="badge">2020</span>
+            <strong>Jung Gun Cho</strong>, Sunil Kumar, Seung Heui Kim, Jeom Hwa Han, Catherine S. Durso, Patrick H. Martin · <em>International Journal of Biometeorology</em> ·
+            <a href="https://doi.org/10.1007/s00484-020-02029-1" target="_blank" rel="noopener">DOI</a>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Climate regulation of fruit-set, orchard synchrony, and future production in apple agroecosystems across the Republic of Korea</p>
+          <p class="item-meta">
+            <span class="badge">2026</span>
+            Arne Buechling, <strong>Jung Gun Cho</strong>, Jakob Pavlin, et al. · <em>bioRxiv (Preprint)</em> ·
+            <a href="https://doi.org/10.64898/2026.08.18.745556" target="_blank" rel="noopener">DOI</a>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Estimation of Apple Leaf Nitrogen Concentration Using Hyperspectral Imaging-Based Wavelength Selection and Machine Learning</p>
+          <p class="item-meta">
+            <span class="badge">2024</span>
+            Si-Hyeong Jang, Jeomhwa Han, <strong>Junggun Cho</strong>, et al. · <em>Horticulturae</em> 10(1), 35 ·
+            <a href="https://doi.org/10.3390/horticulturae10010035" target="_blank" rel="noopener">DOI</a>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Predicting Apple Tree Macronutrients Using Unmanned Aerial Vehicle-Based Hyperspectral Imagery</p>
+          <p class="item-meta">
+            <span class="badge">2024</span>
+            Ye-Seong Kang, Chanseok Ryu, <strong>Jung Gun Cho</strong>, et al. · <em>Drones</em> 8(8), 369 ·
+            <a href="https://doi.org/10.3390/drones8080369" target="_blank" rel="noopener">DOI</a>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Establishment of Optimal Quality Indices and Criteria for Ripening Diagnosis on ‘Hongro’ Apple</p>
+          <p class="item-meta">
+            <span class="badge">2025</span>
+            Seul Ki Lee, <strong>Jung Gun Cho</strong>, Jae Hoon Jeong, Dongyong Lee, Taehwan Shin, Si Hyeong Jang · <em>Journal of Bio-Environment Control</em> 34(1), 27–36 ·
+            <a href="https://doi.org/10.12791/ksbec.2025.34.1.027" target="_blank" rel="noopener">DOI</a>
+          </p>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Patents</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Real-time integrated imaging system using hyperspectral lidar and camera for building 3D spatial information</p>
+          <p class="item-meta">
+            <span class="badge">KR 10-2023-0050626</span>
+            Granted · Filed Apr 18, 2023 · Assignee: Rural Development Administration (RDA)
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Temperature gradient type soil thermostat</p>
+          <p class="item-meta">
+            <span class="badge">KR 10-2021-0178563</span>
+            Granted · Filed Dec 14, 2021 · Assignee: Rural Development Administration (RDA)
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Apparatus for generating artificial frost</p>
+          <p class="item-meta">
+            <span class="badge">KR 10-2021-0178558</span>
+            Granted · Filed Dec 14, 2021 · Inventors: Jung Gun Cho et al. · Assignee: RDA &amp; Dooyoung Nsys
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Apparatus and method for measuring the weight of fruit</p>
+          <p class="item-meta">
+            <span class="badge">KR 10-2020-0177229</span>
+            Granted · Filed Dec 17, 2020 · Assignee: Rural Development Administration (RDA)
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">24 Subdivision of Season Electronic Calendar Device</p>
+          <p class="item-meta">
+            <span class="badge">KR 10-2018-0161084</span>
+            Granted · Filed Dec 13, 2018 · Assignee: Rural Development Administration (RDA)
+          </p>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Awards, Press &amp; Talks</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">2026 RDA Agricultural Technology Grand Prize — Research Award (Team)</p>
+          <p class="item-meta">
+            <span class="badge">Award</span> Rural Development Administration
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">AI-based Smart Irrigation System for Open-Field Orchards (RDA Press Release)</p>
+          <p class="item-meta">
+            <span class="badge">Press</span>
+            RDA Press Release · Oct 24, 2019 ·
+            <a href="https://www.rda.go.kr/board/board.do?dataNo=100000759428&mode=view&prgId=day_farmprmninfoEntry" target="_blank" rel="noopener">Read article (KR)</a>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Orchard Abnormal Weather Prevention &amp; Quality Management System</p>
+          <p class="item-meta">
+            <span class="badge">Media</span>
+            Nongsaro Agricultural Video · 2020 ·
+            <a href="https://www.nongsaro.go.kr/portal/ps/psb/psby/vodPlay.ps?mvpNo=1941" target="_blank" rel="noopener">Watch video (KR)</a>
+          </p>
+        </li>
+        <li class="item slot">
+          + Selected invited talks and lectures can be added here.
+        </li>
+      </ul>
+    </section>
+
+    <footer>
+      <span>Jung Gun Cho · Rural Development Administration</span>
+      <span>Last updated: Dec 2026</span>
+    </footer>
+  </div>
+
+  <script>
+    const btn = document.getElementById('toggleLang');
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('lang-ko');
+      document.body.classList.toggle('lang-en');
+    });
+  </script>
+</body>
+</html>
