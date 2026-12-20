@@ -31,25 +31,6 @@
       margin: 0 auto;
       padding: 44px 24px 72px;
     }
-    .topbar {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 24px;
-    }
-    .lang-btn {
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--muted);
-      font-size: 13px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all .15s ease;
-    }
-    .lang-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
     header {
       padding-bottom: 28px;
       border-bottom: 1px solid var(--line);
@@ -59,6 +40,14 @@
       font-size: 29px;
       font-weight: 700;
       letter-spacing: -0.02em;
+    }
+    .name-ko {
+      font-size: 0.52em;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 8px;
+      vertical-align: middle;
+      letter-spacing: 0;
     }
     .role {
       font-size: 16px;
@@ -240,12 +229,6 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    [data-lang] { display: none; }
-    body.lang-en [data-lang="en"] { display: block; }
-    body.lang-ko [data-lang="ko"] { display: block; }
-    body.lang-en span[data-lang="en"],
-    body.lang-ko span[data-lang="ko"] { display: inline; }
-
     @media print {
       @page { margin: 15mm 16mm; }
       html, body {
@@ -257,7 +240,7 @@
         margin: 0;
         padding: 0;
       }
-      .topbar, .jumpnav, .save-cv-btn, footer {
+      .jumpnav, .save-cv-btn, footer {
         display: none !important;
       }
       header { padding-bottom: 16px; }
@@ -296,7 +279,7 @@
       .badge { border: 1px solid #999; }
       .tag { padding: 0; }
       .tags { gap: 4px 14px; }
-      .bio, .item-meta, .affil, .role { color: #000 !important; }
+      .bio, .item-meta, .affil, .role, .name-ko { color: #000 !important; }
       a, a:visited {
         color: #000 !important;
         text-decoration: none !important;
@@ -310,25 +293,12 @@
     }
   </style>
 </head>
-<body class="lang-en">
+<body>
   <div class="wrap">
-    <div class="topbar">
-      <button class="lang-btn" id="toggleLang" type="button">한국어 / English</button>
-    </div>
-
     <header>
-      <h1>
-        <span data-lang="en">Jung Gun Cho</span>
-        <span data-lang="ko">조정건</span>
-      </h1>
-      <p class="role">
-        <span data-lang="en">Deputy Director &amp; Senior Researcher, Smart Agriculture Team · Rural Development Administration (RDA), Korea</span>
-        <span data-lang="ko">농촌진흥청 연구정책국 스마트농업팀 사업운영실장 · 농업연구관</span>
-      </p>
-      <p class="affil">
-        <span data-lang="en">Formerly with the Fruit Research Division, National Institute of Horticultural &amp; Herbal Science</span>
-        <span data-lang="ko">국립원예특작과학원 과수과(전)</span>
-      </p>
+      <h1>Jung Gun Cho <span class="name-ko" lang="ko">조정건</span></h1>
+      <p class="role">Deputy Director &amp; Senior Researcher, Smart Agriculture Team · Rural Development Administration (RDA), Korea</p>
+      <p class="affil">Formerly with the Fruit Research Division, National Institute of Horticultural &amp; Herbal Science</p>
       <div class="links">
         <a class="pill" href="https://orcid.org/0000-0002-7276-5702" target="_blank" rel="noopener">ORCID</a>
         <a class="pill" href="https://scholar.google.com/citations?hl=en&amp;user=CNTUNJ0AAAAJ" target="_blank" rel="noopener">Google Scholar</a>
@@ -602,12 +572,5 @@
     </footer>
   </div>
 
-  <script>
-    const btn = document.getElementById('toggleLang');
-    btn.addEventListener('click', () => {
-      document.body.classList.toggle('lang-ko');
-      document.body.classList.toggle('lang-en');
-    });
-  </script>
 </body>
 </html>
