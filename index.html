@@ -93,6 +93,11 @@
       color: var(--accent);
       background: var(--accent-soft);
     }
+    button.pill {
+      font-family: inherit;
+      line-height: inherit;
+      cursor: pointer;
+    }
     section {
       margin-top: 34px;
     }
@@ -147,6 +152,9 @@
       color: var(--muted);
       margin: 0;
     }
+    .item-meta + .item-meta {
+      margin-top: 3px;
+    }
     .item-meta a {
       color: var(--accent);
       text-decoration: none;
@@ -186,6 +194,63 @@
     body.lang-ko [data-lang="ko"] { display: block; }
     body.lang-en span[data-lang="en"],
     body.lang-ko span[data-lang="ko"] { display: inline; }
+
+    @media print {
+      @page { margin: 15mm 16mm; }
+      html, body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .wrap {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+      .topbar, .save-cv-btn, footer {
+        display: none !important;
+      }
+      header { padding-bottom: 16px; }
+      h1 { font-size: 24px; }
+      section { margin-top: 22px; }
+      h2 {
+        color: #000;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .item, .item-title, .item-meta, .tag, .badge, .pill {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .item {
+        background: #fff !important;
+        border-color: #bbb;
+        box-shadow: none !important;
+        padding: 10px 12px;
+      }
+      .item-title {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .badge, .tag {
+        background: none !important;
+        box-shadow: none !important;
+        color: #000 !important;
+      }
+      .badge { border: 1px solid #999; }
+      .tag { padding: 0; }
+      .tags { gap: 4px 14px; }
+      .bio, .item-meta, .affil, .role { color: #000 !important; }
+      a, a:visited {
+        color: #000 !important;
+        text-decoration: none !important;
+      }
+      a[href]::after { content: none !important; }
+      .links .pill {
+        background: #fff !important;
+        border: 1px solid #bbb;
+        color: #000 !important;
+      }
+    }
   </style>
 </head>
 <body class="lang-en">
@@ -212,13 +277,14 @@
         <a class="pill" href="https://scholar.google.com/citations?hl=en&amp;user=CNTUNJ0AAAAJ" target="_blank" rel="noopener">Google Scholar</a>
         <a class="pill" href="https://www.rda.go.kr/" target="_blank" rel="noopener">RDA (Official)</a>
         <a class="pill" href="mailto:cho.junggun@gmail.com">cho.junggun@gmail.com</a>
+        <button class="pill save-cv-btn" type="button" onclick="window.print()">Save CV (PDF)</button>
       </div>
     </header>
 
     <section>
-      <h2>About</h2>
+      <h2>About &amp; Research Interests</h2>
       <p class="bio">
-        I oversee national R&amp;D programs in smart agriculture at the Rural Development Administration (RDA) of Korea, covering AI crop monitoring, agricultural satellite imagery, and intelligent agricultural robotics. My research focuses on orchard climate modeling, apple phenology and chilling dynamics, and sensor-based precision horticulture.
+        I oversee national R&amp;D programs in smart agriculture at the Rural Development Administration (RDA) of Korea, covering AI crop monitoring, agricultural satellite imagery, and intelligent agricultural robotics. My research focuses on orchard climate modeling, apple phenology and chilling dynamics, and sensor-based precision horticulture. My long-term research interest is to understand how crops respond to changing environments and to translate that understanding into practical technologies and sustainable agricultural systems.
       </p>
       <div class="tags">
         <span class="tag">Smart Agriculture R&amp;D</span>
@@ -226,7 +292,28 @@
         <span class="tag">Climate Modeling</span>
         <span class="tag">Precision Horticulture</span>
         <span class="tag">Spectral Sensing</span>
+        <span class="tag">Agroclimatology</span>
+        <span class="tag">Crop Ecophysiology</span>
+        <span class="tag">Agricultural Systems Modeling</span>
       </div>
+    </section>
+
+    <section>
+      <h2>Education</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Doctoral Studies in Horticulture (ABD)</p>
+          <p class="item-meta">Department of Horticulture and Landscape Architecture · Colorado State University, USA</p>
+        </li>
+        <li class="item">
+          <p class="item-title">M.S. in Landscape Architecture</p>
+          <p class="item-meta">Sungkyunkwan University, South Korea</p>
+        </li>
+        <li class="item">
+          <p class="item-title">B.S. in Horticulture</p>
+          <p class="item-meta">Chungnam National University, South Korea</p>
+        </li>
+      </ul>
     </section>
 
     <section>
@@ -301,23 +388,26 @@
         <li class="item">
           <p class="item-title">Real-time integrated imaging system using hyperspectral lidar and camera for building 3D spatial information</p>
           <p class="item-meta">
-            <span class="badge">KR 10-2023-0050626</span>
-            Granted · Filed Apr 18, 2023 · Assignee: Rural Development Administration (RDA)
+            <span class="badge">Granted Korean Patent</span>
+            Patent No.: KR 10-2650401 · Application No.: 10-2023-0050626
           </p>
+          <p class="item-meta">Filed: Apr 18, 2023 · Inventors: Jung Gun Cho et al. · Assignee: Rural Development Administration (RDA) &amp; Asia Aero Survey Co., Ltd.</p>
         </li>
         <li class="item">
           <p class="item-title">Temperature gradient type soil thermostat</p>
           <p class="item-meta">
-            <span class="badge">KR 10-2021-0178563</span>
-            Granted · Filed Dec 14, 2021 · Assignee: Rural Development Administration (RDA)
+            <span class="badge">Granted Korean Patent</span>
+            Patent No.: KR 10-2834832 · Application No.: 10-2021-0178563
           </p>
+          <p class="item-meta">Filed: Dec 14, 2021 · Inventors: Jung Gun Cho et al. · Assignee: Rural Development Administration (RDA) &amp; Dooyoung Nsys Co., Ltd.</p>
         </li>
         <li class="item">
           <p class="item-title">Apparatus for generating artificial frost</p>
           <p class="item-meta">
-            <span class="badge">KR 10-2021-0178558</span>
-            Granted · Filed Dec 14, 2021 · Inventors: Jung Gun Cho et al. · Assignee: RDA &amp; Dooyoung Nsys
+            <span class="badge">Granted Korean Patent</span>
+            Patent No.: KR 10-2788754 · Application No.: 10-2021-0178558
           </p>
+          <p class="item-meta">Filed: Dec 14, 2021 · Inventors: Jung Gun Cho et al. · Assignee: Rural Development Administration (RDA) &amp; Dooyoung Nsys Co., Ltd.</p>
         </li>
       </ul>
     </section>
@@ -408,6 +498,24 @@
           <p class="item-meta">
             <span class="badge">2019</span> Rural Development Administration (RDA), Korea
           </p>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Selected Professional Certifications</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Smart Agriculture Manager</p>
+          <p class="item-meta">National Professional Qualification · Ministry of Agriculture, Food and Rural Affairs · Dec 2025</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Engineer Protected Cultivation</p>
+          <p class="item-meta">Human Resources Development Service of Korea (HRD Korea) · Jun 2026</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Pilot of an Ultra Light Vehicle — Unmanned Multicopter, Class 1</p>
+          <p class="item-meta">Korea Transportation Safety Authority · Jul 2022 · Instructor Qualification (Jun 2023)</p>
         </li>
       </ul>
     </section>
