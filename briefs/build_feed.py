@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build feed.xml (RSS 2.0) for the Daily Smart Farm Brief from briefs.json.
+"""Build feed.xml (RSS 2.0) for the Daily Smart Farm Brief blog from briefs.json.
 
 Usage:
     python3 build_feed.py
 
-Run this after adding an entry to briefs.json (the HTML page reads briefs.json
-directly, so nothing else needs rebuilding). Standard library only.
+Run this after adding or editing an entry in briefs.json (the HTML page reads
+briefs.json directly, so nothing else needs rebuilding). Standard library only.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
+from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +25,12 @@ KST = timezone(timedelta(hours=9))
 SITE_URL = "https://jungguncho.github.io/briefs/"
 FEED_URL = SITE_URL + "feed.xml"
 
+SECTION_HEADINGS = {
+    "why": "왜 이 소식이 중요한가",
+    "detail": "핵심 내용과 주요 수치",
+    "link": "교과서 「스마트농업 총론」과의 연결고리 & 현장 시사점",
+}
+
 
 def rfc2822(date_str: str, hour: int = 11, minute: int = 30) -> str:
     y, m, d = (int(x) for x in date_str.split("-"))
@@ -32,6 +39,29 @@ def rfc2822(date_str: str, hour: int = 11, minute: int = 30) -> str:
 
 def cdata(text: str) -> str:
     return "<![CDATA[" + text.replace("]]>", "]]]]><![CDATA[>") + "]]>"
+
+
+def post_url(b: dict) -> str:
+    return SITE_URL + "#post-" + quote(str(b.get("id", "")), safe="")
+
+
+def article_html(b: dict) -> str:
+    """Full blog-post body as HTML for content:encoded."""
+    parts = []
+    lead = b.get("lead")
+    if lead:
+        parts.append("<p><strong>%s</strong></p>" % escape(lead))
+    for i, sec in enumerate(b.get("article", [])):
+        if not isinstance(sec, dict):
+            continue
+        heading = sec.get("heading") or SECTION_HEADINGS.get(sec.get("type"), "섹션 %d" % (i + 1))
+        parts.append("<h4>%s</h4>" % escape(heading))
+        for p in sec.get("paragraphs", []) or []:
+            parts.append("<p>%s</p>" % escape(p))
+        bullets = sec.get("bullets", []) or []
+        if bullets:
+            parts.append("<ul>" + "".join("<li>%s</li>" % escape(x) for x in bullets) + "</ul>")
+    return "".join(parts)
 
 
 def build() -> str:
@@ -51,7 +81,8 @@ def build() -> str:
 
     out = []
     out.append('<?xml version="1.0" encoding="UTF-8"?>')
-    out.append('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">')
+    out.append('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" '
+               'xmlns:content="http://purl.org/rss/1.0/modules/content/">')
     out.append("  <channel>")
     out.append("    <title>%s</title>" % escape(title + (" — " + title_ko if title_ko else "")))
     out.append("    <link>%s</link>" % escape(SITE_URL))
@@ -64,28 +95,41 @@ def build() -> str:
 
     for b in briefs:
         b_date = b.get("date", "")
-        items = []
-        items.append("<h3>%s</h3>" % escape(b.get("title", "")))
-        if b.get("title_en"):
-            items.append("<p><em>%s</em></p>" % escape(b["title_en"]))
-        items.append("<ul>")
-        for s in b.get("summary", []):
-            items.append("<li>%s</li>" % escape(s))
-        items.append("</ul>")
-        if b.get("source"):
-            items.append("<p>출처: %s</p>" % escape(b["source"]))
-        if b.get("url"):
-            items.append('<p><a href="%s">원문 보기</a></p>' % escape(b["url"]))
+        link = post_url(b)
         chapters_line = " · ".join(
             "[%s] %s" % (c, chapters.get(c, {}).get("short", "")) for c in b.get("chapters", [])
         )
+
+        # Short description: lead + 3-line summary + source
+        desc = []
+        if b.get("lead"):
+            desc.append("<p>%s</p>" % escape(b["lead"]))
+        if b.get("summary"):
+            desc.append("<ul>" + "".join("<li>%s</li>" % escape(s) for s in b["summary"]) + "</ul>")
         if chapters_line:
-            items.append("<p>%s</p>" % escape(chapters_line))
+            desc.append("<p>%s</p>" % escape(chapters_line))
+        if b.get("source"):
+            desc.append("<p>출처: %s</p>" % escape(b["source"]))
+        desc.append('<p><a href="%s">글 전문 보기</a></p>' % escape(link))
+
+        # Full content: everything in the on-site blog post
+        full = [article_html(b)]
+        full.append("<hr/>")
+        if b.get("source"):
+            full.append("<p>원문 출처: %s</p>" % escape(b["source"]))
+        if b.get("url"):
+            full.append('<p><a href="%s">%s</a></p>' % (escape(b["url"]), escape(b["url"])))
+        if chapters_line:
+            full.append("<p>%s</p>" % escape(chapters_line))
+        if b.get("tags"):
+            full.append("<p>태그: %s</p>" % escape(", ".join(b["tags"])))
+        if b.get("hashtags"):
+            full.append("<p>%s</p>" % escape(" ".join("#" + h for h in b["hashtags"])))
 
         out.append("    <item>")
         out.append("      <title>%s</title>" % escape(b.get("title", "")))
-        out.append("      <link>%s</link>" % escape(b.get("url", "")))
-        out.append('      <guid isPermaLink="false">%s</guid>' % escape(SITE_URL + "#" + b.get("id", "")))
+        out.append("      <link>%s</link>" % escape(link))
+        out.append('      <guid isPermaLink="true">%s</guid>' % escape(link))
         out.append("      <pubDate>%s</pubDate>" % rfc2822(b_date))
         for c in b.get("chapters", []):
             ch = chapters.get(c, {})
@@ -93,7 +137,8 @@ def build() -> str:
                 "      <category>%s</category>"
                 % escape("%s %s" % (c, ch.get("short", "")))
             )
-        out.append("      <description>%s</description>" % cdata("".join(items)))
+        out.append("      <description>%s</description>" % cdata("".join(desc)))
+        out.append("      <content:encoded>%s</content:encoded>" % cdata("".join(full)))
         out.append("    </item>")
 
     out.append("  </channel>")
