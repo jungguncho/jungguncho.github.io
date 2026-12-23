@@ -169,12 +169,13 @@
     .search-row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       margin-top: 12px;
     }
     .search {
       flex: 1;
       min-width: 0;
+      height: 38px;
       font-family: inherit;
       font-size: 14px;
       line-height: 1.4;
@@ -186,6 +187,57 @@
       -webkit-appearance: none;
       appearance: none;
     }
+    .month-select {
+      flex: 0 0 auto;
+      height: 38px;
+      max-width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 30px 0 11px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2347525d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 11px center;
+    }
+    .month-select:hover { border-color: var(--accent); color: var(--accent); }
+    .month-select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .filter-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .filter-status[hidden] { display: none; }
+    .fchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #cfe0e7;
+      border-radius: 999px;
+      padding: 4px 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fchip:hover { border-color: var(--accent); background: #e4eef2; }
+    .fchip .x { font-size: 11px; opacity: 0.7; margin-left: 1px; }
     .search::placeholder { color: #8b96a1; }
     .search:focus {
       outline: none;
@@ -251,10 +303,31 @@
       font-weight: 500;
     }
     .brief-date {
+      font-family: inherit;
       font-size: 12.5px;
       color: var(--muted);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+    }
+    .date-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-decoration-color: #b3bfc7;
+      text-underline-offset: 3px;
+    }
+    .date-btn:hover {
+      color: var(--accent);
+      text-decoration-style: solid;
+      text-decoration-color: var(--accent);
+    }
+    .date-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
     }
     h2.card-title {
       margin: 0;
@@ -553,8 +626,10 @@
       .chapter-row { padding: 8px 9px 9px; }
       .sub-chips .chip { font-size: 12px; padding: 4px 9px; }
       .sub-head .sub-hint { display: none; }
-      .search-row { flex-direction: column; align-items: stretch; gap: 6px; }
-      .count { text-align: right; }
+      .search-row { flex-wrap: wrap; gap: 8px; }
+      .search { flex: 1 1 100%; }
+      .month-select { flex: 1 1 auto; min-width: 0; }
+      .count { margin-left: auto; text-align: right; }
       .brief-foot { flex-direction: column; align-items: flex-start; }
       .post { padding: 22px 18px 20px; }
       h1.post-title { font-size: 22px; }
@@ -591,8 +666,11 @@
       <div class="search-row">
         <label class="sr-only" for="search">글 검색</label>
         <input id="search" class="search" type="search" placeholder="제목 · 리드 · 본문 · 태그 검색" autocomplete="off" />
+        <label class="sr-only" for="monthFilter">월별 필터</label>
+        <select id="monthFilter" class="month-select" aria-label="월별 필터"></select>
         <span class="count" id="count" aria-live="polite"></span>
       </div>
+      <div class="filter-status" id="filterStatus" aria-live="polite" hidden></div>
     </nav>
 
     <main id="listView">
@@ -617,7 +695,7 @@
   <script>
   (function () {
     var DATA = null;
-    var state = { part: null, chapter: 'all', query: '', postId: null };
+    var state = { part: null, chapter: 'all', month: null, date: null, query: '', postId: null };
 
     // 「스마트농업 총론」 7부 29장 구성 (smartfarm-textbook/TOC.md 기준)
     var PARTS = [
@@ -642,6 +720,8 @@
     var chipsEl = document.getElementById('chapterChips');
     var countEl = document.getElementById('count');
     var searchEl = document.getElementById('search');
+    var monthSelectEl = document.getElementById('monthFilter');
+    var filterStatusEl = document.getElementById('filterStatus');
     var emptyEl = document.getElementById('empty');
     var noteEl = document.getElementById('note');
     var updatedEl = document.getElementById('updated');
@@ -707,7 +787,57 @@
       return lines.join('\n');
     }
 
+    function monthLabel(m) {
+      return m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7), 10) + '월';
+    }
+
+    function monthCount(m) {
+      return entries.filter(function (b) { return String(b.date || '').slice(0, 7) === m; }).length;
+    }
+
+    function dateCount(d) {
+      return entries.filter(function (b) { return b.date === d; }).length;
+    }
+
+    function buildMonthOptions() {
+      var counts = {};
+      entries.forEach(function (b) {
+        var m = String(b.date || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(m)) counts[m] = (counts[m] || 0) + 1;
+      });
+      var months = Object.keys(counts).sort().reverse();
+      var html = '<option value="">전체 기간 (' + entries.length + ')</option>';
+      html += months.map(function (m) {
+        return '<option value="' + esc(m) + '">' + esc(monthLabel(m)) + ' (' + counts[m] + ')</option>';
+      }).join('');
+      monthSelectEl.innerHTML = html;
+      monthSelectEl.value = state.month || '';
+    }
+
+    function syncMonthSelect() {
+      if (monthSelectEl.value !== (state.month || '')) monthSelectEl.value = state.month || '';
+    }
+
+    function renderFilterStatus() {
+      var html = '';
+      if (state.month) {
+        html += '<button type="button" class="fchip" data-clear="month" title="월 필터 해제" aria-label="' +
+          esc(monthLabel(state.month)) + ' 월 필터 해제"><span aria-hidden="true">🗓</span> ' +
+          esc(monthLabel(state.month)) + ' (' + monthCount(state.month) + '건) <span class="x" aria-hidden="true">✕</span></button>';
+      }
+      if (state.date) {
+        html += '<button type="button" class="fchip" data-clear="date" title="날짜 필터 해제" aria-label="' +
+          esc(state.date) + ' 날짜 필터 해제"><span aria-hidden="true">📅</span> ' +
+          esc(state.date) + ' (' + dateCount(state.date) + '건) <span class="x" aria-hidden="true">✕</span></button>';
+      }
+      filterStatusEl.innerHTML = html;
+      filterStatusEl.hidden = html === '';
+      syncMonthSelect();
+    }
+
     function matches(b) {
+      if (state.month && String(b.date || '').slice(0, 7) !== state.month) return false;
+      if (state.date && b.date !== state.date) return false;
       if (state.chapter !== 'all') {
         if ((b.chapters || []).indexOf(state.chapter) === -1) return false;
       } else if (state.part != null) {
@@ -819,7 +949,7 @@
       return '<article class="brief" data-id="' + esc(b.id || '') + '">' +
         '<div class="brief-top">' +
           '<div class="chap-line">' + chapterChipsHtml(b) + '</div>' +
-          '<span class="brief-date">' + esc(b.date) + (b.issue ? ' · ' + esc(b.issue) + '회차' : '') + '</span>' +
+          '<button type="button" class="brief-date date-btn" data-date="' + esc(b.date) + '" title="이 날짜 글만 보기">' + esc(b.date) + '</button>' +
         '</div>' +
         '<h2 class="card-title"><a href="' + esc(href) + '">' + esc(b.title) + '</a></h2>' +
         (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
@@ -850,10 +980,7 @@
       var idx = entries.indexOf(b);
       var newer = idx > 0 ? entries[idx - 1] : null;
       var older = idx >= 0 && idx < entries.length - 1 ? entries[idx + 1] : null;
-      var backHash = '';
-      if (state.chapter && state.chapter !== 'all') backHash = '#' + encodeURIComponent(state.chapter);
-      else if (state.part != null) backHash = '#P' + state.part;
-      var backHref = backHash || '#';
+      var backHref = listHash() || '#';
 
       var sections = (b.article || []).map(function (sec, i) {
         var heading = sec.heading || ({
@@ -890,7 +1017,7 @@
         '<div class="post">' +
           '<div class="post-meta">' +
             '<div class="chap-line">' + chapterChipsHtml(b) + '</div>' +
-            '<span class="brief-date">' + esc(b.date) + (b.issue ? ' · ' + esc(b.issue) + '회차' : '') + ' · 약 ' + readMinutes(b) + '분</span>' +
+            '<span class="brief-date"><button type="button" class="date-btn" data-date="' + esc(b.date) + '" title="이 날짜 글만 보기">' + esc(b.date) + '</button> · 약 ' + readMinutes(b) + '분</span>' +
           '</div>' +
           '<h1 class="post-title">' + esc(b.title) + '</h1>' +
           (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
@@ -922,6 +1049,7 @@
       postView.innerHTML = '';
       document.title = BASE_TITLE;
       renderChips();
+      renderFilterStatus();
       renderList();
     }
 
@@ -941,11 +1069,22 @@
       var h = '';
       try { h = decodeURIComponent(raw); } catch (e) { h = raw; }
       if (h.indexOf('post-') === 0) return { view: 'post', id: h.slice(5) };
-      if (/^P[1-7]$/.test(h)) return { view: 'list', part: parseInt(h.slice(1), 10), chapter: 'all' };
-      if (h && DATA && DATA.chapters && Object.prototype.hasOwnProperty.call(DATA.chapters, h)) {
-        return { view: 'list', part: partOfChapter(h), chapter: h };
-      }
-      return { view: 'list', part: null, chapter: 'all' };
+      var out = { view: 'list', part: null, chapter: 'all', month: null, date: null };
+      if (!h) return out;
+      h.split('&').forEach(function (tok) {
+        if (/^P[1-7]$/.test(tok)) {
+          out.part = parseInt(tok.slice(1), 10);
+          out.chapter = 'all';
+        } else if (tok.indexOf('month=') === 0 && /^\d{4}-\d{2}$/.test(tok.slice(6))) {
+          out.month = tok.slice(6);
+        } else if (tok.indexOf('date=') === 0 && /^\d{4}-\d{2}-\d{2}$/.test(tok.slice(5))) {
+          out.date = tok.slice(5);
+        } else if (DATA && DATA.chapters && Object.prototype.hasOwnProperty.call(DATA.chapters, tok)) {
+          out.part = partOfChapter(tok);
+          out.chapter = tok;
+        }
+      });
+      return out;
     }
 
     function route() {
@@ -963,27 +1102,41 @@
       if (r.view === 'list') {
         state.part = r.part == null ? null : r.part;
         state.chapter = r.chapter || 'all';
+        state.month = r.month || null;
+        state.date = r.date || null;
+        if (state.month && state.date && state.date.slice(0, 7) !== state.month) state.month = null;
       }
       showList();
+    }
+
+    function listHash() {
+      var tokens = [];
+      if (state.chapter && state.chapter !== 'all') tokens.push(encodeURIComponent(state.chapter));
+      else if (state.part != null) tokens.push('P' + state.part);
+      if (state.month) tokens.push('month=' + encodeURIComponent(state.month));
+      if (state.date) tokens.push('date=' + encodeURIComponent(state.date));
+      return tokens.length ? '#' + tokens.join('&') : '';
     }
 
     function syncHash() {
       if (!window.history || !window.history.replaceState) return;
       try {
-        var hash = '';
-        if (state.chapter !== 'all') hash = '#' + encodeURIComponent(state.chapter);
-        else if (state.part != null) hash = '#P' + state.part;
-        var url = window.location.pathname + window.location.search + hash;
+        var url = window.location.pathname + window.location.search + listHash();
         window.history.replaceState(null, '', url);
       } catch (e) { /* ignore */ }
+    }
+
+    function refreshControls() {
+      syncHash();
+      renderChips();
+      renderFilterStatus();
+      renderList();
     }
 
     function setPart(partId) {
       state.part = partId == null ? null : partId;
       state.chapter = 'all';
-      syncHash();
-      renderChips();
-      renderList();
+      refreshControls();
     }
 
     function setChapter(code) {
@@ -993,9 +1146,20 @@
       if (!exists) { setPart(null); return; }
       state.chapter = code;
       state.part = partOfChapter(code);
-      syncHash();
-      renderChips();
-      renderList();
+      refreshControls();
+    }
+
+    function setMonth(m) {
+      state.month = m || null;
+      if (state.date && state.month && state.date.slice(0, 7) !== state.month) state.date = null;
+      refreshControls();
+    }
+
+    function setDate(d) {
+      if (!d) { state.date = null; refreshControls(); return; }
+      state.date = d;
+      if (state.month && d.slice(0, 7) !== state.month) state.month = null;
+      refreshControls();
     }
 
     partsEl.addEventListener('click', function (ev) {
@@ -1014,7 +1178,25 @@
       else setChapter(ch);
     });
 
+    monthSelectEl.addEventListener('change', function () {
+      setMonth(monthSelectEl.value);
+    });
+
+    filterStatusEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.fchip') : null;
+      if (!btn) return;
+      var what = btn.getAttribute('data-clear');
+      if (what === 'date') setDate(null);
+      else if (what === 'month') setMonth(null);
+    });
+
     feedEl.addEventListener('click', function (ev) {
+      var dt = ev.target.closest ? ev.target.closest('.date-btn') : null;
+      if (dt) {
+        ev.preventDefault();
+        setDate(dt.getAttribute('data-date'));
+        return;
+      }
       var chap = ev.target.closest ? ev.target.closest('.chap') : null;
       if (chap) {
         ev.preventDefault();
@@ -1030,6 +1212,12 @@
     });
 
     postView.addEventListener('click', function (ev) {
+      var dt = ev.target.closest ? ev.target.closest('.date-btn') : null;
+      if (dt) {
+        ev.preventDefault();
+        window.location.hash = '#date=' + encodeURIComponent(dt.getAttribute('data-date'));
+        return;
+      }
       var chap = ev.target.closest ? ev.target.closest('.chap') : null;
       if (chap) {
         ev.preventDefault();
@@ -1099,6 +1287,7 @@
           if (data.meta.updated) updatedEl.textContent = 'Last updated: ' + data.meta.updated;
           noteEl.textContent = '총 ' + entries.length + '편 · 피드 구독(RSS): ' + (data.meta.feed || 'feed.xml');
         }
+        buildMonthOptions();
         renderChips();
         route();
       })
