@@ -122,6 +122,32 @@
       margin-left: 4px;
       opacity: 0.65;
     }
+    /* ── 1~7부 은은한 학술 팔레트 (연한 배경 + 짙은 글자, 대비비 AA 이상) ── */
+    [data-part="1"] { --p-bg: #eef2f8; --p-bd: #c6d3e6; --p-fg: #294b78; --p-solid: #355d8f; }
+    [data-part="2"] { --p-bg: #e8f4f2; --p-bd: #b9ddd7; --p-fg: #145e57; --p-solid: #1c766d; }
+    [data-part="3"] { --p-bg: #f0eefb; --p-bd: #cdc7ea; --p-fg: #44398a; --p-solid: #5147a3; }
+    [data-part="4"] { --p-bg: #eaf4ed; --p-bd: #bcdcc6; --p-fg: #1d5f3a; --p-solid: #257a4a; }
+    [data-part="5"] { --p-bg: #faf2e6; --p-bd: #e6cda6; --p-fg: #82480f; --p-solid: #a05c18; }
+    [data-part="6"] { --p-bg: #fbedec; --p-bd: #e7c3be; --p-fg: #8a3c33; --p-solid: #a34a3f; }
+    [data-part="7"] { --p-bg: #eceff6; --p-bd: #bec7da; --p-fg: #1e2f58; --p-solid: #2a3d6b; }
+
+    /* 부 칩: 부 컬러를 은은하게, 선택 시 진한 색으로 강조 */
+    .chip.part:not([data-part="all"]) {
+      color: var(--p-fg);
+      background: var(--p-bg);
+      border-color: var(--p-bd);
+    }
+    .chip.part:not([data-part="all"]):not([aria-pressed="true"]):hover {
+      border-color: var(--p-solid);
+      background: var(--p-bg);
+      color: var(--p-fg);
+    }
+    .chip.part[aria-pressed="true"],
+    .chip.part[aria-pressed="true"]:hover {
+      background: var(--p-solid, var(--accent));
+      border-color: var(--p-solid, var(--accent));
+      color: #ffffff;
+    }
     /* ── 2단 필터: 1줄 부(Part I~VII) 칩 + 선택한 부의 장 칩 ── */
     .part-chips {
       gap: 4px;
@@ -132,12 +158,29 @@
     }
     .part-chips .chip .n { margin-left: 2px; font-size: 11px; }
     .chip:disabled,
-    .chip:disabled:hover {
+    .chip:disabled:hover,
+    .chip.part[data-part]:disabled,
+    .chip.part[data-part]:disabled:hover {
       color: #98a3ad;
       background: #f5f6f7;
       border-color: #e8ebee;
       cursor: default;
       opacity: 0.9;
+    }
+    .chip.sub[data-part] {
+      color: var(--p-fg);
+      border-color: var(--p-bd);
+      background: var(--surface);
+    }
+    .chip.sub[data-part]:hover {
+      border-color: var(--p-solid);
+      color: var(--p-fg);
+    }
+    .chip.sub[aria-pressed="true"],
+    .chip.sub[aria-pressed="true"]:hover {
+      background: var(--p-solid);
+      border-color: var(--p-solid);
+      color: #ffffff;
     }
     .chapter-row {
       margin-top: 8px;
@@ -147,6 +190,11 @@
       background: #f4f8fa;
     }
     .chapter-row[hidden] { display: none; }
+    .chapter-row[data-part] {
+      border-color: var(--p-bd);
+      background: var(--p-bg);
+    }
+    .chapter-row[data-part] .sub-head .part-full { color: var(--p-fg); }
     .sub-head {
       display: flex;
       flex-wrap: wrap;
@@ -278,6 +326,33 @@
       flex-wrap: wrap;
       margin-bottom: 10px;
     }
+    /* 목록 카드 썸네일: 데스크톱은 우측 작은 이미지(DOM은 썸네일 먼저 → row-reverse), 모바일은 상단 배너 */
+    .brief-main {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      gap: 18px;
+    }
+    .brief-info { flex: 1 1 auto; min-width: 0; }
+    .brief-thumb {
+      flex: 0 0 172px;
+      width: 172px;
+      height: 118px;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f3f5f7;
+    }
+    .brief-thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transition: transform 0.25s ease;
+    }
+    .brief:hover .brief-thumb img { transform: scale(1.03); }
     .chap-line { display: flex; flex-wrap: wrap; gap: 5px; }
     .chap {
       display: inline-flex;
@@ -287,20 +362,31 @@
       font-size: 12px;
       font-weight: 600;
       line-height: 1.5;
-      padding: 2px 8px;
+      padding: 1px 7px;
       border-radius: 4px;
-      border: 0;
-      background: var(--accent-soft);
-      color: var(--accent);
+      border: 1px solid transparent;
+      background: var(--p-bg, var(--accent-soft));
+      color: var(--p-fg, var(--accent));
       cursor: pointer;
       white-space: nowrap;
       letter-spacing: 0;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
-    .chap:hover { text-decoration: underline; }
+    .chap:hover { border-color: var(--p-bd, #cfe0e7); }
     .chap.secondary {
-      background: var(--tag-bg);
-      color: var(--muted);
+      background: transparent;
+      color: var(--p-fg, var(--muted));
+      border-color: var(--p-bd, var(--line));
       font-weight: 500;
+    }
+    .chap.secondary:hover { border-color: var(--p-solid, var(--accent)); }
+    .chap.current,
+    .chap.current:hover,
+    .chap.secondary.current,
+    .chap.secondary.current:hover {
+      background: var(--p-solid, var(--accent));
+      border-color: var(--p-solid, var(--accent));
+      color: #ffffff;
     }
     .brief-date {
       font-family: inherit;
@@ -425,12 +511,107 @@
     .post-lead {
       margin: 22px 0 8px;
       padding: 2px 0 2px 16px;
-      border-left: 3px solid var(--accent);
+      border-left: 3px solid var(--p-solid, var(--accent));
       font-size: 17px;
       line-height: 1.8;
       font-weight: 500;
       color: #22313b;
     }
+    /* 본문 figure: 리드 아래, 둥근 모서리, 클릭 시 라이트박스 확대 */
+    .post-figure {
+      margin: 22px 0 4px;
+    }
+    .post-figure .fig-zoom {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f5f7f9;
+      cursor: zoom-in;
+    }
+    .post-figure .fig-zoom:hover { border-color: var(--p-bd, #b9cbd3); }
+    .post-figure .fig-zoom:focus-visible {
+      outline: 2px solid var(--p-solid, var(--accent));
+      outline-offset: 2px;
+    }
+    .post-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 520px;
+      object-fit: contain;
+    }
+    .post-figure figcaption {
+      margin-top: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .post-figure .fig-cap { font-weight: 600; color: #39444e; }
+    .post-figure .fig-credit { display: block; margin-top: 2px; font-size: 12px; color: #7a8792; }
+    .post-view[data-part] .post-section h2::before,
+    .post-view[data-part] .post-section li::before { background: var(--p-solid); }
+
+    /* 라이트박스 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(16, 22, 28, 0.94);
+      cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox figure {
+      margin: 0;
+      max-width: min(1100px, 100%);
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .lightbox img {
+      display: block;
+      max-width: 100%;
+      max-height: 80vh;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      background: #ffffff;
+      box-shadow: 0 12px 44px rgba(0, 0, 0, 0.45);
+    }
+    .lightbox figcaption {
+      margin-top: 12px;
+      max-width: 760px;
+      color: #e6ebef;
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: center;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover { background: rgba(0, 0, 0, 0.6); }
     .post-section {
       margin-top: 30px;
     }
@@ -622,6 +803,15 @@
       .brief { padding: 17px 16px 15px; }
       h2.card-title { font-size: 17px; }
       p.lead { font-size: 14.5px; }
+      .brief-main { flex-direction: column; gap: 11px; }
+      .brief-thumb { flex: 0 0 auto; width: 100%; height: auto; border-radius: 7px; }
+      .brief-thumb img { height: auto; max-height: 200px; object-fit: contain; }
+      .post-figure { margin: 18px 0 2px; }
+      .post-figure img { max-height: 320px; }
+      .post-figure figcaption { font-size: 12px; }
+      .lightbox { padding: 14px; }
+      .lightbox img { max-height: 72vh; }
+      .lightbox figcaption { font-size: 12px; }
       .part-chips .chip { font-size: 11.5px; padding: 5px 7px; }
       .chapter-row { padding: 8px 9px 9px; }
       .sub-chips .chip { font-size: 12px; padding: 4px 9px; }
@@ -692,6 +882,14 @@
     </footer>
   </div>
 
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="그림 크게 보기">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="닫기">✕</button>
+    <figure>
+      <img id="lightboxImg" src="" alt="" />
+      <figcaption id="lightboxCap"></figcaption>
+    </figure>
+  </div>
+
   <script>
   (function () {
     var DATA = null;
@@ -725,6 +923,9 @@
     var emptyEl = document.getElementById('empty');
     var noteEl = document.getElementById('note');
     var updatedEl = document.getElementById('updated');
+    var lightboxEl = document.getElementById('lightbox');
+    var lightboxImg = document.getElementById('lightboxImg');
+    var lightboxCap = document.getElementById('lightboxCap');
 
     var entries = [];
     var BASE_TITLE = document.title;
@@ -744,8 +945,11 @@
       return (b.chapters || []).map(function (c, i) {
         var info = chapterInfo(c);
         var num = String(c).replace(/^Ch\./, '');
-        return '<button type="button" class="chap' + (i === 0 ? '' : ' secondary') + '" data-ch="' + esc(c) +
-          '" title="' + esc(info.title) + '">[Ch.' + esc(num) + '] ' + esc(info.short) + '</button>';
+        var part = partOfChapter(c);
+        return '<button type="button" class="chap' + (i === 0 ? '' : ' secondary') +
+          (state.chapter === c ? ' current' : '') + '" data-ch="' + esc(c) + '"' +
+          (part ? ' data-part="' + part + '"' : '') +
+          ' title="' + esc(info.title) + '">[Ch.' + esc(num) + '] ' + esc(info.short) + '</button>';
       }).join('');
     }
 
@@ -908,10 +1112,12 @@
       var p = partById(state.part);
       if (!p) {
         chapterRowEl.hidden = true;
+        chapterRowEl.removeAttribute('data-part');
         chapterHeadEl.innerHTML = '';
         chipsEl.innerHTML = '';
         return;
       }
+      chapterRowEl.setAttribute('data-part', String(p.id));
       var codes = [];
       entries.forEach(function (b) {
         (b.chapters || []).forEach(function (c) {
@@ -923,7 +1129,7 @@
       chapterHeadEl.innerHTML = '<span class="part-full">' + esc(p.label + ' · ' + p.title) + '</span>' +
         '<span class="sub-hint">Part ' + esc(p.roman) + ' · 장을 고르면 더 좁혀집니다</span>';
 
-      var html = '<button type="button" class="chip sub" data-ch="all" aria-pressed="' +
+      var html = '<button type="button" class="chip sub" data-part="' + p.id + '" data-ch="all" aria-pressed="' +
         (state.chapter === 'all' ? 'true' : 'false') + '">' + esc(p.label) + ' 전체' +
         '<span class="n">' + partCount(p.id) + '</span></button>';
       html += codes.map(function (c) {
@@ -931,7 +1137,7 @@
         var n = entries.filter(function (b) {
           return (b.chapters || []).indexOf(c) !== -1;
         }).length;
-        return '<button type="button" class="chip sub" data-ch="' + esc(c) + '" title="' + esc(info.title) + '"' +
+        return '<button type="button" class="chip sub" data-part="' + p.id + '" data-ch="' + esc(c) + '" title="' + esc(info.title) + '"' +
           ' aria-pressed="' + (state.chapter === c ? 'true' : 'false') + '">' +
           esc(c + ' · ' + info.short) + '<span class="n">' + n + '</span></button>';
       }).join('');
@@ -946,14 +1152,24 @@
 
     function cardHtml(b) {
       var href = '#post-' + encodeURIComponent(b.id || '');
-      return '<article class="brief" data-id="' + esc(b.id || '') + '">' +
+      var thumb = b.image
+        ? '<a class="brief-thumb" href="' + esc(href) + '" tabindex="-1" aria-hidden="true">' +
+            '<img src="' + esc(b.image) + '" alt="" loading="lazy" decoding="async">' +
+          '</a>'
+        : '';
+      return '<article class="brief' + (b.image ? ' has-thumb' : '') + '" data-id="' + esc(b.id || '') + '">' +
         '<div class="brief-top">' +
           '<div class="chap-line">' + chapterChipsHtml(b) + '</div>' +
           '<button type="button" class="brief-date date-btn" data-date="' + esc(b.date) + '" title="이 날짜 글만 보기">' + esc(b.date) + '</button>' +
         '</div>' +
-        '<h2 class="card-title"><a href="' + esc(href) + '">' + esc(b.title) + '</a></h2>' +
-        (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
-        (b.lead ? '<p class="lead">' + esc(b.lead) + '</p>' : '') +
+        '<div class="brief-main">' +
+          thumb +
+          '<div class="brief-info">' +
+            '<h2 class="card-title"><a href="' + esc(href) + '">' + esc(b.title) + '</a></h2>' +
+            (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
+            (b.lead ? '<p class="lead">' + esc(b.lead) + '</p>' : '') +
+          '</div>' +
+        '</div>' +
         '<div class="brief-foot">' +
           '<span class="source">' + esc(b.source || '') + '</span>' +
           '<span class="actions">' +
@@ -974,6 +1190,23 @@
       Array.prototype.forEach.call(chipsEl.querySelectorAll('.chip'), function (el) {
         el.setAttribute('aria-pressed', el.getAttribute('data-ch') === state.chapter ? 'true' : 'false');
       });
+    }
+
+    function postFigureHtml(b) {
+      if (!b.image) return '';
+      var cap = b.image_caption || b.title || '';
+      return '<figure class="post-figure">' +
+        '<button type="button" class="fig-zoom" data-zoom="' + esc(b.image) + '"' +
+          ' data-caption="' + esc(b.image_caption || '') + '"' +
+          ' data-credit="' + esc(b.image_credit || '') + '"' +
+          ' aria-label="그림 크게 보기">' +
+          '<img src="' + esc(b.image) + '" alt="' + esc(cap) + '" loading="lazy" decoding="async">' +
+        '</button>' +
+        '<figcaption>' +
+          (b.image_caption ? '<span class="fig-cap">' + esc(b.image_caption) + '</span>' : '') +
+          (b.image_credit ? '<span class="fig-credit">' + esc(b.image_credit) + '</span>' : '') +
+        '</figcaption>' +
+      '</figure>';
     }
 
     function postHtml(b) {
@@ -1022,6 +1255,7 @@
           '<h1 class="post-title">' + esc(b.title) + '</h1>' +
           (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
           (b.lead ? '<p class="post-lead">' + esc(b.lead) + '</p>' : '') +
+          postFigureHtml(b) +
           sections +
           '<div class="post-sourcebox">' +
             '<div class="src-label">원문 출처</div>' +
@@ -1047,6 +1281,8 @@
       listView.hidden = false;
       postView.hidden = true;
       postView.innerHTML = '';
+      postView.removeAttribute('data-part');
+      closeLightbox();
       document.title = BASE_TITLE;
       renderChips();
       renderFilterStatus();
@@ -1059,10 +1295,37 @@
       controlsEl.hidden = true;
       listView.hidden = true;
       postView.hidden = false;
+      var primaryPart = partOfChapter((b.chapters || [])[0]);
+      if (primaryPart) postView.setAttribute('data-part', String(primaryPart));
+      else postView.removeAttribute('data-part');
       postView.innerHTML = postHtml(b);
       document.title = b.title + ' — 스마트농업 총론 · 최신 동향 아카이브';
       window.scrollTo(0, 0);
     }
+
+    function openLightbox(src, caption, credit) {
+      if (!src) return;
+      lightboxImg.src = src;
+      lightboxImg.alt = caption || '';
+      var text = caption || '';
+      if (credit) text += (text ? ' — ' : '') + credit;
+      lightboxCap.textContent = text;
+      lightboxCap.hidden = !text;
+      lightboxEl.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      if (!lightboxEl || lightboxEl.hidden) return;
+      lightboxEl.hidden = true;
+      lightboxImg.removeAttribute('src');
+      document.body.style.overflow = '';
+    }
+
+    lightboxEl.addEventListener('click', closeLightbox);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !lightboxEl.hidden) closeLightbox();
+    });
 
     function parseHash() {
       var raw = (window.location.hash || '').replace(/^#/, '');
@@ -1212,6 +1475,11 @@
     });
 
     postView.addEventListener('click', function (ev) {
+      var zoom = ev.target.closest ? ev.target.closest('.fig-zoom') : null;
+      if (zoom) {
+        openLightbox(zoom.getAttribute('data-zoom'), zoom.getAttribute('data-caption'), zoom.getAttribute('data-credit'));
+        return;
+      }
       var dt = ev.target.closest ? ev.target.closest('.date-btn') : null;
       if (dt) {
         ev.preventDefault();

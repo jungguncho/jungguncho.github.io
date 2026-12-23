@@ -10,7 +10,7 @@
     "author": "Jung Gun Cho",
     "author_role": "Rural Development Administration, Korea",
     "language": "ko",
-    "updated": "2026-12-23"
+    "updated": "2026-12-24"
   },
   "chapters": {
     "Ch.03": {
@@ -107,6 +107,9 @@
       "title_en": "Inter-Row Corridor Perception in a Greenhouse Orchard Using Grid-Level Fusion of 2D LiDAR and a Depth Camera",
       "source": "Agriculture 16(24):2792 · MDPI · 2026-12-18",
       "url": "https://doi.org/10.3390/agriculture16242792",
+      "image": "images/2026-12-20-greenhouse-corridor-perception-fig1.jpg",
+      "image_caption": "온실 과수원 통로 인식 이동 플랫폼(2D LiDAR·이동 플랫폼·전방 깊이 카메라)",
+      "image_credit": "원문 Figure 1 · Ma et al., Agriculture 16(24):2792 (2026) · CC BY 4.0",
       "lead": "폭 1.0~1.5 m짜리 좁은 온실 과수원 통로에서 자율주행 로봇이 길을 잃지 않으려면 양옆 경계를 안정적으로 봐야 한다. 고가 3D LiDAR 없이 보급형 2D LiDAR와 깊이 카메라를 2D 점유 격자 하나에서 융합해 중심선 추출 성공률 95.4%를 얻은 연구다.",
       "summary": [
         "폭 1.0~1.5m의 좁은 온실 과수원 통로에서 2D LiDAR(SICK TiM781, 780mm)와 깊이 카메라(RealSense D455f, 645mm)를 시공간 정렬해, 점유·자유·미지(unknown) 3상태의 단일 2D 점유 격자에서 통로 경계와 주행 중심선을 뽑았다.",
@@ -180,6 +183,9 @@
       "title_en": "Monitoring Delottococcus aberiae Outbreak Risk in Citrus Orchards Using Sentinel-2 and Machine Learning",
       "source": "Remote Sensing 18(24):4294 · MDPI · 2026-12-12",
       "url": "https://doi.org/10.3390/rs18244294",
+      "image": "images/2026-12-20-citrus-mealybug-sentinel2-fig1.jpg",
+      "image_caption": "스페인 발렌시아 주 75개 감귤 모니터링 필지 위치도(빨간색 = 페로몬 트랩 관측 필지)",
+      "image_credit": "원문 Figure 1 · Guillem-Valls et al., Remote Sens. 18(24):4294 (2026) · CC BY 4.0",
       "lead": "스페인 발렌시아 감귤 과수원 75개 필지에서 Sentinel-2 6밴드 시계열과 ERA5-Land 기온을 결합해 깍지벌레(Delottococcus aberiae) 월별 성충 발생 위험을 예측했다. 7→8월 Random Forest가 유의 위험을 재현율 0.989로 잡았지만, 무시할 위험의 60%에는 오경보가 갔다 — 예찰을 대체하는 것이 아니라 예찰 우선순위를 가리는 '선별 층'이다.",
       "summary": [
         "스페인 발렌시아 감귤 과수원 75개 필지(167.04ha, 2020~2023)에서 Sentinel-2 6밴드 시계열과 ERA5-Land 2m 기온을 결합해 깍지벌레(Delottococcus aberiae) 월별 성충 발생 위험을 예측했다. 이랑 방향에 따른 태양각 왜곡은 HABA(NBAR) 보정으로 줄였다.",
@@ -249,6 +255,9 @@
       "title_en": "Sensor-Driven Digital Twin Framework for Comparative Greenhouse Strawberry Productivity Modelling",
       "source": "Engineering Proceedings 174(1):1 · MDPI · 2026-12-11",
       "url": "https://doi.org/10.3390/engproc2026174001",
+      "image": "images/2026-12-20-strawberry-digital-twin-fig1.jpg",
+      "image_caption": "딸기 온실 IoT 데이터 흐름과 디지털 트윈 아키텍처",
+      "image_credit": "원문 Figure 1 · Barman et al., Eng. Proc. 174(1):1 (2026) · CC BY 4.0",
       "lead": "상업용 딸기 온실에 LoRa 센서와 Node-RED·InfluxDB·Grafana·Streamlit 기반 디지털 트윈을 구축하고, 같은 센서 자료로 4가지 생산성 모델을 비교했다. 기온·습도·광·EC·CO₂ 반응을 단순히 곱하는 모델은 역사적 기준선의 3.3%로 붕괴했고, DLI·GDD 기반 모델이 44.0~58.1%로 현실적인 누적 곡선을 그렸다.",
       "summary": [
         "상업용 딸기 온실에 SenseCAP LoRa 센서(온·습도·광·CO₂·근권 EC)와 Node-RED·InfluxDB·Grafana·Streamlit 기반 디지털 트윈을 구축하고, 같은 센서 자료로 4가지 생산성 모델을 비교했다.",
@@ -397,6 +406,9 @@
       "title_en": "Plant Disease Recognition with Parallel Multi-Scale Receptive Fields and Dynamic-Adaptive Fusion in a Hybrid Vision Transformer",
       "source": "Applied Sciences 16(24):12337 · MDPI · 2026-12-12",
       "url": "https://doi.org/10.3390/app162412337",
+      "image": "images/2026-12-19-msda-vit-plant-disease-fig1.jpg",
+      "image_caption": "MSDA-ViT 전체 구조: 백본, MSC_ResBlock, Vision Transformer",
+      "image_credit": "원문 Figure 1 · Luo et al., Applied Sciences 16(24):12337 (2026) · CC BY 4.0 (원문 PDF 4쪽 300 dpi 렌더링)",
       "lead": "잎 병반 크기가 제각각이고 배경이 복잡한 현장 사진에서 병해를 가려내는 경량 하이브리드 모델 MSDA-ViT가 제안됐다. 주파수 분해로 고·중·저주파 입력을 나눠 병렬 다중 스케일 분기에 넣고 위치별 게이팅으로 융합한 뒤 ViT로 전역 문맥을 잡았다 — 연산량 47.3%를 줄이고도 정확도는 거의 유지했다.",
       "summary": [
         "잎 병반 크기 편차와 복잡한 배경에 맞춰, 주파수 분해(FD)로 고·중·저주파 입력을 나눠 병렬 다중 스케일 분기(3×3·5×5 DSConv·AvgPool)에 넣고 위치별 게이팅(DSAF)으로 융합한 뒤 ViT로 전역 문맥을 잡는 하이브리드 병해 진단 모델 MSDA-ViT를 제안했다.",
@@ -467,6 +479,9 @@
       "title_en": "Early Maize Yield Forecasting from Sentinel-2 Time Series in Two Seasons: Validation Design, Season-Level Error and Stability of Learned Effects",
       "source": "Machine Learning and Knowledge Extraction 8(12):444 · MDPI · 2026-12-11",
       "url": "https://doi.org/10.3390/make8120444",
+      "image": "images/2026-12-19-maize-yield-cross-season-fig1.jpg",
+      "image_caption": "크로아티아 동부 옥수수 연구 지역과 2025·2026년 수확량 모니터 필지",
+      "image_credit": "원문 Figure 1 · Radočaj et al., Mach. Learn. Knowl. Extr. 8(12):444 (2026) · CC BY 4.0",
       "lead": "크로아티아 옥수수 필지 241개·두 시즌 Sentinel-2 시계열로 조기 수확량을 예측하며 검증 설계 4종을 같은 필지에 적용했다. 무작위 화소 분할 R² 0.91~0.93이 무작위 필지 0.55~0.64, 공간 블록 0.23~0.42, 시즌 교차 −0.12~0.40으로 무너졌다 — 모델 선택보다 검증 설계가 성적을 바꿨다.",
       "summary": [
         "크로아티아 동부 판노니아 평원 옥수수 필지 241개(2025년 66개·3,214 ha, 2026년 175개·8,250 ha)의 Sentinel-2 시계열(열시간 9개 시점, 700~1,500 °C·d)으로 RF·XGBoost·NDVI 선형회귀의 조기 수확량 예측을 비교했다.",
@@ -539,6 +554,9 @@
       "title_en": "Nonlinear Adaptive Decoupling Control for Multivariable Environmental Regulation in Plant Factories via LSTM-Based PID Architecture",
       "source": "Agriculture 16(24):2790 · MDPI · 2026-12-18",
       "url": "https://doi.org/10.3390/agriculture16242790",
+      "image": "images/2026-12-19-plant-factory-lstm-pid-fig1.jpg",
+      "image_caption": "연구 대상 식물공장 외부(a)와 내부 토마토 재배실(b)",
+      "image_credit": "원문 Figure 1 · Wang et al., Agriculture 16(24):2790 (2026) · CC BY 4.0",
       "lead": "밀폐형 인공광 식물공장의 온·습도는 강하게 비선형이고 상호 간섭한다. 기존 PID 설비 위에 LSTM이 비선형 동특성을 온라인으로 추정해 PID를 조율하는 구조로, 24시간 시뮬레이션에서 온도 MAE 0.22 °C·습도 0.039%로 기존 PID(0.87 °C·0.18%)를 크게 앞섰다 — 다만 실물 시설 검증은 아직이다.",
       "summary": [
         "중국 랴오닝성 밀폐형 인공광 식물공장(16 m × 6 m × 3 m, 재배 랙 6개)의 2022년 9~12월 토마토 재배 데이터(5분 간격, 환경변수별 약 32,000 표본)로, 선형 적응 디커플링 PID + LSTM 기반 비선형 적응 디커플링 PID + 스위칭 선택기 구조를 제안했다.",
@@ -674,6 +692,9 @@
       "title_en": "Comparison of Two Under-Row Weed Control Strategies in Vineyards: Autonomous Robot vs. Tractor-Based Management",
       "source": "Agronomy 16(24):2504 · MDPI · 2026-12-10",
       "url": "https://doi.org/10.3390/agronomy16242504",
+      "image": "images/2026-12-18-vineyard-under-row-robot-fig1.jpg",
+      "image_caption": "포도원 실험지 항공 전경",
+      "image_credit": "원문 Figure 1 · Luglio et al., Agronomy 16(24):2504 (2026) · CC BY 4.0",
       "lead": "이탈리아 토스카나 포도원에서 자율주행 로봇(VitiBot Bakus-L)의 열 하단 제초와 78 kW 트랙터 관행 방제를 3반복으로 비교했다. 최종 잡초 억제는 대등했고, 로봇은 1회 방제당 1차 에너지 10.75 vs 216.65 kWh/ha·CO₂ 2.89 vs 55.98 kg/ha·작업능률 +55%를 기록했다 — 단, '회차당' 기준이다.",
       "summary": [
         "이탈리아 토스카나 'Le Mortelle' 포도원(Petit Verdot, 이랑 간 2.00 m·주간 0.8 m)에서 2025년 3~7월 관행 트랙터 전략(S1: 78 kW·3,320 kg, 4회 광역·고교란)과 자율주행 로봇 전략(S2: VitiBot Bakus-L, RTK-GPS 2기·60 kWh·2,100 kg, 6회 좁고 얕은 교란)을 완전임의배치 3반복으로 비교했다.",
@@ -814,6 +835,9 @@
       "title_en": "SiFormer: a multi-scale hybrid architecture optimized for edge devices in crop disease detection",
       "source": "Frontiers in Plant Science 17:1925927 · 2026-12-11 · CC BY 4.0",
       "url": "https://doi.org/10.3389/fpls.2026.1925927",
+      "image": "images/2026-12-17-siformer-edge-crop-disease-fig1.jpg",
+      "image_caption": "복잡한 노지 배경의 작물 잎 병해 샘플",
+      "image_credit": "원문 Figure 1 · Dong et al., Front. Plant Sci. 17:1925927 (2026) · CC BY 4.0",
       "lead": "노지 병해 이미지의 병반 크기 편차·불규칙한 형태·복잡한 배경과 엣지 기기의 낮은 추론 지연을 동시에 잡으려고, CNN과 ViT를 비대칭으로 섞은 경량 모델 SiFormer가 제안됐다. PDDD Top-1 80.94%에 1.86M 파라미터·iPhone 14에서 0.57 ms다.",
       "summary": [
         "SiFormer는 얕은 층 합성곱(SIDW — 비대칭 긴 띠 커널 K=13과 점진 결합 분기)으로 국소 무늬·병변 경계를, 깊은 층 어텐션(MS-SHMA — 맨해튼 거리 기반 공간 감쇠 사전 + 후게이팅)으로 전역 의미를 맡기는 비균일 CNN–ViT 혼합 경량 모델이다.",
@@ -883,6 +907,9 @@
       "title_en": "Estimation of Soil Moisture in Agricultural Areas Using Optical Remote Sensing",
       "source": "Agronomy 16(23):2463 · MDPI · 2026-12-04",
       "url": "https://doi.org/10.3390/agronomy16232463",
+      "image": "images/2026-12-17-soil-moisture-optical-rs-fig1.jpg",
+      "image_caption": "연구 지역 위치와 지형 특성",
+      "image_credit": "원문 Figure 1 · Wojtaszek et al., Agronomy 16(23):2463 (2026) · CC BY 4.0",
       "lead": "헝가리 70 ha 정밀농업 포장에서 Sentinel-2·DEM·현장 용적수분함량(VWC) 2년 자료로 11개 원격탐사 지표·모델을 비교했다. OPTRAM이 R²=0.85·LOOCV RMSE 3.66 vol.%로 가장 좋았고, 자동화 M-OPTRAM은 보정 3.25 → 교차검증 5.78 vol.%로 과적합했다.",
       "summary": [
         "헝가리 WREN 실시간 의사결정지원 시스템과 계획 중인 WREN CubeSat 분광 센서 설계를 뒷받침하려고, 코마롬-에스테르곰주 70 ha 포장(경사 12% 초과 약 50%)에서 2022~2023년 현장 VWC(10 cm)와 Sentinel-2·다중해상도 DEM(0.1~30 m)·기상자료를 결합해 11개 원격탐사 지표·모델을 비교했다.",
@@ -954,6 +981,9 @@
       "title_en": "Dawn of Plant Terraforming",
       "source": "Plant-Environment Interactions 7(6):e70264 · New Phytologist Foundation·Wiley · 2026-12-08",
       "url": "https://doi.org/10.1002/pei3.70264",
+      "image": "images/2026-12-17-plant-terraforming-fig1.jpg",
+      "image_caption": "식물 테라포밍 개념도",
+      "image_credit": "원문 Figure 1 · Lin, Plant-Environment Interactions 7(6):e70264 (2026) · CC BY 4.0",
       "lead": "테라포밍을 환경공학이 아닌 식물 생태계공학으로 다시 보는 관점 논문이다. 식물 유전체학·합성생물학·생태모델링을 묶어 증거 등급(E1~E3)과 검증 게이트가 붙은 로드맵(Stage 0~3)을 제시하고, 토양 형성의 유효 단위는 '식물-미생물-기질 공생 단위'라고 주장한다.",
       "summary": [
         "베이징대 Yi Lin 단독 저자의 Viewpoint 논문으로, 식물 유전체학(pangenome)·합성생물학(CRISPR-Cas·합성 미생물 컨소시엄)·생태모델링·'식물 지능'을 묶어 달·화성의 대기·토양·기후를 바꾸는 식물의 역할을 정리하고 증거 등급(E1 직접 실험 / E2 모사·유추 / E3 이론·추측)과 검증 게이트가 붙은 로드맵을 제시한다.",
@@ -1022,6 +1052,9 @@
       "title_en": "Dual-Camera Fusion and Region-Constrained Sequencing for Continuous Robotic Jujube Harvesting",
       "source": "Horticulturae 12(12):1570 · MDPI · 2026-12-15",
       "url": "https://doi.org/10.3390/horticulturae12121570",
+      "image": "images/2026-12-16-jujube-dual-camera-fig1.jpg",
+      "image_caption": "대추 과수원 데이터셋의 4가지 조건",
+      "image_credit": "원문 Figure 1 · Zhang et al., Horticulturae 12(12):1570 (2026) · CC BY 4.0",
       "lead": "대추는 과실이 작고 밀집해 있으며 가려짐·깊이 오차·매니퓰레이터 작업공간 제약이 겹치는 작물이다. 손목·고정 양안 카메라 융합과 구역 제약 시퀀싱으로 연속 다목표 수확을 구현해, 실행시간 28.0%·TCP 이동거리 45.8%를 줄이고 자연 과수원 파지 성공률 92.11%를 얻었다.",
       "summary": [
         "YOLO-AED(YOLOv9s + ADown + ECA + DySample)로 착과·미숙과를 구분(mAP 90.9%, 8.5M)하고, 손목(eye-in-hand)+고정(eye-to-hand) 양안 카메라 관측을 거리 게이트 헝가리안 매칭으로 1:1 결합해 가려진 과실까지 3차원 좌표를 확보(3D RMSE 2.79 mm)했다.",
@@ -1095,6 +1128,9 @@
       "title_en": "From Plant Physiological Sensing to Crop Digital Twins: State Estimation, Synchronization and Closed-Loop Control in Controlled Environment Agriculture",
       "source": "Agriculture 16(23):2672 · MDPI · 2026-12-03",
       "url": "https://doi.org/10.3390/agriculture16232672",
+      "image": "images/2026-12-16-crop-digital-twins-cea-fig1.jpg",
+      "image_caption": "CEA 제어의 세 가지 구조: 설정값 제어, 직접 식물 피드백(3R), 작물 트윈 제어(3M)",
+      "image_credit": "원문 Figure 1 · Karnoutsos et al., Agriculture 16(23):2672 (2026) · CC BY 4.0",
       "lead": "온실 설정값(온도·습도·CO₂)은 작물의 생리 상태를 직접 기술하지 않는다. 식물 생리 센싱이 상태 추정 → 모델 동기화 → 폐루프 제어로 이어지는 사슬을 검토한 리뷰는 구현 연구 37편을 뽑아, 관측→명령이 실제로 연결된 사례도 잎 단위 시제품뿐이고 검증된 폐루프는 없다고 결론냈다.",
       "summary": [
         "아리스토텔레스대 연구팀이 고유 레코드 181건(2020년 이후 61%, 학회논문 51편) 중 구현 연구 37편을 실행 자율성·작물모델 통합·피드백 시점·성과지표로 비교한 서술적 리뷰다. 제어 구조를 (a) 기후 설정값 제어 (b) 직접 식물 피드백(3R) (c) 작물 트윈 제어(3M)로 구분한다.",
@@ -1166,6 +1202,9 @@
       "title_en": "Salinity tolerance and acclimation in hydroponically cultivated lettuce under NaCl stress",
       "source": "Frontiers in Plant Science 17:1840696 · 2026-12-02 · CC BY",
       "url": "https://doi.org/10.3389/fpls.2026.1840696",
+      "image": "images/2026-12-16-lettuce-salinity-fig1.jpg",
+      "image_caption": "상추 심층수경 및 기후실 실험 장치",
+      "image_credit": "원문 Figure 1 · Schiefloe et al., Front. Plant Sci. 17:1840696 (2026) · CC BY",
       "lead": "재생수·소변 유래 비료를 쓰는 폐쇄 수경에서는 NaCl이 축적된다. 상추 'Frillice'를 NaCl 0~240 mM에서 급성·점진으로 노출한 4개 실험에서 40 mM까지는 생체중 손실이 없고 80 mM부터 약 25% 줄었으며, 1주령에 80 mM을 가하면 43% 감소했다.",
       "summary": [
         "노르웨이 LunarPlant 과제(달 기지 인간 배설물 유래 양분을 쓰는 폐쇄 수경)의 일환으로, 상추 'Frillice'를 심층수경(DWC)으로 5주 재배하며 NaCl 0~240 mM을 급성·점진으로 가해 생육·엽록소형광·증산·프롤린·무기원소를 4개 순차 실험으로 측정했다(27 L·15주, 초기 EC 1.9 mS/cm, 16/8시간·20/18 °C, LED PPFD 330 μmol·m⁻²·s⁻¹ R:B=3:1).",
@@ -1237,6 +1276,9 @@
       "title_en": "Learning to Imagine Text Features: Text Simulation Distillation for Lightweight Crop Disease Recognition",
       "source": "Sensors 26(22):7334 · MDPI · 2026-11-19",
       "url": "https://doi.org/10.3390/s26227334",
+      "image": "images/2026-12-15-lite-fig1.jpg",
+      "image_caption": "LITE 텍스트 시뮬레이션 증류 구조",
+      "image_credit": "원문 Figure 1 · Qiu et al., Sensors 26(22):7334 (2026) · CC BY 4.0",
       "lead": "VLM이 만든 텍스트 설명은 학습 때 성능을 올리지만 현장 배포에서는 사진만 들어온다. LITE는 텍스트를 학습 시에만 쓰는 특권 정보로 바꿔, 이미지 특징에서 교사의 텍스트 특징을 '상상'하는 시뮬레이터를 학생 모델 안에 넣었다 — 2.39M 파라미터로 Soybean 98.84%·PlantDoc 67.51%.",
       "summary": [
         "교사(동결): ShuffleNetV2-x2.0 이미지 인코더 + 동결 BERT 텍스트 가지 + 교차모달 어텐션 → 결합 융합 → 분류기(6.56M). 텍스트는 GLM-4.6V가 잎 사진마다 자동 생성. 학생(배포 대상): ShuffleNetV2-x1.0 + 3층 MLP 텍스트 시뮬레이터(약 0.71M) = 2.39M 파라미터로 교사 대비 64% 감소.",
@@ -1306,6 +1348,9 @@
       "title_en": "Enhanced U-Temporal Attention Encoder for Multi-Step NDVI and Vegetation-Condition Forecasting from Sentinel-2 Time Series",
       "source": "Sensors 26(24):7897 · MDPI · 2026-12-14",
       "url": "https://doi.org/10.3390/s26247897",
+      "image": "images/2026-12-15-enhanced-utae-fig1.jpg",
+      "image_caption": "Enhanced U-TAE 다중스텝 NDVI 예측 프레임워크",
+      "image_credit": "원문 Figure 1 · Formichini & Avizzano, Sensors 26(24):7897 (2026) · CC BY 4.0",
       "lead": "Sentinel-2 다중시계열에서 1~8스텝(7~56일) 앞 NDVI를 예측하는 프레임워크가 제안됐다. 기존 U-TAE에 최소 공간 어텐션(MSA)을 더하고 구름 인식 평가 프로토콜로 재보니, 7일 RMSE 0.127·56일 0.184로 지속성 기준선보다 각각 약 43%·39% 낮았다.",
       "summary": [
         "이탈리아 Sant'Anna School of Advanced Studies 연구팀이 U-TAE(U-Net 인코더 + 시간 어텐션 병목 + 디코더)에 최소 공간 어텐션(MSA)을 더해, 다운샘플링된 자기어텐션으로 공간 특징을 적은 연산으로 정제하는 Enhanced U-TAE를 제안했다. 멀티태스크로 미래 NDVI 지도·패치 평균 NDVI·NDVI 임계값 기반 식생 상태 등급을 동시에 예측한다.",
@@ -1376,6 +1421,9 @@
       "title_en": "Comparison of Repeated Harvesting and Successive Single-Harvesting Strategies for Lettuce Production Under Substrate Reuse Relevant to Space Crop Production Conditions",
       "source": "Horticulturae 12(12):1560 · MDPI · 2026-12-14",
       "url": "https://doi.org/10.3390/horticulturae12121560",
+      "image": "images/2026-12-15-lettuce-harvest-strategy-fig1.jpg",
+      "image_caption": "반복 수확(PE)과 연속 단회 수확(CS) 전략 모식도",
+      "image_credit": "원문 Figure 1 · Drew et al., Horticulturae 12(12):1560 (2026) · CC BY 4.0",
       "lead": "장기 우주 임무에서는 같은 배지를 여러 작기 재사용해야 한다. 56일 주기로 배지를 재사용한 상추 시험에서 28일에 지상부를 전부 걷고 같은 배지에 재파종하는 CS는 누적 생지중이 PE보다 80~90% 적었고, 용출액 EC는 2~5배 높았다. 관능 평가는 두 방식이 비슷했다.",
       "summary": [
         "NASA 케네디우주센터·와이오밍대 연구팀이 피트모스 배지(BM6) + 서방성 비료(Osmocote Plus 15–9–12, 7.5 g·L⁻¹)를 56일 주기로 재사용하며, 반복 수확 PE(28·46 DAS 10 cm 이상 잎만 수확 → 56 DAS 전량)와 연속 단회 수확 CS(28 DAS 전량 수확 → 같은 배지 재파종 → 56 DAS 재수확)를 두 시험('Little Gem' 10반복 두상관수 / 'Little Gem'·'Salad Bowl' 각 20반복 저면관수)으로 비교했다.",
@@ -1584,6 +1632,9 @@
       "title_en": "Growth and molecular responses of potato to lunar regolith simulants",
       "source": "npj Microgravity · Nature 계열 · 2026-11-19 · CC BY 4.0",
       "url": "https://doi.org/10.1038/s41526-026-00668-z",
+      "image": "images/2026-12-14-lunar-potato-fig1.jpg",
+      "image_caption": "달 표토 모사토 감자 생육 실험",
+      "image_credit": "원문 Figure 1 · Handy et al., npj Microgravity (2026) · CC BY 4.0",
       "lead": "감자 'Modoc'을 5종 달 표토 모사토에 지렁이 퇴비 0·15·30%로 섞어 온실에서 재배했다. 순수 모사토에서는 생체량이 급감했지만 퇴비 30%(70% 모사토)에서는 대부분 형질이 지구 토양 대조구와 대등해졌고, 괴경 대사체도 거의 같았다 — 다만 Cu·Zn·Al 전이 모니터링이 필요하다.",
       "summary": [
         "오리건주립대 등 연구팀이 감자 'Modoc'을 5종 달 표토 모사토(월해 LMS-1E·JSC-1A, 월고지 LHS-1E·OPRH4W30·NUW-LHT-5M)에 지렁이 퇴비(vermicompost)를 0·15·30%(v/v)로 섞어 통제된 온실에서 재배하고(대조구 아드킨스 사질토), 잎 전사체·괴경 대사체·중금속을 분석했다.",
@@ -2050,6 +2101,9 @@
       "title_en": "Artificial intelligence, robotics, and internet of things in Indian agriculture: current advances, challenges, and future perspectives",
       "source": "Frontiers in Plant Science 17:1918703 · 2026-11-24 · CC BY 4.0",
       "url": "https://doi.org/10.3389/fpls.2026.1918703",
+      "image": "images/fpls-2026-1918703-fig01-advanced-farm-mechanization.jpg",
+      "image_caption": "인도 농기계화와 AI 활용 개요",
+      "image_credit": "원문 Figure 1 · Khadatkar et al., Front. Plant Sci. 17:1918703 (2026) · CC BY 4.0",
       "lead": "인도 농업 전 밸류체인을 대상으로 AI·로보틱스·IoT 적용 사례를 정리한 구조적 문헌 리뷰다. 기술별 정확도·성능과 함께 개발도상국 조건의 경제성·확산 가능성을 같이 평가했고, 데이터 표준·상호운용성 부족을 확산의 병목으로 짚었다.",
       "summary": [
         "ICAR-중앙농업공학연구소(CIAE) 보팔 등 연구진이 농기계화·작물 모니터링·관개·중경제초·수확·식품가공·축산·양봉·양잠·양식 전 밸류체인의 AI·로보틱스·IoT 적용 사례를 검토한 구조적 문헌 리뷰다.",

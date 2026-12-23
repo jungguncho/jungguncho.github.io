@@ -51,6 +51,19 @@ def article_html(b: dict) -> str:
     lead = b.get("lead")
     if lead:
         parts.append("<p><strong>%s</strong></p>" % escape(lead))
+    image = b.get("image")
+    if image:
+        img_url = str(image)
+        if not img_url.startswith(("http://", "https://")):
+            img_url = SITE_URL + img_url.lstrip("/")
+        cap = b.get("image_caption") or ""
+        credit = b.get("image_credit") or ""
+        fig = ['<figure>', '<img src="%s" alt="%s"/>' % (escape(img_url), escape(cap))]
+        caption_bits = [escape(x) for x in (cap, credit) if x]
+        if caption_bits:
+            fig.append("<figcaption>%s</figcaption>" % " — ".join(caption_bits))
+        fig.append("</figure>")
+        parts.append("".join(fig))
     for i, sec in enumerate(b.get("article", [])):
         if not isinstance(sec, dict):
             continue
@@ -138,6 +151,18 @@ def build() -> str:
             )
         out.append("      <description>%s</description>" % cdata("".join(desc)))
         out.append("      <content:encoded>%s</content:encoded>" % cdata("".join(full)))
+        image = b.get("image")
+        if image:
+            img_url = str(image)
+            if not img_url.startswith(("http://", "https://")):
+                img_url = SITE_URL + img_url.lstrip("/")
+                local = HERE / str(image).lstrip("/")
+                if local.is_file():
+                    mime = "image/png" if local.suffix.lower() == ".png" else "image/jpeg"
+                    out.append(
+                        '      <enclosure url="%s" length="%d" type="%s"/>'
+                        % (escape(img_url), local.stat().st_size, mime)
+                    )
         out.append("    </item>")
 
     out.append("  </channel>")

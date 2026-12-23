@@ -6,7 +6,10 @@
 `feed.xml`(RSS 2.0)은 같은 JSON에서 `build_feed.py`로 생성한다.
 
 - 목록 화면: 제목 · 날짜(클릭 시 해당 날짜 필터) · `[Ch.XX]` 장 태그 · 도입 리드(`lead`, 2~3줄) · 읽는 시간 · `글 읽기 →`
+  - `[Ch.XX]` 장 배지와 상단 1~7부 칩은 **부별 고유 컬러**(1부 슬레이트 블루 · 2부 틸 · 3부 인디고/바이올렛 · 4부 에메랄드 · 5부 앰버/오렌지 · 6부 로즈/테라코타 · 7부 딥 네이비)를 은은하게 입힌다. 해당 장이 필터로 선택되면 진한 색(`--p-solid`)으로 강조된다.
+  - `image`가 있는 글 카드는 데스크톱에서 우측 작은 썸네일(172×118, `object-fit: cover`), 모바일(≤640px)에서는 상단 배너(높이 최대 200px, `object-fit: contain`)로 표시된다.
 - 글 화면: `#post-{id}` 해시로 열린다(브라우저 뒤로가기·링크 공유 지원). 본문은 아래 3개 섹션을 순서대로 보여 준다.
+  - `image`가 있으면 도입 리드 아래에 `<figure>`(둥근 모서리, `max-height` 제한, 캡션+출처 `figcaption`)가 나오고, 클릭하면 라이트박스로 크게 볼 수 있다(ESC·배경 클릭으로 닫기).
   1. **왜 이 소식이 중요한가** (배경과 문제의식) → `type: "why"`
   2. **핵심 내용과 주요 수치** (연구·기술 디테일) → `type: "detail"`
   3. **교과서 「스마트농업 총론」 `[Ch.XX]`와의 연결고리 & 현장 시사점** → `type: "link"`
@@ -43,6 +46,9 @@
   "title_en": "Original paper / article title",
   "source": "Journal 16(24):2792 · MDPI · 2026-12-18",
   "url": "https://doi.org/...",
+  "image": "images/YYYY-MM-DD-short-slug-fig1.jpg",
+  "image_caption": "그림 캡션 한 줄",
+  "image_credit": "원문 Figure 1 · 저자 et al., 저널 권(호):쪽 (연도) · CC BY 4.0",
   "lead": "목록 카드에 보이는 도입 리드 문단 2~3줄. 왜 이 글이 중요한지가 드러나게.",
   "summary": ["공유용 요약 1줄", "공유용 요약 2줄", "공유용 요약 3줄"],
   "article": [
@@ -77,11 +83,17 @@
   불릿 안의 URL은 글 화면에서 자동으로 링크가 된다.
 - `summary`: `공유용 요약 복사` 버튼과 RSS 요약에 들어가는 3줄 핵심 요약.
 - `hashtags`: 공백·기호 없이. `공유용 요약 복사` 문구 끝에 붙는다.
+- `image` · `image_caption` · `image_credit` (선택): 모두 있을 때만 카드 썸네일과 본문 `<figure>`가 표시된다.
+  - 원본 그림은 `/workspace/smartfarm-archive/images/`에 있다. **CC BY 4.0 등 오픈 액세스 원문 그림이나 NASA/ESA 등 공공기관 무료 사진만** `images/`로 옮기고, 저작권 불명·상업 제한 이미지는 넣지 않는다.
+  - 웹용으로 긴 변이 1200px을 넘지 않게 줄여 **JPEG(품질 86, progressive)** 로 저장한다(원본은 아카이브에 그대로 보관).
+  - `image`는 `briefs/` 기준 상대 경로(`images/...`)로 쓴다. `build_feed.py`가 RSS `content:encoded`에 `<figure>`를 넣고 `feed.xml`의 `<enclosure>`(파일 크기 포함)를 생성한다.
+  - `image_credit`에는 캡션과 별도로 출처(원문 Figure 번호·저자·저널)와 라이선스(예: `CC BY 4.0`)를 반드시 적는다.
 
 ## 파일
 
-- `index.html` — 글 목록(장별 필터 칩·월별 드롭다운·날짜 클릭 필터·검색) + 블로그 본문 뷰(해시 라우팅 `#post-{id}`) (브라우저에서 `briefs.json` fetch)
+- `index.html` — 글 목록(부별 컬러 칩·장별 필터 칩·월별 드롭다운·날짜 클릭 필터·검색) + 블로그 본문 뷰(해시 라우팅 `#post-{id}`, 본문 figure·라이트박스) (브라우저에서 `briefs.json` fetch)
 - `briefs.json` — 데이터 원본 (source of truth)
-- `feed.xml` — RSS 2.0 피드 (자동 생성, `content:encoded`에 본문 포함)
+- `images/` — `image` 필드가 가리키는 웹용 그림 파일(CC BY/공공기관 무료 라이선스만, 1200px JPEG)
+- `feed.xml` — RSS 2.0 피드 (자동 생성, `content:encoded`에 본문·그림 포함, 그림 있는 항목은 `<enclosure>`)
 - `build_feed.py` — `python3 build_feed.py` 로 `feed.xml` 재생성 (표준 라이브러리만 사용)
 - `../robots.txt` — `/briefs/` 크롤링 차단
