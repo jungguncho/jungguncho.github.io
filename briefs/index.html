@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Daily Smart Farm Brief — Jung Gun Cho</title>
-  <meta name="description" content="해외 스마트팜·우주농업 최신 연구와 동향을 매일 블로그 글로 정리합니다. 각 글은 「스마트농업 총론」 장별 연계." />
-  <link rel="alternate" type="application/rss+xml" title="Daily Smart Farm Brief" href="feed.xml" />
+  <title>스마트농업 총론 · 최신 동향 아카이브</title>
+  <meta name="description" content="해외 스마트팜·우주농업 최신 연구와 동향을 모아 정리한 아카이브. 각 글은 「스마트농업 총론」 장별 연계." />
+  <link rel="alternate" type="application/rss+xml" title="스마트농업 총론 · 최신 동향 아카이브" href="feed.xml" />
   <style>
     :root {
       --bg: #fafaf8;
@@ -42,18 +42,11 @@
     }
     .topbar {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
       gap: 12px;
       margin-bottom: 24px;
     }
-    .back {
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--muted);
-      text-decoration: none;
-    }
-    .back:hover { color: var(--accent); }
     .pill {
       display: inline-flex;
       align-items: center;
@@ -82,14 +75,6 @@
       font-size: 29px;
       font-weight: 700;
       letter-spacing: -0.02em;
-    }
-    .name-ko {
-      font-size: 0.52em;
-      font-weight: 500;
-      color: var(--muted);
-      margin-left: 8px;
-      vertical-align: middle;
-      letter-spacing: 0;
     }
     .role {
       font-size: 16px;
@@ -515,7 +500,6 @@
     @media (max-width: 640px) {
       .wrap { padding: 26px 18px 56px; }
       h1 { font-size: 24px; }
-      .name-ko { display: block; margin: 2px 0 0; font-size: 0.62em; }
       .role { font-size: 15px; }
       .affil { font-size: 13.5px; }
       .brief { padding: 17px 16px 15px; }
@@ -539,13 +523,12 @@
 <body>
   <div class="wrap" id="wrap">
     <div class="topbar">
-      <a class="back" href="../">← Back to Profile</a>
       <a class="pill" href="feed.xml" title="RSS 피드 구독">RSS</a>
     </div>
 
     <header class="site" id="siteHeader">
-      <h1>Daily Smart Farm Brief <span class="name-ko" lang="ko">스마트농업 데일리 브리프</span></h1>
-      <p class="role">해외 스마트팜·우주농업 최신 연구와 동향을 매일 블로그 글로 정리합니다</p>
+      <h1>스마트농업 총론 · 최신 동향 아카이브</h1>
+      <p class="role">해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리하는 아카이브</p>
       <p class="affil">
         각 글은 「스마트농업 총론」 장(章)과 연결됩니다<span class="dot">·</span>본문 한국어, 매일 오전 11:30 업데이트<span class="dot">·</span>Jung Gun Cho
       </p>
@@ -575,7 +558,7 @@
 
     <footer>
       <span>Jung Gun Cho · Rural Development Administration</span>
-      <span><a href="../">← Back to Profile</a> · <a href="feed.xml">RSS</a> · <span id="updated">—</span></span>
+      <span><a href="feed.xml">RSS</a> · <span id="updated">—</span></span>
     </footer>
   </div>
 
@@ -647,7 +630,7 @@
 
     function briefShareText(b) {
       var lines = [];
-      lines.push('[Daily Smart Farm Brief · ' + b.date + ' · ' + (b.chapters || []).join(' ') + ']');
+      lines.push('[스마트농업 총론 · 최신 동향 아카이브 · ' + b.date + ' · ' + (b.chapters || []).join(' ') + ']');
       lines.push(b.title);
       if (b.lead) lines.push(b.lead);
       (b.summary || []).forEach(function (s) { lines.push('· ' + s); });
@@ -773,7 +756,7 @@
 
       return '<div class="post-nav-top">' +
           '<a class="post-back" href="' + esc(backHref) + '">← 글 목록</a>' +
-          '<span class="post-kicker">Daily Smart Farm Brief</span>' +
+          '<span class="post-kicker">스마트농업 총론 · 최신 동향 아카이브</span>' +
         '</div>' +
         '<div class="post">' +
           '<div class="post-meta">' +
@@ -819,7 +802,7 @@
       listView.hidden = true;
       postView.hidden = false;
       postView.innerHTML = postHtml(b);
-      document.title = b.title + ' — Daily Smart Farm Brief';
+      document.title = b.title + ' — 스마트농업 총론 · 최신 동향 아카이브';
       window.scrollTo(0, 0);
     }
 

@@ -1,9 +1,9 @@
 {
   "meta": {
-    "title": "Daily Smart Farm Brief",
-    "title_ko": "스마트농업 데일리 브리프",
-    "tagline": "해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리합니다. 각 항목은 「스마트농업 총론」 장(章)과 연결됩니다.",
-    "description": "A daily digest of global smart-farm and space-agriculture research, keyed to chapters of the Smart Agriculture textbook. Body text in Korean.",
+    "title": "스마트농업 총론 · 최신 동향 아카이브",
+    "title_ko": "",
+    "tagline": "해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리해 「스마트농업 총론」 장(章)과 연결합니다.",
+    "description": "해외 스마트팜·우주농업 최신 연구와 동향을 모아 「스마트농업 총론」 장별로 연결한 아카이브. 본문 한국어.",
     "site": "https://jungguncho.github.io/",
     "url": "https://jungguncho.github.io/briefs/",
     "feed": "https://jungguncho.github.io/briefs/feed.xml",

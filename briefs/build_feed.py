@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build feed.xml (RSS 2.0) for the Daily Smart Farm Brief blog from briefs.json.
+"""Build feed.xml (RSS 2.0) for the 스마트농업 총론 · 최신 동향 아카이브 blog from briefs.json.
 
 Usage:
     python3 build_feed.py
@@ -75,8 +75,7 @@ def build() -> str:
     )
 
     now = format_datetime(datetime.now(KST))
-    title = meta.get("title", "Daily Smart Farm Brief")
-    title_ko = meta.get("title_ko", "")
+    title = meta.get("title", "스마트농업 총론 · 최신 동향 아카이브")
     author = meta.get("author", "Jung Gun Cho")
 
     out = []
@@ -84,7 +83,7 @@ def build() -> str:
     out.append('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" '
                'xmlns:content="http://purl.org/rss/1.0/modules/content/">')
     out.append("  <channel>")
-    out.append("    <title>%s</title>" % escape(title + (" — " + title_ko if title_ko else "")))
+    out.append("    <title>%s</title>" % escape(title))
     out.append("    <link>%s</link>" % escape(SITE_URL))
     out.append('    <atom:link href="%s" rel="self" type="application/rss+xml"/>' % escape(FEED_URL))
     out.append("    <description>%s</description>" % escape(meta.get("tagline", title)))

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
-    <title>Daily Smart Farm Brief — 스마트농업 데일리 브리프</title>
+    <title>스마트농업 총론 · 최신 동향 아카이브</title>
     <link>https://jungguncho.github.io/briefs/</link>
     <atom:link href="https://jungguncho.github.io/briefs/feed.xml" rel="self" type="application/rss+xml"/>
-    <description>해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리합니다. 각 항목은 「스마트농업 총론」 장(章)과 연결됩니다.</description>
+    <description>해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리해 「스마트농업 총론」 장(章)과 연결합니다.</description>
     <language>ko</language>
     <copyright>Jung Gun Cho · Rural Development Administration, Korea</copyright>
-    <lastBuildDate>Wed, 23 Dec 2026 23:03:54 +0900</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 23:16:37 +0900</lastBuildDate>
     <generator>build_feed.py</generator>
     <item>
       <title>온실 과수원 통로 주행 — 2D LiDAR + 깊이 카메라 격자 융합으로 중심선 추출 95.4%</title>
