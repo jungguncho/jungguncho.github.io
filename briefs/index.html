@@ -122,6 +122,50 @@
       margin-left: 4px;
       opacity: 0.65;
     }
+    /* ── 2단 필터: 1줄 부(Part I~VII) 칩 + 선택한 부의 장 칩 ── */
+    .part-chips {
+      gap: 4px;
+    }
+    .part-chips .chip {
+      font-size: 12px;
+      padding: 5px 7px;
+    }
+    .part-chips .chip .n { margin-left: 2px; font-size: 11px; }
+    .chip:disabled,
+    .chip:disabled:hover {
+      color: #98a3ad;
+      background: #f5f6f7;
+      border-color: #e8ebee;
+      cursor: default;
+      opacity: 0.9;
+    }
+    .chapter-row {
+      margin-top: 8px;
+      padding: 9px 11px 10px;
+      border: 1px solid #d5e2e8;
+      border-radius: 8px;
+      background: #f4f8fa;
+    }
+    .chapter-row[hidden] { display: none; }
+    .sub-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 3px 8px;
+      margin: 0 0 7px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .sub-head .part-full {
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .sub-head .sub-hint { color: #7a8792; }
+    .sub-chips .chip {
+      font-size: 12.5px;
+      padding: 4px 10px;
+    }
     .search-row {
       display: flex;
       align-items: center;
@@ -505,6 +549,10 @@
       .brief { padding: 17px 16px 15px; }
       h2.card-title { font-size: 17px; }
       p.lead { font-size: 14.5px; }
+      .part-chips .chip { font-size: 11.5px; padding: 5px 7px; }
+      .chapter-row { padding: 8px 9px 9px; }
+      .sub-chips .chip { font-size: 12px; padding: 4px 9px; }
+      .sub-head .sub-hint { display: none; }
       .search-row { flex-direction: column; align-items: stretch; gap: 6px; }
       .count { text-align: right; }
       .brief-foot { flex-direction: column; align-items: flex-start; }
@@ -535,7 +583,11 @@
     </header>
 
     <nav class="controls" id="controls" aria-label="글 필터">
-      <div class="chips" id="chapterChips" role="group" aria-label="장별 필터"></div>
+      <div class="chips part-chips" id="partChips" role="group" aria-label="부별 필터"></div>
+      <div class="chapter-row" id="chapterRow" hidden>
+        <div class="sub-head" id="chapterHead"></div>
+        <div class="chips sub-chips" id="chapterChips" role="group" aria-label="선택한 부의 장별 필터"></div>
+      </div>
       <div class="search-row">
         <label class="sr-only" for="search">글 검색</label>
         <input id="search" class="search" type="search" placeholder="제목 · 리드 · 본문 · 태그 검색" autocomplete="off" />
@@ -565,7 +617,18 @@
   <script>
   (function () {
     var DATA = null;
-    var state = { chapter: 'all', listChapter: 'all', query: '', postId: null };
+    var state = { part: null, chapter: 'all', query: '', postId: null };
+
+    // 「스마트농업 총론」 7부 29장 구성 (smartfarm-textbook/TOC.md 기준)
+    var PARTS = [
+      { id: 1, roman: 'I',   label: '1부', short: '기초',      title: '스마트농업의 패러다임과 학문적 기초', from: 1, to: 4 },
+      { id: 2, roman: 'II',  label: '2부', short: '센싱',      title: '센싱, 원격탐사 및 작물 표현형', from: 5, to: 8 },
+      { id: 3, roman: 'III', label: '3부', short: '데이터·AI', title: '데이터 인프라, AI 및 디지털 트윈', from: 9, to: 12 },
+      { id: 4, roman: 'IV',  label: '4부', short: '온실',      title: '제어환경농업(CEA): 스마트 온실과 식물공장', from: 13, to: 16 },
+      { id: 5, roman: 'V',   label: '5부', short: '노지·로봇', title: '노지 정밀농업, 로보틱스, 축산 및 에너지', from: 17, to: 21 },
+      { id: 6, roman: 'VI',  label: '6부', short: '가치사슬',  title: '가치사슬, 거버넌스 및 지속가능성', from: 22, to: 25 },
+      { id: 7, roman: 'VII', label: '7부', short: '글로벌',    title: '글로벌 사례와 차세대 프런티어', from: 26, to: 29 }
+    ];
 
     var wrapEl = document.getElementById('wrap');
     var siteHeader = document.getElementById('siteHeader');
@@ -573,6 +636,9 @@
     var listView = document.getElementById('listView');
     var postView = document.getElementById('postView');
     var feedEl = document.getElementById('feed');
+    var partsEl = document.getElementById('partChips');
+    var chapterRowEl = document.getElementById('chapterRow');
+    var chapterHeadEl = document.getElementById('chapterHead');
     var chipsEl = document.getElementById('chapterChips');
     var countEl = document.getElementById('count');
     var searchEl = document.getElementById('search');
@@ -580,7 +646,6 @@
     var noteEl = document.getElementById('note');
     var updatedEl = document.getElementById('updated');
 
-    var chips = [];
     var entries = [];
     var BASE_TITLE = document.title;
 
@@ -643,7 +708,11 @@
     }
 
     function matches(b) {
-      if (state.chapter !== 'all' && (b.chapters || []).indexOf(state.chapter) === -1) return false;
+      if (state.chapter !== 'all') {
+        if ((b.chapters || []).indexOf(state.chapter) === -1) return false;
+      } else if (state.part != null) {
+        if (!briefInPart(b, state.part)) return false;
+      }
       var q = state.query.trim().toLowerCase();
       if (!q) return true;
       var hay = [b.title, b.title_en, b.source, b.lead || '']
@@ -659,32 +728,90 @@
       return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
     }
 
-    function renderChips() {
+    function chapterNumber(code) {
+      return parseInt(String(code || '').replace(/[^0-9]/g, ''), 10) || 0;
+    }
+
+    function partById(id) {
+      for (var i = 0; i < PARTS.length; i++) {
+        if (PARTS[i].id === id) return PARTS[i];
+      }
+      return null;
+    }
+
+    function partOfChapter(code) {
+      var n = chapterNumber(code);
+      for (var i = 0; i < PARTS.length; i++) {
+        if (n >= PARTS[i].from && n <= PARTS[i].to) return PARTS[i].id;
+      }
+      return null;
+    }
+
+    function briefInPart(b, partId) {
+      var chs = b.chapters || [];
+      for (var i = 0; i < chs.length; i++) {
+        if (partOfChapter(chs[i]) === partId) return true;
+      }
+      return false;
+    }
+
+    function partCount(partId) {
+      return entries.filter(function (b) { return briefInPart(b, partId); }).length;
+    }
+
+    function renderPartChips() {
+      var html = '<button type="button" class="chip part" data-part="all" aria-pressed="' +
+        (state.part == null ? 'true' : 'false') + '">전체<span class="n">' + entries.length + '</span></button>';
+      html += PARTS.map(function (p) {
+        var n = partCount(p.id);
+        var disabled = n === 0;
+        return '<button type="button" class="chip part" data-part="' + p.id + '"' +
+          ' title="' + esc(p.label + ' · ' + p.title) + '"' +
+          ' aria-pressed="' + (state.part === p.id ? 'true' : 'false') + '"' +
+          (disabled ? ' disabled aria-disabled="true"' : '') + '>' +
+          esc(p.label) + ' · ' + esc(p.short) + '<span class="n">' + n + '</span></button>';
+      }).join('');
+      partsEl.innerHTML = html;
+    }
+
+    function renderChapterRow() {
+      var p = partById(state.part);
+      if (!p) {
+        chapterRowEl.hidden = true;
+        chapterHeadEl.innerHTML = '';
+        chipsEl.innerHTML = '';
+        return;
+      }
       var codes = [];
       entries.forEach(function (b) {
         (b.chapters || []).forEach(function (c) {
-          if (codes.indexOf(c) === -1) codes.push(c);
+          if (partOfChapter(c) === p.id && codes.indexOf(c) === -1) codes.push(c);
         });
       });
-      codes.sort(function (a, b) {
-        var na = parseInt(a.replace(/[^0-9]/g, ''), 10) || 0;
-        var nb = parseInt(b.replace(/[^0-9]/g, ''), 10) || 0;
-        return na - nb;
-      });
+      codes.sort(function (a, b) { return chapterNumber(a) - chapterNumber(b); });
 
-      chips = [{ code: 'all', label: '전체' }].concat(codes.map(function (c) {
+      chapterHeadEl.innerHTML = '<span class="part-full">' + esc(p.label + ' · ' + p.title) + '</span>' +
+        '<span class="sub-hint">Part ' + esc(p.roman) + ' · 장을 고르면 더 좁혀집니다</span>';
+
+      var html = '<button type="button" class="chip sub" data-ch="all" aria-pressed="' +
+        (state.chapter === 'all' ? 'true' : 'false') + '">' + esc(p.label) + ' 전체' +
+        '<span class="n">' + partCount(p.id) + '</span></button>';
+      html += codes.map(function (c) {
         var info = chapterInfo(c);
-        return { code: c, label: c + ' · ' + info.short };
-      }));
-
-      chipsEl.innerHTML = chips.map(function (c) {
-        var n = c.code === 'all' ? entries.length : entries.filter(function (b) {
-          return (b.chapters || []).indexOf(c.code) !== -1;
+        var n = entries.filter(function (b) {
+          return (b.chapters || []).indexOf(c) !== -1;
         }).length;
-        return '<button type="button" class="chip" data-ch="' + esc(c.code) + '" aria-pressed="' +
-          (state.chapter === c.code ? 'true' : 'false') + '">' + esc(c.label) +
-          '<span class="n">' + n + '</span></button>';
+        return '<button type="button" class="chip sub" data-ch="' + esc(c) + '" title="' + esc(info.title) + '"' +
+          ' aria-pressed="' + (state.chapter === c ? 'true' : 'false') + '">' +
+          esc(c + ' · ' + info.short) + '<span class="n">' + n + '</span></button>';
       }).join('');
+      chipsEl.innerHTML = html;
+      chapterRowEl.hidden = false;
+    }
+
+    function renderChips() {
+      renderPartChips();
+      renderChapterRow();
     }
 
     function cardHtml(b) {
@@ -723,8 +850,10 @@
       var idx = entries.indexOf(b);
       var newer = idx > 0 ? entries[idx - 1] : null;
       var older = idx >= 0 && idx < entries.length - 1 ? entries[idx + 1] : null;
-      var backHref = state.listChapter && state.listChapter !== 'all'
-        ? '#' + encodeURIComponent(state.listChapter) : '#';
+      var backHash = '';
+      if (state.chapter && state.chapter !== 'all') backHash = '#' + encodeURIComponent(state.chapter);
+      else if (state.part != null) backHash = '#P' + state.part;
+      var backHref = backHash || '#';
 
       var sections = (b.article || []).map(function (sec, i) {
         var heading = sec.heading || ({
@@ -792,6 +921,7 @@
       postView.hidden = true;
       postView.innerHTML = '';
       document.title = BASE_TITLE;
+      renderChips();
       renderList();
     }
 
@@ -811,10 +941,11 @@
       var h = '';
       try { h = decodeURIComponent(raw); } catch (e) { h = raw; }
       if (h.indexOf('post-') === 0) return { view: 'post', id: h.slice(5) };
+      if (/^P[1-7]$/.test(h)) return { view: 'list', part: parseInt(h.slice(1), 10), chapter: 'all' };
       if (h && DATA && DATA.chapters && Object.prototype.hasOwnProperty.call(DATA.chapters, h)) {
-        return { view: 'list', chapter: h };
+        return { view: 'list', part: partOfChapter(h), chapter: h };
       }
-      return { view: 'list', chapter: 'all' };
+      return { view: 'list', part: null, chapter: 'all' };
     }
 
     function route() {
@@ -830,29 +961,57 @@
       }
       state.postId = null;
       if (r.view === 'list') {
-        state.chapter = r.chapter;
-        state.listChapter = r.chapter;
+        state.part = r.part == null ? null : r.part;
+        state.chapter = r.chapter || 'all';
       }
       showList();
     }
 
-    function setChapter(code) {
-      var ok = chips.some(function (c) { return c.code === code; });
-      state.chapter = ok ? code : 'all';
-      if (window.history && window.history.replaceState) {
-        try {
-          var url = window.location.pathname + window.location.search +
-            (state.chapter === 'all' ? '' : '#' + encodeURIComponent(state.chapter));
-          window.history.replaceState(null, '', url);
-        } catch (e) { /* ignore */ }
-      }
+    function syncHash() {
+      if (!window.history || !window.history.replaceState) return;
+      try {
+        var hash = '';
+        if (state.chapter !== 'all') hash = '#' + encodeURIComponent(state.chapter);
+        else if (state.part != null) hash = '#P' + state.part;
+        var url = window.location.pathname + window.location.search + hash;
+        window.history.replaceState(null, '', url);
+      } catch (e) { /* ignore */ }
+    }
+
+    function setPart(partId) {
+      state.part = partId == null ? null : partId;
+      state.chapter = 'all';
+      syncHash();
+      renderChips();
       renderList();
     }
+
+    function setChapter(code) {
+      var exists = entries.some(function (b) {
+        return (b.chapters || []).indexOf(code) !== -1;
+      });
+      if (!exists) { setPart(null); return; }
+      state.chapter = code;
+      state.part = partOfChapter(code);
+      syncHash();
+      renderChips();
+      renderList();
+    }
+
+    partsEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.chip') : null;
+      if (!btn || btn.disabled) return;
+      var p = btn.getAttribute('data-part');
+      if (p === 'all') setPart(null);
+      else setPart(parseInt(p, 10));
+    });
 
     chipsEl.addEventListener('click', function (ev) {
       var btn = ev.target.closest ? ev.target.closest('.chip') : null;
       if (!btn) return;
-      setChapter(btn.getAttribute('data-ch'));
+      var ch = btn.getAttribute('data-ch');
+      if (ch === 'all') setPart(state.part);
+      else setChapter(ch);
     });
 
     feedEl.addEventListener('click', function (ev) {
@@ -874,8 +1033,7 @@
       var chap = ev.target.closest ? ev.target.closest('.chap') : null;
       if (chap) {
         ev.preventDefault();
-        state.listChapter = chap.getAttribute('data-ch');
-        window.location.hash = '#' + encodeURIComponent(state.listChapter);
+        window.location.hash = '#' + encodeURIComponent(chap.getAttribute('data-ch'));
         return;
       }
       var btn = ev.target.closest ? ev.target.closest('.copy-btn') : null;
