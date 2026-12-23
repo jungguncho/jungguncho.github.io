@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Daily Smart Farm Brief — 스마트농업 데일리 브리프</title>
+    <link>https://jungguncho.github.io/briefs/</link>
+    <atom:link href="https://jungguncho.github.io/briefs/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리합니다. 각 항목은 「스마트농업 총론」 장(章)과 연결됩니다.</description>
+    <language>ko</language>
+    <copyright>Jung Gun Cho · Rural Development Administration, Korea</copyright>
+    <lastBuildDate>Wed, 23 Dec 2026 22:42:20 +0900</lastBuildDate>
+    <generator>build_feed.py</generator>
+    <item>
+      <title>온실 과수원 통로 주행 — 2D LiDAR + 깊이 카메라 격자 융합으로 중심선 추출 95.4%</title>
+      <link>https://doi.org/10.3390/agriculture16242792</link>
+      <guid isPermaLink="false">https://jungguncho.github.io/briefs/#2026-12-20-greenhouse-orchard-corridor</guid>
+      <pubDate>Sun, 20 Dec 2026 11:30:00 +0900</pubDate>
+      <category>Ch.19 시설원예 로봇</category>
+      <category>Ch.18 노지 자율주행</category>
+      <description><![CDATA[<h3>온실 과수원 통로 주행 — 2D LiDAR + 깊이 카메라 격자 융합으로 중심선 추출 95.4%</h3><p><em>Inter-Row Corridor Perception in a Greenhouse Orchard Using Grid-Level Fusion of 2D LiDAR and a Depth Camera</em></p><ul><li>폭 1.0~1.5m의 좁은 온실 과수원 통로에서 2D LiDAR(SICK TiM781, 780mm)와 깊이 카메라(RealSense D455f, 645mm)를 시공간 정렬해, 점유·자유·미지(unknown) 3상태의 단일 2D 점유 격자에서 통로 경계와 주행 중심선을 뽑았다.</li><li>5개 통로 시나리오 실증에서 평균 횡방향 오차 52.0mm·RMS 66.0mm·중심선 추출 성공률 95.4% — 단일 2D LiDAR(70.0mm·75.9%)보다 성공률 +19.5%p, 깊이 카메라 단독(89.8%)보다 +5.6%p 앞섰다.</li><li>unknown을 유지하는 3상태 표현이 성공률을 끌어올린 핵심(unknown을 occupied로 취급하면 89.0%로 하락). 보급형 센서 조합이고 코드가 GitHub에 공개돼 있어 밀식·시설 과원 자율주행의 벤치마크로 바로 쓸 수 있다.</li></ul><p>출처: Agriculture 16(24):2792 · MDPI · 2026-12-18</p><p><a href="https://doi.org/10.3390/agriculture16242792">원문 보기</a></p><p>[Ch.19] 시설원예 로봇 · [Ch.18] 노지 자율주행</p>]]></description>
+    </item>
+    <item>
+      <title>Sentinel-2 + 기온으로 감귤 과수원 깍지벌레 발생 위험 예측 — 7→8월 재현율 0.989·정확도 0.930</title>
+      <link>https://doi.org/10.3390/rs18244294</link>
+      <guid isPermaLink="false">https://jungguncho.github.io/briefs/#2026-12-20-citrus-mealybug-sentinel2</guid>
+      <pubDate>Sun, 20 Dec 2026 11:30:00 +0900</pubDate>
+      <category>Ch.07 농업위성</category>
+      <category>Ch.17 스마트 방제</category>
+      <description><![CDATA[<h3>Sentinel-2 + 기온으로 감귤 과수원 깍지벌레 발생 위험 예측 — 7→8월 재현율 0.989·정확도 0.930</h3><p><em>Monitoring Delottococcus aberiae Outbreak Risk in Citrus Orchards Using Sentinel-2 and Machine Learning</em></p><ul><li>스페인 발렌시아 감귤 과수원 75개 필지(167.04ha, 2020~2023)에서 Sentinel-2 6밴드 시계열과 ERA5-Land 2m 기온을 결합해 깍지벌레(Delottococcus aberiae) 월별 성충 발생 위험을 예측했다. 이랑 방향에 따른 태양각 왜곡은 HABA(NBAR) 보정으로 줄였다.</li><li>연도 교차검증(LOYO) 7→8월 예측에서 Random Forest가 유의 위험 class 재현율 0.989·F1 0.962·정확도 0.930을 기록했으나, 무시할 위험 class 재현율은 0.400(오경보 60%) — 현장 예찰을 대체하는 대신 예찰 우선순위를 가리는 선별 층으로 위치시켰다.</li><li>SHAP 기여도는 기온 60.5% &gt; SWIR 18.4% &gt; 가시광 10.0% &gt; narrow NIR 6.9% &gt; NDVI 4.2% 순. 상록 과수원에서도 BRDF 정규화가 전처리 필수 단계이며, NDVI 단독보다 기온+SWIR 조합이 주력임을 보여준다.</li></ul><p>출처: Remote Sensing 18(24):4294 · MDPI · 2026-12-12</p><p><a href="https://doi.org/10.3390/rs18244294">원문 보기</a></p><p>[Ch.07] 농업위성 · [Ch.17] 스마트 방제</p>]]></description>
+    </item>
+    <item>
+      <title>딸기 온실 디지털 트윈 생산성 모델 비교 — 단순 환경제한 곱셈은 기준선의 3.3%, DLI 44.0%·GDD DLGR 57.5%</title>
+      <link>https://doi.org/10.3390/engproc2026174001</link>
+      <guid isPermaLink="false">https://jungguncho.github.io/briefs/#2026-12-20-strawberry-digital-twin</guid>
+      <pubDate>Sun, 20 Dec 2026 11:30:00 +0900</pubDate>
+      <category>Ch.12 디지털 트윈</category>
+      <category>Ch.15 스마트 온실</category>
+      <description><![CDATA[<h3>딸기 온실 디지털 트윈 생산성 모델 비교 — 단순 환경제한 곱셈은 기준선의 3.3%, DLI 44.0%·GDD DLGR 57.5%</h3><p><em>Sensor-Driven Digital Twin Framework for Comparative Greenhouse Strawberry Productivity Modelling</em></p><ul><li>상업용 딸기 온실에 SenseCAP LoRa 센서(온·습도·광·CO₂·근권 EC)와 Node-RED·InfluxDB·Grafana·Streamlit 기반 디지털 트윈을 구축하고, 같은 센서 자료로 4가지 생산성 모델을 비교했다.</li><li>기온·습도·광·EC·CO₂ 반응을 단순 곱하는 환경제한 모델은 역사적 완시즌 기준선의 3.3%로 붕괴했고, DLI 일 모델 44.0%·시간 DLGR 58.1%·GDD DLGR 57.5%로 누적 광·발육 진행을 반영한 모델이 훨씬 현실적인 누적 곡선을 그렸다(당해 수확량 캘리브레이션 전이라 DLGR도 기준선 100%에는 못 미침).</li><li>스마트팜 대시보드에서 '환경 적합도 점수 곱하기'로 수량을 표시하면 의사결정이 왜곡된다 — DLI·GDD 기반 생장률 모델과 실제 수확량 캘리브레이션을 먼저 갖추는 것이 핵심이다.</li></ul><p>출처: Engineering Proceedings 174(1):1 · MDPI · 2026-12-11</p><p><a href="https://doi.org/10.3390/engproc2026174001">원문 보기</a></p><p>[Ch.12] 디지털 트윈 · [Ch.15] 스마트 온실</p>]]></description>
+    </item>
+    <item>
+      <title>경량 하이브리드 병해 진단 MSDA-ViT — 주파수 분해·다중 스케일 융합으로 연산량 절반</title>
+      <link>https://doi.org/10.3390/app162412337</link>
+      <guid isPermaLink="false">https://jungguncho.github.io/briefs/#2026-12-19-msda-vit-plant-disease</guid>
+      <pubDate>Sat, 19 Dec 2026 11:30:00 +0900</pubDate>
+      <category>Ch.11 농업 AI</category>
+      <category>Ch.08 컴퓨터 비전</category>
+      <description><![CDATA[<h3>경량 하이브리드 병해 진단 MSDA-ViT — 주파수 분해·다중 스케일 융합으로 연산량 절반</h3><p><em>Plant Disease Recognition with Parallel Multi-Scale Receptive Fields and Dynamic-Adaptive Fusion in a Hybrid Vision Transformer</em></p><ul><li>잎 병반 크기 편차와 복잡한 배경에 맞춰, 주파수 분해(FD)로 고·중·저주파 입력을 나눠 병렬 다중 스케일 분기(3×3·5×5 DSConv·AvgPool)에 넣고 위치별 게이팅(DSAF)으로 융합한 뒤 ViT로 전역 문맥을 잡는 하이브리드 병해 진단 모델 MSDA-ViT를 제안했다.</li><li>PlantVillage 정확도 97.68%(Macro-F1 0.9704), 현장 배경 PlantDoc 87.38%(Macro-F1 0.8615). 분기 압축(LIGHT)으로 파라미터 17.92M→15.90M, FLOPs 10.85G→5.72G(−47.3%)로 줄이고도 정확도는 거의 유지했다.</li><li>잎 그룹 단위로 데이터를 나눠 같은 잎의 중복 이미지가 학습·시험에 걸치지 않게 한 점도 참고할 만하다. 다만 97.68%는 통제 배경, 87.38%는 시험 252장 기준이므로 국내 과수원 영상으로 재검증 없이 인용하면 안 된다.</li></ul><p>출처: Applied Sciences 16(24):12337 · MDPI · 2026-12-12</p><p><a href="https://doi.org/10.3390/app162412337">원문 보기</a></p><p>[Ch.11] 농업 AI · [Ch.08] 컴퓨터 비전</p>]]></description>
+    </item>
+    <item>
+      <title>달·화성 식량생산의 병목은 '작물'이 아니라 물·양분·전력·승무원 시간 — 폐쇄 순환을 닫는 시스템 공학, 'SpaCEA'</title>
+      <link>https://theconversation.com/growing-food-on-the-moon-and-mars-could-be-harder-than-expected-298817</link>
+      <guid isPermaLink="false">https://jungguncho.github.io/briefs/#2026-12-18-moon-mars-food-system</guid>
+      <pubDate>Fri, 18 Dec 2026 11:30:00 +0900</pubDate>
+      <category>Ch.28 우주농업</category>
+      <description><![CDATA[<h3>달·화성 식량생산의 병목은 '작물'이 아니라 물·양분·전력·승무원 시간 — 폐쇄 순환을 닫는 시스템 공학, 'SpaCEA'</h3><p><em>Growing food on the Moon and Mars could be harder than expected</em></p><ul><li>ISS Veggie·APH와 Ohalo III까지 '식물은 자란다'는 이미 증명됐지만, 달·화성 식량생산의 병목은 작물이 아니라 물·양분·전력·승무원 시간이 모두 상한인 상태에서 폐쇄 순환(closed-loop)을 닫는 시스템 공학이다.</li><li>물은 재순환, 양분은 재이용, 승무원이 내뿜는 CO₂는 작물의 투입재, 작물 잔재는 자원이 된다. 발전이 제한된 달·화성에서는 전력이 식량생산의 경성 제약이고, 완전 자율보다 인간 감독(human oversight)을 남기는 설계를 주장한다.</li><li>우주 CEA는 지구 온실·수직농장 수십 년의 성과 위에 서 있어, 저자는 이 우주-지상 융합을 'SpaCEA'라 부른다. 동료심사 논문이 아닌 전문가 논평이므로 '4중 제약' 프레임과 개념을 인용하는 용도로 쓰고, 개별 수치는 원 논문(BLSS·MELiSSA 등)에서 확인해야 한다.</li></ul><p>출처: The Conversation · 2026-12-10 · Luke Leslie Fountain (Nottingham Trent University)</p><p><a href="https://theconversation.com/growing-food-on-the-moon-and-mars-could-be-harder-than-expected-298817">원문 보기</a></p><p>[Ch.28] 우주농업</p>]]></description>
+    </item>
+  </channel>
+</rss>

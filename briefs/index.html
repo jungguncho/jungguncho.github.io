@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Smart Farm Brief — Jung Gun Cho</title>
+  <meta name="description" content="해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리한 브리핑. 「스마트농업 총론」 장별 연계." />
+  <link rel="alternate" type="application/rss+xml" title="Daily Smart Farm Brief" href="feed.xml" />
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1c242b;
+      --muted: #47525d;
+      --line: #e4e7eb;
+      --accent: #1f4e5f;
+      --accent-soft: #eef4f6;
+      --tag-bg: #f1f4f6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 44px 24px 72px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .back {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .back:hover { color: var(--accent); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    header.site {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 29px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .name-ko {
+      font-size: 0.52em;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 8px;
+      vertical-align: middle;
+      letter-spacing: 0;
+    }
+    .role {
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .affil {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .affil .dot { margin: 0 6px; color: #b7c0c8; }
+
+    .controls {
+      margin-top: 22px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .chip .n {
+      font-size: 11.5px;
+      margin-left: 4px;
+      opacity: 0.65;
+    }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .search {
+      flex: 1;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 12px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .search::placeholder { color: #8b96a1; }
+    .search:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .count {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .brief {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px 20px 16px;
+    }
+    .brief-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .chap-line { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 0;
+      background: var(--accent-soft);
+      color: var(--accent);
+      cursor: pointer;
+      white-space: nowrap;
+      letter-spacing: 0;
+    }
+    .chap:hover { text-decoration: underline; }
+    .chap.secondary {
+      background: var(--tag-bg);
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .brief-date {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    h3.brief-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+    }
+    .title-en {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      font-style: italic;
+    }
+    ul.summary {
+      margin: 12px 0 0;
+      padding: 0 0 0 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14.5px;
+      color: #2c363f;
+    }
+    ul.summary li::marker { color: var(--accent); }
+    .tags-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .tag {
+      background: var(--tag-bg);
+      color: #36414b;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .brief-foot {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .source { font-size: 12.5px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .actions a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .actions a:hover { text-decoration: underline; }
+    .copy-btn {
+      font-family: inherit;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 4px 9px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.done {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .empty {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border: 1px dashed #cfd6dd;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+    .note {
+      margin: 18px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 26px 18px 56px; }
+      h1 { font-size: 24px; }
+      .name-ko { display: block; margin: 2px 0 0; font-size: 0.62em; }
+      .role { font-size: 15px; }
+      .affil { font-size: 13.5px; }
+      .brief { padding: 15px 15px 14px; }
+      h3.brief-title { font-size: 16px; }
+      ul.summary { font-size: 14px; }
+      .search-row { flex-direction: column; align-items: stretch; gap: 6px; }
+      .count { text-align: right; }
+      .brief-foot { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back" href="../">← Back to Profile</a>
+      <a class="pill" href="feed.xml" title="RSS 피드 구독">RSS</a>
+    </div>
+
+    <header class="site">
+      <h1>Daily Smart Farm Brief <span class="name-ko" lang="ko">스마트농업 데일리 브리프</span></h1>
+      <p class="role">해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리합니다</p>
+      <p class="affil">
+        각 항목은 「스마트농업 총론」 장(章)과 연결됩니다<span class="dot">·</span>본문 한국어, 매일 오전 11:30 업데이트<span class="dot">·</span>Jung Gun Cho
+      </p>
+    </header>
+
+    <nav class="controls" aria-label="브리핑 필터">
+      <div class="chips" id="chapterChips" role="group" aria-label="장별 필터"></div>
+      <div class="search-row">
+        <label class="sr-only" for="search" style="position:absolute;left:-9999px;">브리핑 검색</label>
+        <input id="search" class="search" type="search" placeholder="제목 · 요약 · 태그 검색" autocomplete="off" />
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+    </nav>
+
+    <main id="feed" class="feed" aria-live="polite"></main>
+    <p id="empty" class="empty" hidden>조건에 맞는 브리핑이 없습니다. 필터를 바꾸거나 검색어를 지워 보세요.</p>
+    <noscript>
+      <p class="empty">이 페이지는 JavaScript로 <a href="briefs.json">briefs.json</a>을 불러옵니다. 피드 구독은 <a href="feed.xml">feed.xml</a>을 이용하세요.</p>
+    </noscript>
+
+    <p class="note" id="note"></p>
+
+    <footer>
+      <span>Jung Gun Cho · Rural Development Administration</span>
+      <span><a href="../">← Back to Profile</a> · <a href="feed.xml">RSS</a> · <span id="updated">2026-12-23</span></span>
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    var DATA = null;
+    var state = { chapter: 'all', query: '' };
+
+    var feedEl = document.getElementById('feed');
+    var chipsEl = document.getElementById('chapterChips');
+    var countEl = document.getElementById('count');
+    var searchEl = document.getElementById('search');
+    var emptyEl = document.getElementById('empty');
+    var noteEl = document.getElementById('note');
+
+    var chips = [];
+    var entries = [];
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function chapterInfo(code) {
+      var ch = (DATA.chapters || {})[code] || {};
+      return { code: code, short: ch.short || code, title: ch.title || '', en: ch.en || '' };
+    }
+
+    function briefShareText(b) {
+      var lines = [];
+      lines.push('[Daily Smart Farm Brief · ' + b.date + ' · ' + (b.chapters || []).join(' ') + ']');
+      lines.push(b.title);
+      (b.summary || []).forEach(function (s) { lines.push('· ' + s); });
+      if (b.url) lines.push('원문: ' + b.url);
+      if (b.hashtags && b.hashtags.length) {
+        lines.push(b.hashtags.map(function (h) { return '#' + h; }).join(' '));
+      }
+      return lines.join('\n');
+    }
+
+    function matches(b) {
+      if (state.chapter !== 'all' && (b.chapters || []).indexOf(state.chapter) === -1) return false;
+      var q = state.query.trim().toLowerCase();
+      if (!q) return true;
+      var hay = [b.title, b.title_en, b.source]
+        .concat(b.summary || [])
+        .concat(b.tags || [])
+        .concat(b.hashtags || [])
+        .concat((b.chapters || []).map(function (c) {
+          var info = chapterInfo(c);
+          return c + ' ' + info.short + ' ' + info.title + ' ' + info.en;
+        }))
+        .join(' ').toLowerCase();
+      return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
+    }
+
+    function renderChips() {
+      var codes = [];
+      entries.forEach(function (b) {
+        (b.chapters || []).forEach(function (c) {
+          if (codes.indexOf(c) === -1) codes.push(c);
+        });
+      });
+      codes.sort(function (a, b) {
+        var na = parseInt(a.replace(/[^0-9]/g, ''), 10) || 0;
+        var nb = parseInt(b.replace(/[^0-9]/g, ''), 10) || 0;
+        return na - nb;
+      });
+
+      chips = [{ code: 'all', label: '전체' }].concat(codes.map(function (c) {
+        var info = chapterInfo(c);
+        return { code: c, label: c + ' · ' + info.short };
+      }));
+
+      chipsEl.innerHTML = chips.map(function (c) {
+        var n = c.code === 'all' ? entries.length : entries.filter(function (b) {
+          return (b.chapters || []).indexOf(c.code) !== -1;
+        }).length;
+        return '<button type="button" class="chip" data-ch="' + esc(c.code) + '" aria-pressed="' +
+          (state.chapter === c.code ? 'true' : 'false') + '">' + esc(c.label) +
+          '<span class="n">' + n + '</span></button>';
+      }).join('');
+    }
+
+    function cardHtml(b) {
+      var chs = (b.chapters || []).map(function (c, i) {
+        var info = chapterInfo(c);
+        return '<button type="button" class="chap' + (i === 0 ? '' : ' secondary') + '" data-ch="' + esc(c) +
+          '" title="' + esc(info.title) + '">[Ch.' + esc(String(c).replace(/^Ch\./, '')) + '] ' + esc(info.short) + '</button>';
+      }).join('');
+
+      var sum = (b.summary || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+      var tags = (b.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
+
+      return '<article class="brief" id="' + esc(b.id || '') + '">' +
+        '<div class="brief-top">' +
+          '<div class="chap-line">' + chs + '</div>' +
+          '<span class="brief-date">' + esc(b.date) + (b.issue ? ' · ' + esc(b.issue) + '회차' : '') + '</span>' +
+        '</div>' +
+        '<h3 class="brief-title">' + esc(b.title) + '</h3>' +
+        (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
+        '<ul class="summary">' + sum + '</ul>' +
+        (tags ? '<div class="tags-line">' + tags + '</div>' : '') +
+        '<div class="brief-foot">' +
+          '<span class="source">' + esc(b.source || '') + '</span>' +
+          '<span class="actions">' +
+            (b.url ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">원문 보기 ↗</a>' : '') +
+            '<button type="button" class="copy-btn" data-copy="' + esc(b.id || '') + '">3줄 요약 복사</button>' +
+          '</span>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function render() {
+      var shown = entries.filter(matches);
+      feedEl.innerHTML = shown.map(cardHtml).join('');
+      emptyEl.hidden = shown.length !== 0;
+      countEl.textContent = (shown.length === entries.length)
+        ? entries.length + '건'
+        : shown.length + ' / ' + entries.length + '건';
+      Array.prototype.forEach.call(chipsEl.querySelectorAll('.chip'), function (el) {
+        el.setAttribute('aria-pressed', el.getAttribute('data-ch') === state.chapter ? 'true' : 'false');
+      });
+    }
+
+    function setChapter(code) {
+      var ok = chips.some(function (c) { return c.code === code; });
+      state.chapter = ok ? code : 'all';
+      if (window.history && window.history.replaceState) {
+        try {
+          var url = window.location.pathname + window.location.search +
+            (state.chapter === 'all' ? '' : '#' + encodeURIComponent(state.chapter));
+          window.history.replaceState(null, '', url);
+        } catch (e) { /* ignore */ }
+      }
+      render();
+    }
+
+    chipsEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.chip') : null;
+      if (!btn) return;
+      setChapter(btn.getAttribute('data-ch'));
+    });
+
+    feedEl.addEventListener('click', function (ev) {
+      var chap = ev.target.closest ? ev.target.closest('.chap') : null;
+      if (chap) {
+        setChapter(chap.getAttribute('data-ch'));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      var btn = ev.target.closest ? ev.target.closest('.copy-btn') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-copy');
+      var b = entries.filter(function (x) { return x.id === id; })[0];
+      if (!b) return;
+      var text = briefShareText(b);
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = '복사됨 ✓';
+        btn.classList.add('done');
+        window.setTimeout(function () {
+          btn.textContent = old === '복사됨 ✓' ? '3줄 요약 복사' : old;
+          btn.classList.remove('done');
+        }, 1600);
+      };
+      var fail = function () {
+        btn.textContent = '복사 실패 — 직접 선택하세요';
+        window.setTimeout(function () { btn.textContent = '3줄 요약 복사'; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { legacyCopy(text, done, fail); });
+      } else {
+        legacyCopy(text, done, fail);
+      }
+    });
+
+    function legacyCopy(text, done, fail) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) { done(); } else { fail(); }
+      } catch (e) { fail(); }
+    }
+
+    searchEl.addEventListener('input', function () {
+      state.query = searchEl.value || '';
+      render();
+    });
+
+    window.addEventListener('hashchange', function () {
+      if (!DATA) return;
+      var h = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+      state.chapter = (h && chips.some(function (c) { return c.code === h; })) ? h : 'all';
+      render();
+    });
+
+    fetch('briefs.json', { cache: 'no-cache' })
+      .then(function (r) {
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        return r.json();
+      })
+      .then(function (data) {
+        DATA = data;
+        entries = (data.briefs || []).slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          return (b.issue || 0) - (a.issue || 0);
+        });
+
+        var h = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+        renderChips();
+        if (h && h !== 'all' && chips.some(function (c) { return c.code === h; })) {
+          state.chapter = h;
+        }
+        render();
+
+        if (data.meta) {
+          if (data.meta.updated) document.getElementById('updated').textContent = 'Last updated: ' + data.meta.updated;
+          noteEl.textContent = '총 ' + entries.length + '건 · 피드 구독(RSS): ' + (data.meta.feed || 'feed.xml');
+        }
+      })
+      .catch(function (err) {
+        feedEl.innerHTML = '';
+        emptyEl.hidden = false;
+        emptyEl.textContent = '브리핑 데이터를 불러오지 못했습니다. (' + err.message + ')';
+        countEl.textContent = '';
+      });
+  })();
+  </script>
+</body>
+</html>
