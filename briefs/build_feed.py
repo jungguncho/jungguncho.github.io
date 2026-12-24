@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build feed.xml (RSS 2.0) for the 스마트농업 핸드북 · 브리프 (최신 동향 아카이브) blog from briefs.json.
+"""Build feed.xml (RSS 2.0) for the 아틀라스 브리프 (스마트농업 최신 동향 아카이브) blog from briefs.json.
 
 Usage:
     python3 build_feed.py
@@ -28,7 +28,7 @@ FEED_URL = SITE_URL + "feed.xml"
 SECTION_HEADINGS = {
     "why": "왜 이 소식이 중요한가",
     "detail": "핵심 내용과 주요 수치",
-    "link": "교과서 「스마트농업 핸드북」과의 연결고리 & 현장 시사점",
+    "link": "교과서 「스마트농업 아틀라스」와의 연결고리 & 현장 시사점",
 }
 
 
@@ -120,7 +120,7 @@ def build() -> str:
     )
 
     now = format_datetime(datetime.now(KST))
-    title = meta.get("title", "스마트농업 핸드북 · 브리프")
+    title = meta.get("title", "아틀라스 브리프")
     author = meta.get("author", "Jung Gun Cho")
 
     out = []

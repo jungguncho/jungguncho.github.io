@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
-<title>핸드북 랩 · 3장 PID 제어</title>
+<title>아틀라스 랩 · 3장 PID 제어</title>
 <style>
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -261,7 +261,7 @@
     .sheet{border-radius:20px; max-height:84vh}
   }
 
-  /* ---------- site nav: 핸드북 랩 목록으로 ---------- */
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
   .back-link{
     flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
     border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
@@ -292,7 +292,7 @@
 <body>
 <main class="page">
   <header class="topbar">
-    <a class="back-link" href="./index.html" aria-label="핸드북 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
     <h1>🎛️ 3장 PID 제어</h1>
     <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
   </header>
@@ -431,7 +431,7 @@
         <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
       </div>
       <div class="sheet-body">
-        <p class="lead">스마트농업 핸드북 3장 · 3.2절 피드백 제어 — 난방·환기 출력을 손으로 바꿔 과도응답을 바로 확인합니다</p>
+        <p class="lead">스마트농업 아틀라스 3장 · 3.2절 피드백 제어 — 난방·환기 출력을 손으로 바꿔 과도응답을 바로 확인합니다</p>
 
         <h3>PID 제어식 (병렬형)</h3>
         <div class="formula" role="img" aria-label="u(t) = Kp e(t) + Ki 적분 0부터 t까지 e(타우) d타우 + Kd de(t)/dt">
@@ -496,7 +496,7 @@
         <p class="note">3.2.4절 표 3-11의 동조법을 이 실습 모델(K<sub>h</sub> = 0.30 °C/%)에 그대로 넣으면 Z–N PID는 K<sub>p</sub> 20.9 · K<sub>i</sub> 2.05 · K<sub>d</sub> 53.4(오버슈트 3.3%), IMC-PID(λ=θ)는 K<sub>p</sub> 12.7 · K<sub>i</sub> 0.44 · K<sub>d</sub> 29.6(오버슈트 0%, 정착 25.9분)이다. 권장 프리셋은 이 둘 사이의 균형값 K<sub>p</sub> 16 · K<sub>i</sub> 1.0 · K<sub>d</sub> 32를 쓴다.</p>
 
         <footer class="foot">
-          모델 근거: 스마트농업 핸드북 3장 3.2절 — 표 3-7·3-9·3-10, 심화 3-B. 시정수 1601 s·순수 지연 306 s·환기 이득 −0.01933 °C/%·외기온 이득 1.227은 Montoya-Ríos et al. (2020) 식별값이며, 난방 이득 0.30 °C/%와 초기 조건은 실습용 가정입니다.
+          모델 근거: 스마트농업 아틀라스 3장 3.2절 — 표 3-7·3-9·3-10, 심화 3-B. 시정수 1601 s·순수 지연 306 s·환기 이득 −0.01933 °C/%·외기온 이득 1.227은 Montoya-Ríos et al. (2020) 식별값이며, 난방 이득 0.30 °C/%와 초기 조건은 실습용 가정입니다.
         </footer>
       </div>
     </section>
