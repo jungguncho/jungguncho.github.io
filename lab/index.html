@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>스마트농업 핸드북 · 핸드북 랩</title>
+  <meta name="description" content="「스마트농업 핸드북」의 핵심 원리를 직접 움직여 확인하는 웹 시뮬레이터 모음 (시험판)." />
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1c242b;
+      --muted: #47525d;
+      --line: #e4e7eb;
+      --accent: #1f4e5f;
+      --accent-soft: #eef4f6;
+      --tag-bg: #f1f4f6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 44px 24px 72px;
+    }
+    header.site {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 29px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+    }
+    .nw { white-space: nowrap; }
+    .beta {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border: 1px solid #cfe0e7;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+      letter-spacing: 0;
+      vertical-align: middle;
+    }
+    .role {
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .affil {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .affil .dot { margin: 0 6px; color: #b7c0c8; }
+
+    main.labs {
+      display: grid;
+      gap: 14px;
+      margin-top: 28px;
+    }
+    .lab-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 20px 22px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+    }
+    .lab-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 16px rgba(31, 78, 95, 0.08);
+    }
+    .lab-card:active { transform: translateY(1px); }
+    .lab-card:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .ch-num {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #cfe0e7;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .lab-body {
+      flex: 1;
+      min-width: 0;
+      display: block;
+    }
+    .lab-title {
+      display: block;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.4;
+    }
+    .lab-desc {
+      display: block;
+      margin-top: 3px;
+      font-size: 14.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .lab-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: var(--tag-bg);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+    .lab-go {
+      flex: none;
+      align-self: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .soon {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 22px;
+      border: 1px dashed #c9d6dc;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .soon .plus {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: var(--tag-bg);
+      color: #8b96a1;
+      font-size: 20px;
+      font-weight: 500;
+    }
+    .soon strong {
+      display: block;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .soon p { margin: 2px 0 0; }
+
+    footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .wrap { padding: 28px 18px 56px; }
+      h1 { font-size: 24px; }
+      .role { font-size: 15px; }
+      .affil { font-size: 13.5px; }
+      .lab-card { padding: 16px; gap: 12px; }
+      .ch-num { width: 40px; height: 40px; font-size: 13px; border-radius: 8px; }
+      .lab-title { font-size: 16.5px; }
+      .lab-go { display: none; }
+      .soon { padding: 14px 16px; }
+      .soon .plus { width: 40px; height: 40px; border-radius: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <h1><span>🧪 스마트농업 핸드북 · <span class="nw">핸드북 랩</span></span><span class="beta">시험판</span></h1>
+      <p class="role">교과서의 핵심 원리를 슬라이더로 직접 움직여 확인하는 웹 시뮬레이터</p>
+      <p class="affil">2장 · 3장 공개<span class="dot">·</span>추후 장차례로 추가<span class="dot">·</span>Jung Gun Cho</p>
+    </header>
+
+    <main class="labs" aria-label="핸드북 랩 시뮬레이터 목록">
+      <a class="lab-card" href="ch02.html">
+        <span class="ch-num">2장</span>
+        <span class="lab-body">
+          <span class="lab-title">🌿 광합성 · VPD</span>
+          <span class="lab-desc">광량(PPFD)·CO₂·기온·습도를 바꾸며 광반응 곡선과 VPD–기공 밸런스, DLI와 제한 요인을 바로 확인합니다.</span>
+          <span class="lab-tags"><span class="tag">2.1 · 2.2 · 2.4절</span><span class="tag">시나리오 5종</span><span class="tag">수식·해설</span></span>
+        </span>
+        <span class="lab-go" aria-hidden="true">열기 →</span>
+      </a>
+
+      <a class="lab-card" href="ch03.html">
+        <span class="ch-num">3장</span>
+        <span class="lab-body">
+          <span class="lab-title">🎛️ 온실 PID 제어</span>
+          <span class="lab-desc">비례(P)·적분(I)·미분(D) 이득을 조절하며 온실 온도 응답의 오버슈트·정착시간·정상상태 오차·안정성을 읽습니다.</span>
+          <span class="lab-tags"><span class="tag">3.2절</span><span class="tag">시나리오 5종</span><span class="tag">수식·해설</span></span>
+        </span>
+        <span class="lab-go" aria-hidden="true">열기 →</span>
+      </a>
+
+      <div class="soon">
+        <span class="plus" aria-hidden="true">＋</span>
+        <div>
+          <strong>다른 장의 시뮬레이터도 차례로 올라옵니다</strong>
+          <p>각 장의 원리를 다룬 시뮬레이터를 같은 방식으로 이어서 추가합니다. 정식 공개 전까지 이 페이지와 시뮬레이터는 검색에 노출되지 않습니다.</p>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span>Jung Gun Cho · Rural Development Administration</span>
+      <span>스마트농업 핸드북 · 핸드북 랩</span>
+    </footer>
+  </div>
+</body>
+</html>

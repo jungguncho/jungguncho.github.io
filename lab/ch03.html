@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>핸드북 랩 · 3장 PID 제어</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-tin:#D9481F; --c-tout:#4D7AA8; --c-sp:#111214; --c-p:#2563EB; --c-i:#C2740A; --c-d:#7C3AED; --c-u:#111214;
+    --c-grid:#E4E7EB; --c-band:rgba(17,18,20,.065); --c-ann:#8A9099; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-tin:#FF8E6E; --c-tout:#8FB7DF; --c-sp:#F4F5F7; --c-p:#7AA9FF; --c-i:#F1B24D; --c-d:#C0A2FF; --c-u:#F4F5F7;
+      --c-grid:rgba(255,255,255,.10); --c-band:rgba(255,255,255,.08); --c-ann:#8E94A0; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:6px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-v.verdict{align-items:center; gap:4px}
+  .m-v .dot{width:7px; height:7px; border-radius:50%; background:currentColor; flex:none}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 7px; font-size:9.5px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:3px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed; border-top-width:1.6px}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9.5px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  /* scenario chips (2줄 이내 아이콘 칩) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:9px 12px 10px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl label sub{font-size:.72em}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .rng:disabled{opacity:.38; cursor:default}
+  .row-sw{display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px; padding:0 2px; margin-top:16px}
+  .row-sw label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .switch{position:relative; width:44px; height:36px; flex:none; border-radius:10px; transition:transform .12s ease-out}
+  .switch:active{transform:scale(.96)}
+  .switch::before{content:""; position:absolute; left:0; top:6px; width:44px; height:24px; border-radius:999px; background:var(--track); transition:background .15s ease-out}
+  .switch::after{content:""; position:absolute; left:3px; top:9px; width:18px; height:18px; border-radius:50%; background:var(--card); box-shadow:0 1px 3px rgb(0 0 0 / .25); transition:transform .15s ease-out, background .15s ease-out}
+  .switch[aria-checked="true"]::before{background:var(--key)}
+  .switch[aria-checked="true"]::after{transform:translateX(20px); background:var(--on-key)}
+  .switch:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .ctl.off .ctl-top{opacity:.5}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .formula{
+    padding:10px 4px 8px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:18px;
+    line-height:2.15; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .lim{display:inline-flex; flex-direction:column; align-items:flex-start; font-size:.58em; line-height:1.05; margin:0 1px 0 0}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:14px; line-height:1.7; text-align:center}
+  .roles{display:flex; flex-direction:column; gap:8px}
+  .roles dt{font-size:13px; font-weight:700}
+  .roles dd{font-size:13px; line-height:1.58; color:var(--text)}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .nw{white-space:nowrap}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:200px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:5px}
+    canvas{height:108px}
+    .why-t{line-height:1.38}
+    .rng{height:34px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:12px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    canvas{height:264px}
+    #c2{height:148px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:8px; border-radius:20px; padding:12px 14px}
+    .scenario-label{font-size:12.5px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{min-height:0; padding:10px 14px; gap:0 10px}
+    .why-k{font-size:11.5px}
+    .why-t{font-size:12.5px}
+    .why-more{font-size:11.5px}
+    .why.open .why-btn{padding:12px 14px 12px}
+    .why.open .why-t{font-size:13px; line-height:1.55}
+    .controls{grid-area:controls; border-radius:20px; padding:14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:4px}
+    .ctl{padding:4px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:44px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .row-sw{min-height:44px; margin-top:4px}
+    .row-sw label{font-size:13.5px}
+    .switch{width:52px; height:44px}
+    .switch::before{top:6px; width:52px; height:32px}
+    .switch::after{top:9px; width:26px; height:26px}
+    .switch[aria-checked="true"]::after{transform:translateX(20px)}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+
+  /* ---------- site nav: 핸드북 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  .topbar .topbar-t{flex:1 1 auto}
+  .topbar h1{flex:1 1 auto}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 9px 0 7px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="핸드북 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🎛️ 3장 PID 제어</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="성능 지표">
+        <div class="m">
+          <span class="m-l">오버슈트</span>
+          <span class="m-v"><b id="mOver">0.0</b><i>%</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">정착시간</span>
+          <span class="m-v"><b id="mTs">0.0</b><i>분</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">정상상태 오차</span>
+          <span class="m-v"><b id="mEss">0.0</b><i>°C</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">안정성</span>
+          <span class="m-v verdict" id="mVerdictWrap"><span class="dot"></span><b id="mVerdict">안정</b></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneTemp">
+        <div class="chart-head">
+          <h2>온도 응답 (°C)</h2>
+          <div class="legend">
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-sp)"></span><span>목표</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-tin)"></span><span>실내</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-tout)"></span><span>외기</span></span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="시간에 따른 목표 온도, 실내 온도, 외기 온도 그래프"></canvas>
+        <p class="cap">
+          <span>0~120분 · °C</span>
+          <span>띠 = 목표 ±2% 밴드</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneMv">
+        <div class="chart-head">
+          <h2>조작량 MV (%)</h2>
+          <div class="legend">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-u)"></span><span>u</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-p)"></span><span>P</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-i)"></span><span>I</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-d)"></span><span>D</span></span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="시간에 따른 제어 출력과 비례·적분·미분 항의 기여도 그래프"></canvas>
+        <p class="cap">
+          <span>＋ 난방 / − 환기 (%)</span>
+          <span id="cap2">끝 —</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" aria-label="시나리오">
+      <span class="scenario-label" id="scenarioLabel">시나리오</span>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="rec" aria-pressed="true"><span class="chip-i" aria-hidden="true">✨</span><span>권장 PID</span></button>
+        <button type="button" class="chip" data-preset="ponly" aria-pressed="false"><span class="chip-i" aria-hidden="true">📏</span><span>P만 사용</span></button>
+        <button type="button" class="chip" data-preset="phigh" aria-pressed="false"><span class="chip-i" aria-hidden="true">〰️</span><span>P 과다</span></button>
+        <button type="button" class="chip" data-preset="cold" aria-pressed="false"><span class="chip-i" aria-hidden="true">🥶</span><span>한파 외란</span></button>
+        <button type="button" class="chip" data-preset="step" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌡️</span><span>목표 급상승</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">왜 이렇게 움직이는가</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="kp">비례 이득 K<sub>p</sub></label>
+            <output id="kpOut" for="kp"></output>
+          </div>
+          <input class="rng" id="kp" type="range" min="0" max="60" step="0.1" value="16" aria-label="비례 이득 Kp, 퍼센트 매 섭씨">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ki">적분 이득 K<sub>i</sub></label>
+            <output id="kiOut" for="ki"></output>
+          </div>
+          <input class="rng" id="ki" type="range" min="0" max="8" step="0.01" value="1" aria-label="적분 이득 Ki">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="kd">미분 이득 K<sub>d</sub></label>
+            <output id="kdOut" for="kd"></output>
+          </div>
+          <input class="rng" id="kd" type="range" min="0" max="120" step="0.5" value="32" aria-label="미분 이득 Kd">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sp">목표 온도 r</label>
+            <output id="spOut" for="sp"></output>
+          </div>
+          <input class="rng" id="sp" type="range" min="15" max="30" step="0.5" value="22" aria-label="목표 온도">
+        </div>
+
+        <div class="row-sw">
+          <label for="distSw">외기 외란 (한파)</label>
+          <button type="button" class="switch" id="distSw" role="switch" aria-checked="false" aria-label="외기 외란 켜기"></button>
+        </div>
+
+        <div class="ctl" id="distCtl">
+          <div class="ctl-top">
+            <label for="dist">외란 크기 ΔT<sub>out</sub></label>
+            <output id="distOut" for="dist"></output>
+          </div>
+          <input class="rng" id="dist" type="range" min="2" max="20" step="0.5" value="15" aria-label="외기 한파 크기" disabled>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">수식·모델·해설</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">스마트농업 핸드북 3장 · 3.2절 피드백 제어 — 난방·환기 출력을 손으로 바꿔 과도응답을 바로 확인합니다</p>
+
+        <h3>PID 제어식 (병렬형)</h3>
+        <div class="formula" role="img" aria-label="u(t) = Kp e(t) + Ki 적분 0부터 t까지 e(타우) d타우 + Kd de(t)/dt">
+          <span class="t"><i>u</i>(<i>t</i>) = <i>K</i><sub>p</sub><i>e</i>(<i>t</i>)</span>
+          <span class="t">+ <i>K</i><sub>i</sub> ∫<span class="lim"><span>t</span><span>0</span></span> <i>e</i>(<i>τ</i>) d<i>τ</i></span>
+          <span class="t">+ <i>K</i><sub>d</sub> <span class="frac"><span class="num">d<i>e</i>(<i>t</i>)</span><span class="den">d<i>t</i></span></span></span>
+        </div>
+        <p class="note">e(t) = r(t) − y(t) — r은 목표 온도(설정값), y는 실내 온도. 교과서 표준형 u = K<sub>p</sub>[e + (1/T<sub>i</sub>)∫e dτ + T<sub>d</sub> de/dt]와는 K<sub>i</sub> = K<sub>p</sub>/T<sub>i</sub>, K<sub>d</sub> = K<sub>p</sub>T<sub>d</sub> 관계다(3.2.2절). 이 실습은 시간을 분으로 재서 K<sub>i</sub>는 %/(°C·분), K<sub>d</sub>는 %·분/°C 단위를 쓴다. 1초마다 이산화해 u<sub>k</sub> = K<sub>p</sub>e<sub>k</sub> + K<sub>i</sub>Δt Σe<sub>j</sub> + (K<sub>d</sub>/Δt)(e<sub>k</sub> − e<sub>k−1</sub>) 꼴로 계산한다.</p>
+
+        <h3>세 손의 역할 (표 3-7)</h3>
+        <dl class="roles">
+          <div>
+            <dt>P · 비례 K<sub>p</sub> — “어긋난 만큼 지금 당장 더 세게”</dt>
+            <dd>현재 오차 e(t)에 비례해 제어 입력을 만든다. 반응이 빠르고 단순하지만 정상상태 오차가 남고, K<sub>p</sub>가 너무 크면 오버슈트와 진동이 생긴다.</dd>
+          </div>
+          <div>
+            <dt>I · 적분 K<sub>i</sub> — “남아 있는 어긋남을 누적해 마무리”</dt>
+            <dd>오차를 시간에 걸쳐 쌓아 정상상태 오차를 없앤다. 반응이 늦고 오버슈트를 키우며, 구동기가 포화되면 적분 포화(windup)가 생긴다.</dd>
+          </div>
+          <div>
+            <dt>D · 미분 K<sub>d</sub> — “어긋남이 커지는 속도를 보고 미리 브레이크”</dt>
+            <dd>오차의 변화 속도를 반영해 오버슈트를 줄이고 감쇠를 높인다. 센서 잡음에 민감하고 구동기를 자주 움직인다.</dd>
+          </div>
+        </dl>
+        <p class="note">이 실습의 미분항은 기준값이 바뀔 때 미분항이 튀는 설정값 킥(setpoint kick)을 피하려고, 오차가 아니라 측정값의 변화(−dT/dt)에 1차 저역통과 필터(N=10)를 씌워 적용했다(3.2.2절).</p>
+
+        <h3>성능 지표 읽기 (표 3-9)</h3>
+        <dl class="roles">
+          <div>
+            <dt>오버슈트 M<sub>p</sub></dt>
+            <dd>(y<sub>max</sub> − r)/r × 100 [%]. 목표를 지나쳐 과보정한 정도. 목표가 계단 상승하면 상승 뒤의 최댓값으로 계산한다.</dd>
+          </div>
+          <div>
+            <dt>정착시간 t<sub>s</sub></dt>
+            <dd>출력이 목표의 ±2% 밴드 안에 들어가 머무는 데 걸리는 시간(목표 22 °C면 ±0.44 °C). 목표 변경이 있으면 변경 시점부터 잰다. 120분 안에 들어오지 못하면 “&gt;120분”.</dd>
+          </div>
+          <div>
+            <dt>정상상태 오차 e<sub>ss</sub></dt>
+            <dd>r − y, 마지막 10분 평균. 양수면 목표보다 낮다는 뜻. 적분 작용이 없으면 남을 수 있다.</dd>
+          </div>
+          <div>
+            <dt>안정성 판정</dt>
+            <dd>최근 20분의 진폭과 목표 주위를 지나는 횟수로 본다. <b>안정</b>은 목표 부근에 머무름, <b>진동</b>은 0.5 °C 넘는 폭으로 계속 오르내림(한계 순환), <b>발산</b>은 진폭이 앞 구간보다 커지며 커짐이다.</dd>
+          </div>
+        </dl>
+
+        <h3>온실 1차 지연 + 순수 지연 모델 (3.2.4절)</h3>
+        <p class="equation">G(s) = K · e<sup>−θs</sup> / (τs + 1)</p>
+        <p class="equation">τ dT/dt = T<sub>eq</sub>(t) − T(t)<br>T<sub>eq</sub> = 12 + 1.227·(T<sub>out</sub>(t) − 12)<br>+ K<sub>h</sub>·h(t−θ) − K<sub>v</sub>·v(t−θ)</p>
+        <ul class="params">
+          <li><b>시정수 τ = 1601 s(26.7분) · 순수 지연 θ = 306 s(5.1분)</b> — <span class="nw">표 3-10</span>의 온실 자연환기 식별값(Montoya-Ríos et al., 2020)</li>
+          <li><b>환기 이득 K<sub>v</sub> = 0.01933 °C/%</b> (음의 이득: 개도 100% → 정상상태 −1.93 °C) — <span class="nw">표 3-10</span></li>
+          <li><b>외기온 이득 1.227</b> (외기 1 °C↓ → 실내 1.23 °C↓) — <span class="nw">표 3-10</span></li>
+          <li><b>난방 이득 K<sub>h</sub> = 0.30 °C/%</b> (100% 난방 → 외기 대비 +30 °C) — 교과서 식별값이 아닌 이 실습용 가정</li>
+          <li><b>제어 출력 u</b>: 양수(+)면 난방 출력, 음수(−)면 환기 개도(각 0~100%)로 나뉘는 분할 범위(split-range) 구동기이며 ±100%에서 포화된다</li>
+          <li><b>적분 포화 방지</b>: 포화 상태에서 오차가 더 밀어붙이면 적분 갱신을 멈추는 조건부 적분(3.2.2절)</li>
+          <li><b>미분</b>: 측정값 변화(−dT/dt)에 1차 저역통과 필터(N=10) — 교과서 그림 3-10 모의와 같은 처리</li>
+          <li><b>초기 조건</b>: 실내 16 °C · 외기 12 °C · 목표 22 °C, 0~120분, Δt = 1 s. 외란은 20분에 시작해 150 s 시정수로 외기온이 떨어진다.</li>
+        </ul>
+
+        <h3>권장 튜닝은 어떻게 골랐나</h3>
+        <p class="note">3.2.4절 표 3-11의 동조법을 이 실습 모델(K<sub>h</sub> = 0.30 °C/%)에 그대로 넣으면 Z–N PID는 K<sub>p</sub> 20.9 · K<sub>i</sub> 2.05 · K<sub>d</sub> 53.4(오버슈트 3.3%), IMC-PID(λ=θ)는 K<sub>p</sub> 12.7 · K<sub>i</sub> 0.44 · K<sub>d</sub> 29.6(오버슈트 0%, 정착 25.9분)이다. 권장 프리셋은 이 둘 사이의 균형값 K<sub>p</sub> 16 · K<sub>i</sub> 1.0 · K<sub>d</sub> 32를 쓴다.</p>
+
+        <footer class="foot">
+          모델 근거: 스마트농업 핸드북 3장 3.2절 — 표 3-7·3-9·3-10, 심화 3-B. 시정수 1601 s·순수 지연 306 s·환기 이득 −0.01933 °C/%·외기온 이득 1.227은 Montoya-Ríos et al. (2020) 식별값이며, 난방 이득 0.30 °C/%와 초기 조건은 실습용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 모델 상수 (3.2.4절 표 3-10) ---------- */
+  var M = {
+    N: 7200, TAU: 1601, THETA: 306,
+    KH: 0.30, KV: 0.01933, GOUT: 1.227,
+    TOUT0: 12, TINIT: 16,
+    STEP_T: 1200, DIST_T: 1200, DIST_RAMP: 150
+  };
+
+  var PRESETS = {
+    rec:   { Kp: 16, Ki: 1.0, Kd: 32, sp: 22, distOn: false, distMag: 15, stepOn: false, spStart: 18 },
+    ponly: { Kp: 8,  Ki: 0,   Kd: 0,  sp: 22, distOn: false, distMag: 15, stepOn: false, spStart: 18 },
+    phigh: { Kp: 45, Ki: 0,   Kd: 0,  sp: 22, distOn: false, distMag: 15, stepOn: false, spStart: 18 },
+    cold:  { Kp: 16, Ki: 1.0, Kd: 32, sp: 22, distOn: true,  distMag: 15, stepOn: false, spStart: 18 },
+    step:  { Kp: 16, Ki: 1.0, Kd: 32, sp: 26, distOn: false, distMag: 15, stepOn: true,  spStart: 18 }
+  };
+
+  var state = { preset: 'rec', Kp: 16, Ki: 1.0, Kd: 32, sp: 22, distOn: false, distMag: 15, stepOn: false, spStart: 18 };
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var sim = null, an = null;
+
+  /* ---------- 시뮬레이션 ---------- */
+  function simRun(st){
+    var N = M.N;
+    var T = new Float32Array(N + 1), U = new Float32Array(N + 1),
+        PT = new Float32Array(N + 1), IT = new Float32Array(N + 1), DT = new Float32Array(N + 1),
+        TO = new Float32Array(N + 1), buf = new Float32Array(N + 1);
+    var Kp = st.Kp, Ki = st.Ki, Kd = st.Kd;
+    var tauF = Math.max((Kp > 1e-6 ? Kd / Kp : 1) / 10 * 60, 0.5);  /* s, N=10 필터 */
+    var Tc = M.TINIT, I = 0, Df = 0, Tprev = Tc;
+    for (var k = 0; k <= N; k++){
+      var t = k; /* s */
+      var Tout = (st.distOn && t >= M.DIST_T)
+        ? M.TOUT0 - st.distMag * (1 - Math.exp(-(t - M.DIST_T) / M.DIST_RAMP))
+        : M.TOUT0;
+      var r = (st.stepOn && t < M.STEP_T) ? st.spStart : st.sp;
+      var e = r - Tc;
+      var p = Kp * e;
+      var rawD = (k > 0) ? -Kd * ((Tc - Tprev) * 60) : 0;   /* −dT/dt [°C/분] */
+      Df = (k > 0) ? Df + (rawD - Df) / tauF : 0;
+      var Inext = I + Ki * e / 60;
+      var uraw = p + Inext + Df;
+      if ((uraw > 100 && e > 0) || (uraw < -100 && e < 0)){ Inext = I; uraw = p + I + Df; }
+      var u = uraw > 100 ? 100 : (uraw < -100 ? -100 : uraw);
+      I = Inext;
+      T[k] = Tc; U[k] = u; PT[k] = p; IT[k] = I; DT[k] = Df; TO[k] = Tout;
+      buf[k] = u;
+      var ud = k >= M.THETA ? buf[k - M.THETA] : 0;
+      var h = ud > 0 ? ud : 0;
+      var v = ud < 0 ? -ud : 0;
+      var Teq = M.TOUT0 + M.GOUT * (Tout - M.TOUT0) + M.KH * h - M.KV * v;
+      Tprev = Tc;
+      Tc = Tc + (Teq - Tc) / M.TAU;
+    }
+    return { T: T, U: U, P: PT, I: IT, D: DT, TO: TO };
+  }
+
+  function analyze(s, st){
+    var N = M.N;
+    var t0 = st.stepOn ? M.STEP_T : 0;
+    var r = st.sp;
+    var i, ymax = -Infinity, sum = 0;
+    for (i = t0; i <= N; i++) if (s.T[i] > ymax) ymax = s.T[i];
+    var over = Math.max(0, (ymax - r) / r * 100);
+    var band = 0.02 * r;
+    var lastOut = -1;
+    for (i = t0; i <= N; i++) if (Math.abs(s.T[i] - r) > band) lastOut = i;
+    var ts = null;
+    if (lastOut === -1) ts = 0;
+    else if (lastOut < N) ts = (lastOut + 1 - t0) / 60;
+    for (i = N - 600; i <= N; i++) sum += s.T[i];
+    var tEnd = sum / 601;
+    var ess = r - tEnd;
+    var pp = function(a, b){
+      var mn = Infinity, mx = -Infinity, v;
+      for (var j = a; j <= b; j++){ v = s.T[j]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      return mx - mn;
+    };
+    var pLast = pp(N - 1200, N), pPrev = pp(N - 2400, N - 1200);
+    var sign = 0, cross = 0;
+    for (i = N - 2400; i <= N; i++){
+      var d = s.T[i] - r;
+      if (sign <= 0 && d > 0.15){ if (sign === -1) cross++; sign = 1; }
+      else if (sign >= 0 && d < -0.15){ if (sign === 1) cross++; sign = -1; }
+    }
+    var verdict = '안정';
+    if (pLast > 3 && pLast > pPrev * 1.15) verdict = '발산';
+    else if (pLast > 0.5 && cross >= 2) verdict = '진동';
+    var sat = false, tMin = Infinity;
+    for (i = Math.max(t0, M.STEP_T); i <= N; i++){
+      if (s.U[i] >= 99.5 || s.U[i] <= -99.5) sat = true;
+      if (s.T[i] < tMin) tMin = s.T[i];
+    }
+    return { over: over, ts: ts, ess: ess, tEnd: tEnd, verdict: verdict, pLast: pLast, pPrev: pPrev, cross: cross, sat: sat, tMin: tMin };
+  }
+
+  /* ---------- 수치 서식 ---------- */
+  function f1(v){ return (Math.round(v * 10) / 10).toFixed(1); }
+  function f2(v){ return v.toFixed(2); }
+  function minus(v){ return String(v).replace('-', '−'); }
+  function tsTxt(a){ return a.ts == null ? '>120분' : f1(a.ts) + '분'; }
+
+  /* ---------- 해설 ---------- */
+  var WHY = {
+    rec: function(a, st){
+      return 'θ=5.1분·τ=26.7분을 보고 고른 균형 튜닝. 오버슈트 ' + f1(a.over) + '%로 ' + f1(a.ts == null ? 120 : a.ts) +
+        '분 만에 ±2% 밴드에 들고, 적분(I)이 남은 오차를 지워 정상상태 오차 ' + f1(Math.abs(a.ess)) + ' °C로 마칩니다.';
+    },
+    ponly: function(a, st){
+      return '적분(I)이 없으면 난방은 오차에 비례한 만큼에서 멈춥니다. ' + f1(a.tEnd) + ' °C에서 균형을 이뤄 정상상태 오차 ' +
+        f1(a.ess) + ' °C가 그대로 남습니다 — 표 3-7 “P는 반응이 빠르지만 정상상태 오차가 남는다”.';
+    },
+    phigh: function(a, st){
+      return 'Kp가 크면 순수 지연 5.1분(306 s)이 위상 여유를 먹어 목표 주위를 ' + f1(a.pLast) +
+        ' °C 폭으로 계속 오르내립니다(한계 순환). 3.2.3절: 지연이 큰 공정에서 이득을 크게 올리면 루프는 곧 진동합니다.';
+    },
+    cold: function(a, st){
+      return '20분에 외기 −' + f1(st.distMag) + ' °C 한파. 실내는 ' + f1(a.tMin) + ' °C까지 내려가고 난방은 100%로 포화되지만, 조건부 적분(anti-windup)이 적분항을 묶어 두어 오버슈트 없이 ' +
+        tsTxt(a) + '에 목표로 돌아옵니다.';
+    },
+    step: function(a, st){
+      return '20분에 목표가 ' + st.spStart + '→' + st.sp + ' °C로 계단 상승. 난방이 100%로 붙고, D항이 오차가 커지는 속도에 브레이크를 걸어 오버슈트를 ' +
+        f1(a.over) + '%로 막습니다. 미분을 측정값 변화(−dT/dt)에 적용해 설정값 킥도 피했습니다.';
+    }
+  };
+
+  function autoWhy(a, st){
+    if (st.Kp === 0 && st.Ki === 0 && st.Kd === 0)
+      return '세 이득이 모두 0이면 제어 출력은 0% — 난방이 꺼져 실내는 외기 평형(12 °C)으로 식습니다.';
+    if (a.verdict === '발산')
+      return '진폭이 점점 커지고 있습니다(최근 ' + f1(a.pLast) + ' °C 폭). Kp·Ki를 낮추거나 Kd를 조금 올려 보세요 — 3.2.3절: 지연이 큰 공정에서 이득을 크게 올리면 루프가 발산합니다.';
+    if (a.verdict === '진동')
+      return '목표 주위를 ' + f1(a.pLast) + ' °C 폭으로 계속 오르내립니다(한계 순환). 순수 지연 306 s가 위상 여유를 먹었기 때문입니다. Kp를 낮추거나 Kd를 올려 보세요.';
+    if (st.Ki === 0 && st.Kp > 0)
+      return '적분(I)이 0이라 정상상태 오차 ' + f1(a.ess) + ' °C가 남습니다. P만으로는 오차에 비례한 만큼에서 난방이 멈춥니다 — I를 조금 올려 보세요.';
+    if (st.Kd === 0 && st.Kp > 0 && st.Ki > 0)
+      return 'D(미분)가 없습니다. 지금은 오버슈트 ' + f1(a.over) + '%, 정착 ' + tsTxt(a) + '입니다. D는 오차가 커지는 속도에 브레이크를 걸어 오버슈트를 줄입니다.';
+    if (st.distOn && a.ess > 0.5)
+      return '난방 출력이 100%로도 목표를 지키지 못합니다(정상상태 오차 ' + f1(a.ess) + ' °C). 외란 크기를 낮추거나 난방 용량 한계를 확인하세요.';
+    if (st.distOn && a.sat)
+      return '외기 외란으로 난방 출력이 100%에 붙었습니다(포화). 조건부 적분(anti-windup)이 적분항이 무한정 쌓이는 것을 막아 회복을 매끄럽게 합니다 — 3.2.2절.';
+    if (a.ts == null)
+      return '아직 ±2% 밴드(±' + f2(0.02 * st.sp) + ' °C)에 들어오지 못했습니다. I를 올리거나 외란 크기를 낮춰 보세요.';
+    if (st.stepOn)
+      return '목표 온도가 계단 상승한 뒤 오버슈트 ' + f1(a.over) + '%, 정착 ' + tsTxt(a) + ', 정상상태 오차 ' + f1(a.ess) + ' °C입니다.';
+    return '오버슈트 ' + f1(a.over) + '%, 정착 ' + tsTxt(a) + ', 정상상태 오차 ' + f1(a.ess) + ' °C — ' + a.verdict +
+      ' 상태입니다. 시나리오를 고르면 교과서 해설과 함께 바뀝니다.';
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(a){
+    el('mOver').textContent = f1(a.over);
+    el('mTs').textContent = a.ts == null ? '>120' : f1(a.ts);
+    el('mEss').textContent = minus(f1(a.ess));
+    var v = el('mVerdict'), w = el('mVerdictWrap');
+    v.textContent = a.verdict;
+    w.classList.remove('ok', 'warn', 'bad');
+    w.classList.add(a.verdict === '안정' ? 'ok' : a.verdict === '진동' ? 'warn' : 'bad');
+  }
+
+  function paintWhy(a){
+    el('whyText').textContent = state.preset ? WHY[state.preset](a, state) : autoWhy(a, state);
+  }
+
+  function paintCaption(){
+    var u = sim.U[M.N], t = sim.T[M.N];
+    var out = u > 0.5 ? '난방 ' + Math.round(u) + '%' : u < -0.5 ? '환기 ' + Math.round(-u) + '%' : '출력 0%';
+    el('cap2').textContent = '끝 ' + out + ' · ' + t.toFixed(1) + ' °C';
+  }
+
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+
+  function syncInputs(){
+    el('kp').value = state.Kp;
+    el('ki').value = state.Ki;
+    el('kd').value = state.Kd;
+    el('sp').value = state.sp;
+    el('dist').value = state.distMag;
+    var sw = el('distSw');
+    sw.setAttribute('aria-checked', state.distOn ? 'true' : 'false');
+    el('dist').disabled = !state.distOn;
+    el('distCtl').classList.toggle('off', !state.distOn);
+    ['kp', 'ki', 'kd', 'sp', 'dist'].forEach(function(id){ setFill(el(id)); });
+    el('kpOut').innerHTML = f1(state.Kp) + ' <i>%/°C</i>';
+    el('kiOut').innerHTML = f2(state.Ki) + ' <i>%/(°C·분)</i>';
+    el('kdOut').innerHTML = f1(state.Kd) + ' <i>%·분/°C</i>';
+    el('spOut').innerHTML = state.stepOn
+      ? (state.spStart + ' → ' + f1(state.sp) + ' <i>°C</i>')
+      : (f1(state.sp) + ' <i>°C</i>');
+    el('distOut').innerHTML = f1(state.distMag) + ' <i>°C</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width);
+    var h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+    cv._dpr = dpr;
+  }
+
+  function niceStep(range, target){
+    var raw = range / target;
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var f = raw / mag;
+    var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    return nf * mag;
+  }
+  function niceUp(v){
+    var steps = [20, 40, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500];
+    for (var i = 0; i < steps.length; i++) if (v <= steps[i]) return steps[i];
+    return Math.ceil(v / 100) * 100;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['tin','tout','sp','p','i','d','u','grid','band','ann','text','quiet','axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    return C;
+  }
+  function spAt(t){ return (state.stepOn && t < M.STEP_T) ? state.spStart : state.sp; }
+
+  function drawChart1(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i, x, y;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;                       /* 좁은 2열 폭: 눈금을 줄여 선명하게 */
+    var L = nar ? 25 : 33, R = nar ? 5 : 10, Tp = nar ? 5 : 8, B = nar ? 15 : 20;
+    var pw = W - L - R, ph = H - Tp - B;
+    var fs = nar ? 9 : 10.5;
+    var X = function(t){ return L + (t / M.N) * pw; };
+    var lo = Infinity, hi = -Infinity, a, b;
+    for (i = 0; i <= M.N; i += 20){
+      a = sim.T[i]; b = sim.TO[i];
+      if (a < lo) lo = a; if (a > hi) hi = a;
+      if (b < lo) lo = b; if (b > hi) hi = b;
+    }
+    lo = Math.min(lo, state.sp, state.stepOn ? state.spStart : state.sp);
+    hi = Math.max(hi, state.sp, state.stepOn ? state.spStart : state.sp);
+    var pad = Math.max(0.7, (hi - lo) * 0.06);
+    lo -= pad; hi += pad;
+    var step = niceStep(hi - lo, nar ? 3 : 4);
+    var y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
+    var Y = function(v){ return Tp + (y1 - v) / (y1 - y0) * ph; };
+
+    /* grid + y labels */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px Pretendard, system-ui, sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (var v = y0; v <= y1 + 1e-6; v += step){
+      y = Y(v);
+      ctx.strokeStyle = C.grid;
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      var lab = Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1);
+      ctx.fillText(lab, L - (nar ? 4 : 5), y);
+    }
+    /* x labels */
+    ctx.textBaseline = 'top';
+    var xs = nar ? [0, 40, 80, 120] : [0, 20, 40, 60, 80, 100, 120];
+    for (var q = 0; q < xs.length; q++){
+      var mn = xs[q];
+      x = X(mn * 60);
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = mn === 0 ? 'left' : (mn === 120 ? 'right' : 'center');
+      ctx.fillText(String(mn), x, H - B + (nar ? 4 : 6));
+    }
+
+    /* ±2% band around setpoint */
+    ctx.beginPath();
+    for (var t = 0; t <= M.N; t += 30){ x = X(t); y = Y(spAt(t) * 1.02); if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    for (t = M.N; t >= 0; t -= 30){ ctx.lineTo(X(t), Y(spAt(t) * 0.98)); }
+    ctx.closePath(); ctx.fillStyle = C.band; ctx.fill();
+
+    /* outdoor temperature */
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = C.tout; ctx.lineWidth = nar ? 1.3 : 1.5;
+    ctx.beginPath();
+    for (i = 0; i <= M.N; i += 4){ x = X(i); y = Y(sim.TO[i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.stroke();
+
+    /* setpoint dashed */
+    ctx.save();
+    ctx.setLineDash(nar ? [4, 3] : [5, 4]); ctx.lineWidth = nar ? 1.4 : 1.6; ctx.strokeStyle = C.sp;
+    ctx.beginPath();
+    for (t = 0; t <= M.N; t += 15){ x = X(t); y = Y(spAt(t)); if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.stroke();
+    ctx.restore();
+
+    /* indoor temperature */
+    ctx.strokeStyle = C.tin; ctx.lineWidth = nar ? 2.1 : 2.4;
+    ctx.beginPath();
+    for (i = 0; i <= M.N; i += 4){ x = X(i); y = Y(sim.T[i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.stroke();
+
+    /* annotations */
+    var ann = function(tx, text){
+      var px = X(tx);
+      ctx.save();
+      ctx.strokeStyle = C.ann; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(px, Tp); ctx.lineTo(px, Tp + ph); ctx.stroke();
+      ctx.restore();
+      ctx.font = '600 ' + fs + 'px Pretendard, system-ui, sans-serif';
+      ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+      var tw = ctx.measureText(text).width;
+      if (px + 4 + tw <= L + pw){
+        ctx.textAlign = 'left'; ctx.fillText(text, px + 4, Tp + 1);
+      } else {
+        ctx.textAlign = 'right'; ctx.fillText(text, px - 4, Tp + 1);
+      }
+    };
+    if (state.stepOn) ann(M.STEP_T, nar ? '목표↑' : '목표 ' + state.spStart + '→' + state.sp + ' °C');
+    if (state.distOn) ann(M.DIST_T, nar ? '한파' : '한파 −' + state.distMag + ' °C');
+  }
+
+  function drawChart2(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i, x, y;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;
+    var L = nar ? 25 : 33, R = nar ? 5 : 10, Tp = nar ? 5 : 8, B = nar ? 15 : 18;
+    var pw = W - L - R, ph = H - Tp - B;
+    var fs = nar ? 9 : 10.5;
+    var X = function(t){ return L + (t / M.N) * pw; };
+    var m = 0, pMax = 0;
+    for (i = 0; i <= M.N; i += 8){
+      var a = Math.abs(sim.U[i]), b = Math.abs(sim.P[i]), c = Math.abs(sim.I[i]), d = Math.abs(sim.D[i]);
+      if (a > m) m = a; if (c > m) m = c; if (d > m) m = d;
+      if (b > pMax) pMax = b;
+    }
+    /* P는 포화 전 출력이라 크게 튈 수 있다 — 1.25배까지만 축에 반영하고 나머지는 잘라 낸다 */
+    var need = Math.max(m, Math.min(pMax, m * 1.25));
+    var ymax = niceUp(Math.max(need * 1.06, 30));
+    var Y = function(v){ return Tp + (ymax - v) / (2 * ymax) * ph; };
+
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px Pretendard, system-ui, sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    var ticks = nar ? [ymax, 0, -ymax] : [ymax, ymax / 2, 0, -ymax / 2, -ymax];
+    for (var k = 0; k < ticks.length; k++){
+      var v = ticks[k];
+      y = Y(v);
+      ctx.strokeStyle = v === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      var lab = v === 0 ? '0' : (v > 0 ? '+' : '−') + Math.round(Math.abs(v));
+      ctx.fillText(lab, L - (nar ? 4 : 5), y);
+    }
+    /* saturation lines ±100% when beyond */
+    if (ymax > 100){
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = C.ann; ctx.lineWidth = 1;
+      [100, -100].forEach(function(sv){
+        var yy = Y(sv);
+        ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      });
+      ctx.restore();
+      ctx.fillStyle = C.quiet; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      ctx.font = '500 ' + (nar ? 8 : 9.5) + 'px Pretendard, system-ui, sans-serif';
+      ctx.fillText(nar ? '±100' : '포화 ±100%', L + pw - 2, Y(100) - 1);
+    }
+    /* x labels */
+    ctx.font = '500 ' + fs + 'px Pretendard, system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    var xs = nar ? [0, 40, 80, 120] : [0, 30, 60, 90, 120];
+    for (var q = 0; q < xs.length; q++){
+      var mn = xs[q];
+      x = X(mn * 60);
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = mn === 0 ? 'left' : (mn === 120 ? 'right' : 'center');
+      ctx.fillText(String(mn), x, H - B + (nar ? 4 : 5));
+    }
+    /* series (plot area clipped) */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+    var line = function(arr, color, lw){
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var j = 0; j <= M.N; j += 4){ x = X(j); y = Y(arr[j]); if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke();
+    };
+    var lwSub = nar ? 1.2 : 1.4;
+    line(sim.D, C.d, lwSub);
+    line(sim.I, C.i, lwSub);
+    line(sim.P, C.p, lwSub);
+    line(sim.U, C.u, nar ? 2 : 2.2);
+    ctx.restore();
+  }
+
+  function draw(){
+    if (!sim) return;
+    var C = theme();
+    if (c1._ctx) drawChart1(C);
+    if (c2._ctx) drawChart2(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    sim = simRun(state);
+    an = analyze(sim, state);
+    paintMetrics(an);
+    paintWhy(an);
+    paintCaption();
+    draw();
+  }
+
+  function clearPreset(){
+    state.preset = null;
+  }
+
+  function onSlider(which){
+    if (which === 'kp') state.Kp = +el('kp').value;
+    if (which === 'ki') state.Ki = +el('ki').value;
+    if (which === 'kd') state.Kd = +el('kd').value;
+    if (which === 'sp'){
+      var v = +el('sp').value;
+      if (v !== state.sp) state.stepOn = false;
+      state.sp = v;
+    }
+    if (which === 'dist') state.distMag = +el('dist').value;
+    clearPreset();
+    syncInputs();
+    recompute();
+  }
+
+  ['kp', 'ki', 'kd', 'sp', 'dist'].forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  el('distSw').addEventListener('click', function(){
+    state.distOn = !state.distOn;
+    clearPreset();
+    syncInputs();
+    recompute();
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      var p = PRESETS[key];
+      if (!p) return;
+      state.preset = key;
+      state.Kp = p.Kp; state.Ki = p.Ki; state.Kd = p.Kd; state.sp = p.sp; state.spStart = p.spStart;
+      state.distOn = p.distOn; state.distMag = p.distMag; state.stepOn = p.stepOn;
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyBtn = el('whyToggle'), whyMore = el('whyMore');
+  whyBtn.addEventListener('click', function(){
+    var open = whyBox.classList.toggle('open');
+    whyBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>핸드북 랩 · 2장 광합성·VPD</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --brand:var(--key); --on-brand:var(--on-key);
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-p:#2563EB; --c-gs:#0E7C86; --c-e:#B26A00;
+    --b-wet:rgba(77,122,168,.14); --b-opt:rgba(15,123,62,.13); --b-dry:rgba(179,38,30,.11);
+    --c-grid:#E4E7EB; --c-ann:#8A9099; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-p:#7AA9FF; --c-gs:#5FC9D6; --c-e:#F1B24D;
+      --b-wet:rgba(143,183,223,.16); --b-opt:rgba(95,217,138,.15); --b-dry:rgba(255,138,128,.14);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#8E94A0; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:40px; padding:4px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar-t{min-width:0}
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .topbar .sub{display:none}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:6px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:5px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-l sub{font-size:.75em; line-height:0}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-v.verdict{align-items:center; gap:3px}
+  .m-v.verdict b{font-size:12.5px; letter-spacing:-.01em}
+  .m-v .dot{width:7px; height:7px; border-radius:50%; background:currentColor; flex:none}
+  .m-s{display:flex; align-items:center; gap:3px; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap}
+  .m-s .dot{width:6px; height:6px; border-radius:50%; background:currentColor; flex:none}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{min-width:0}
+  .chart{
+    background:var(--card); border-radius:16px; padding:5px 6px 4px; min-width:0;
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px;
+  }
+  .chart-pane{min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-height:0}
+  .chart-head h2{font-size:11.5px; font-weight:700; line-height:1.25; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .chart-head h2 .t-full{display:none}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 6px; font-size:9.5px; line-height:1.3; color:var(--quiet); min-width:0; overflow:hidden; white-space:nowrap}
+  .legend sub{font-size:.75em; line-height:0}
+  .lg{display:inline-flex; align-items:center; gap:2px; white-space:nowrap}
+  .lg .lf{display:none}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed; border-top-width:2px}
+  .sw.dot{width:6px; height:6px; border-top:0; border-radius:50%; background:var(--c-p)}
+  canvas{display:block; width:100%; height:134px}
+  .cap{margin-top:1px; padding:0 2px; font-size:9.5px; line-height:1.3; color:var(--quiet); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+  .cap .ax{display:none}
+
+  /* scenario chips (한눈에 보이는 아이콘 칩) + why (1줄 압축 / 탭하면 펼침) */
+  .presets{min-width:0}
+  .presets > .why{margin-top:6px}
+  .scen{display:flex; flex-direction:column; gap:5px; min-width:0; padding:6px 8px 8px}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scen-l{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25; white-space:nowrap}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scen.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--brand); color:var(--on-brand)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+  .why{background:var(--fill); border-radius:12px; min-width:0}
+  .why-toggle{
+    display:flex; align-items:center; gap:6px; width:100%; min-height:44px; padding:7px 9px;
+    text-align:left; border-radius:12px;
+  }
+  .why-k{flex:none; font-size:10px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3; white-space:nowrap}
+  .why-k .k-full{display:none}
+  .why-t{
+    flex:1 1 auto; min-width:0; font-size:11px; line-height:1.38;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .why-t sub{font-size:.72em; line-height:0}
+  .why-more{flex:none; font-size:10.5px; font-weight:600; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why.open .why-toggle{flex-wrap:wrap; align-items:flex-start; gap:3px 6px; padding:8px 9px 9px}
+  .why.open .why-k{order:1}
+  .why.open .why-more{order:2; margin-left:auto}
+  .why.open .why-t{order:3; flex:0 0 100%; white-space:normal; overflow:visible; text-overflow:clip; font-size:11.5px; line-height:1.55; text-wrap:pretty}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl:last-child:nth-child(odd){grid-column:1 / -1}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl label sub{font-size:.72em}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:40px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .rng:disabled{opacity:.38; cursor:default}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:12px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:17px;
+    line-height:2.1; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:normal; max-width:100%; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:13.5px; line-height:1.7; text-align:center; overflow-wrap:anywhere}
+  .roles{display:flex; flex-direction:column; gap:8px}
+  .roles dt{font-size:13px; font-weight:700}
+  .roles dd{font-size:13px; line-height:1.58; color:var(--text)}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .nw{white-space:nowrap}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    .page{max-width:640px}
+    canvas{height:210px}
+    .chart-head h2{font-size:13px}
+    .legend{font-size:11px; gap:2px 10px; flex-wrap:wrap}
+    .lg .lf{display:inline}
+    .lg .lm{display:none}
+    .cap{font-size:11px; line-height:1.4}
+  }
+  /* 작은 세로 화면도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:36px; padding:2px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    .metrics{padding:4px 10px; gap:1px 6px}
+    .chart{padding:4px 6px 3px}
+    canvas{height:110px}
+    .scen{gap:4px; padding:5px 8px 6px}
+    .chip{min-height:30px; padding:4px 9px}
+    .why-toggle{min-height:40px}
+    .controls{padding:5px 10px 6px}
+    .rng{height:32px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; align-items:flex-start; min-height:0; padding:22px 2px 12px; gap:16px}
+    .topbar-t{flex:1}
+    .topbar h1{font-size:26px; white-space:normal}
+    .topbar .sub{display:block; margin-top:6px; font-size:12.5px; line-height:1.45; color:var(--quiet)}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .card{border-radius:20px; padding:14px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts presets" "charts controls"; gap:12px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-v.verdict b{font-size:19px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts}
+    .chart{display:block; border-radius:20px; padding:12px 12px 8px}
+    .chart-pane + .chart-pane{margin-top:10px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px; min-height:0}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible; text-overflow:clip}
+    .chart-head h2 .t-mini{display:none}
+    .chart-head h2 .t-full{display:inline}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .lg .lf{display:inline}
+    .lg .lm{display:none}
+    .sw{width:14px; border-top-width:2.5px}
+    .sw.dot{width:9px; height:9px}
+    canvas{height:250px}
+    #c2{height:206px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.5; display:block; overflow:visible}
+    .cap .ax{display:inline}
+    .presets{grid-area:presets; background:var(--card); border-radius:20px; padding:14px}
+    .scen{background:none; gap:8px; padding:0}
+    .scen-head{padding:0 2px}
+    .scen-l{font-size:12.5px}
+    .scen-state{font-size:11px}
+    .chips{gap:6px}
+    .chip{min-height:36px; padding:6px 10px; font-size:12px}
+    .chip-i{font-size:13.5px}
+    .why{margin-top:10px; border-radius:14px}
+    .why-toggle{display:block; min-height:0; padding:10px 12px; cursor:default}
+    .why-k{display:block; font-size:11px}
+    .why-k .k-mini{display:none}
+    .why-k .k-full{display:inline}
+    .why-t{display:block; margin-top:3px; font-size:13.5px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-toggle{display:block; padding:10px 12px}
+    .why.open .why-t{flex:none; font-size:13.5px; line-height:1.6}
+    .why.open .why-more{display:none}
+    .controls{grid-area:controls; padding:14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:4px}
+    .ctl{padding:4px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:44px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+
+  /* ---------- site nav: 핸드북 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  .topbar .topbar-t{flex:1 1 auto}
+  .topbar h1{flex:1 1 auto}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 9px 0 7px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="핸드북 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <div class="topbar-t">
+      <h1>🌿 2장 광합성·VPD</h1>
+      <p class="sub">스마트농업 핸드북 2장 · 2.1·2.2·2.4절 — 광량·CO₂·기온·습도를 바꾸며 광반응 곡선과 VPD–기공 밸런스를 바로 확인합니다</p>
+    </div>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="핵심 지표">
+        <div class="m">
+          <span class="m-l">순광합성 P<sub>n</sub></span>
+          <span class="m-v"><b id="mPn">14.1</b></span>
+          <span class="m-s">µmol/m²/s</span>
+        </div>
+        <div class="m">
+          <span class="m-l">VPD</span>
+          <span class="m-v"><b id="mVpd">0.95</b><i>kPa</i></span>
+          <span class="m-s" id="mVpdSt"><span class="dot"></span><span id="mVpdL">적정</span></span>
+        </div>
+        <div class="m">
+          <span class="m-l" id="mDliL">DLI (12h)</span>
+          <span class="m-v"><b id="mDli">34.6</b></span>
+          <span class="m-s">mol/m²/d</span>
+        </div>
+        <div class="m">
+          <span class="m-l">제한 요인</span>
+          <span class="m-v verdict" id="mLimWrap"><span class="dot"></span><b id="mLim">CO₂ 제한</b></span>
+          <span class="m-s" id="mLimSub">CO₂↑ +26%</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart">
+        <div class="chart-pane" id="panePhoto" role="group" aria-labelledby="hPhoto">
+          <div class="chart-head">
+            <h2 id="hPhoto"><span class="t-mini">광합성 곡선</span><span class="t-full">광반응 곡선 — PPFD와 순광합성 P<sub>n</sub></span></h2>
+            <div class="legend">
+              <span class="lg"><span class="sw" style="border-top-color:var(--c-p)"></span><span class="lf">P<sub>n</sub> (현재 조건)</span><span class="lm">P<sub>n</sub></span></span>
+              <span class="lg"><span class="sw dot"></span><span class="lf">현재 운전점</span><span class="lm">운전점</span></span>
+              <span class="lg"><span class="sw dash" style="border-top-color:var(--c-quiet)"></span><span class="lf">광포화점</span><span class="lm">광포화</span></span>
+            </div>
+          </div>
+          <canvas id="c1" role="img" aria-label="광합성유효광자속밀도 PPFD 0에서 2000까지의 순광합성률 곡선. 현재 운전점, 광보상점, 광포화점이 표시됩니다."></canvas>
+          <p class="cap"><b id="cap1">—</b><span class="ax"> · 가로: PPFD (µmol m⁻² s⁻¹) 0~2,000 · 세로: 순광합성 P<sub>n</sub> (µmol CO₂ m⁻² s⁻¹)</span></p>
+        </div>
+        <div class="chart-pane" id="paneVpd" role="group" aria-labelledby="hVpd">
+          <div class="chart-head">
+            <h2 id="hVpd"><span class="t-mini">VPD·기공전도도</span><span class="t-full">VPD–기공 밸런스 — 기공전도도와 증산</span></h2>
+            <div class="legend">
+              <span class="lg"><span class="sw" style="border-top-color:var(--c-gs)"></span><span class="lf">g<sub>s</sub> (왼쪽)</span><span class="lm">g<sub>s</sub></span></span>
+              <span class="lg"><span class="sw" style="border-top-color:var(--c-e)"></span><span class="lf">증산 E (오른쪽)</span><span class="lm">E</span></span>
+              <span class="lg"><span class="sw dash" style="border-top-color:var(--c-quiet)"></span><span class="lf">현재 VPD</span><span class="lm">VPD</span></span>
+            </div>
+          </div>
+          <canvas id="c2" role="img" aria-label="VPD 0에서 3.5 킬로파스칼까지의 기공전도도와 증산 곡선. 과습, 적정, 건조 스트레스 구간이 음영으로 표시되고 현재 VPD 위치가 표시됩니다."></canvas>
+          <p class="cap"><b id="cap2">—</b><span class="ax"> · 가로: VPD (kPa) 0~3.5 · 왼쪽 g<sub>s</sub> (mol m⁻² s⁻¹) · 오른쪽 E (mmol m⁻² s⁻¹) · 음영: 과습 &lt;0.4 / 적정 0.8~1.2 / 건조 스트레스 &gt;1.6</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="presets" aria-label="시나리오와 해설">
+      <div class="scen card" id="scenBox">
+        <div class="scen-head">
+          <span class="scen-l" id="scenLabel">시나리오</span>
+          <span class="scen-state" id="scenState">직접 설정</span>
+        </div>
+        <div class="chips" role="group" aria-labelledby="scenLabel">
+          <button type="button" class="chip" data-preset="opt" aria-pressed="true"><span class="chip-i" aria-hidden="true">☀️</span><span>맑은 최적</span></button>
+          <button type="button" class="chip" data-preset="winter" aria-pressed="false"><span class="chip-i" aria-hidden="true">☁️</span><span>겨울 흐린날</span></button>
+          <button type="button" class="chip" data-preset="summer" aria-pressed="false"><span class="chip-i" aria-hidden="true">🔥</span><span>여름 고온건조</span></button>
+          <button type="button" class="chip" data-preset="co2" aria-pressed="false"><span class="chip-i" aria-hidden="true">💨</span><span>CO₂+보광</span></button>
+          <button type="button" class="chip" data-preset="cold" aria-pressed="false"><span class="chip-i" aria-hidden="true">❄️</span><span>저온 약광</span></button>
+        </div>
+      </div>
+      <div class="why" id="whyBox">
+        <button type="button" class="why-toggle" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+          <span class="why-k"><span class="k-mini">2장 해설</span><span class="k-full">2장 해설 — 왜 이렇게 되는가</span></span>
+          <span class="why-t" id="whyText" aria-live="polite">—</span>
+          <span class="why-more" id="whyMore" aria-hidden="true">더보기 ▾</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ppfd">광량 PPFD</label>
+            <output id="ppfdOut" for="ppfd"></output>
+          </div>
+          <input class="rng" id="ppfd" type="range" min="0" max="2000" step="10" value="800" aria-label="광합성광자속밀도 PPFD, 마이크로몰 매 제곱미터 세크">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="co2">CO₂ 농도</label>
+            <output id="co2Out" for="co2"></output>
+          </div>
+          <input class="rng" id="co2" type="range" min="300" max="1200" step="10" value="425" aria-label="대기 이산화탄소 농도, ppm">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="temp">기온</label>
+            <output id="tempOut" for="temp"></output>
+          </div>
+          <input class="rng" id="temp" type="range" min="10" max="40" step="0.5" value="24" aria-label="기온, 섭씨">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="rh">상대습도 RH</label>
+            <output id="rhOut" for="rh"></output>
+          </div>
+          <input class="rng" id="rh" type="range" min="20" max="95" step="1" value="68" aria-label="상대습도, 퍼센트">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="phot">일일 광주기</label>
+            <output id="photOut" for="phot"></output>
+          </div>
+          <input class="rng" id="phot" type="range" min="8" max="20" step="0.5" value="12" aria-label="하루 중 밝은 시간, 시간">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">수식·모델·해설</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">스마트농업 핸드북 2장 · 2.1·2.2·2.4절 — 광량·CO₂·기온·습도를 바꾸며 광반응 곡선과 VPD–기공 밸런스를 바로 확인합니다</p>
+
+      <h3>1. VPD — 포화수증기압차 (2.2.2절)</h3>
+      <div class="formula" role="img" aria-label="VPD = es(T) 곱하기 (1 빼기 RH 나누기 100)">
+        <span class="t">VPD = <i>e</i><sub>s</sub>(<i>T</i>) − <i>e</i><sub>a</sub> = <i>e</i><sub>s</sub>(<i>T</i>) × (1 − <span class="frac"><span class="num">RH</span><span class="den">100</span></span>)</span>
+      </div>
+      <div class="formula" role="img" aria-label="es(T) = 0.6108 곱하기 지수 함수 17.27 T 나누기 T+237.3">
+        <span class="t"><i>e</i><sub>s</sub>(<i>T</i>) = 0.6108 · exp( <span class="frac"><span class="num">17.27 <i>T</i></span><span class="den"><i>T</i> + 237.3</span></span> )</span>
+      </div>
+      <p class="note">T는 기온(°C), e<sub>s</sub>는 kPa. FAO-56 Eq.11(Allen et al., 1998)로 테텐스(Tetens) 식과 같은 꼴입니다. 25 °C에서 e<sub>s</sub> = 3.17 kPa — RH 90%면 VPD 0.32, 70%면 0.95, 50%면 1.58 kPa(교과서 표 2-8). 같은 RH 70%라도 20 °C 0.70 → 30 °C 1.27 kPa로 약 1.8배가 됩니다.</p>
+      <p class="note"><b>구간 표시는 이 랩의 실습 구분</b>입니다: 과습 &lt;0.4 · 적정 0.8~1.2 · 건조 스트레스 &gt;1.6 kPa. 2.2.2절의 서술(너무 낮으면 증산·양분 이동 둔화, 너무 높으면 기공 닫힘·광합성 저하·잎 끝 마름)과 교과서가 인용한 적정 범위(0.45~1.25, 이상 0.8~0.9 kPa — Soussi et al., 2022; 온실 VPD 제어 목표 0.8~1.2 kPa 예 — 5장)를 바탕으로 잡았습니다.</p>
+
+      <h3>2. DLI — 일적산광량 (2.1.2절)</h3>
+      <div class="formula" role="img" aria-label="DLI = 평균 PPFD 곱하기 광주기 곱하기 0.0036">
+        <span class="t">DLI [mol m<sup>−2</sup> d<sup>−1</sup>] = PPFD [µmol m<sup>−2</sup> s<sup>−1</sup>] × 광주기 [h] × 0.0036</span>
+      </div>
+      <p class="note">예: 300 × 14 × 0.0036 = 15.1(2.1.2절). 이 랩은 슬라이더의 PPFD가 광주기 내내 이어진다고 가정해 계산합니다. 0.0036은 1 µmol m⁻² s⁻¹ × 1 h = 3,600 × 10⁻⁶ mol m⁻²의 환산 계수입니다. 교과서 연습문제의 목표 DLI는 15~18(상추 식물공장 12) mol m⁻² d⁻¹ 수준입니다.</p>
+
+      <h3>3. 광반응 곡선 — FvCB 모델 (2.1.6절 · 심화 2-A)</h3>
+      <p class="equation">A<sub>c</sub> = V<sub>c,max</sub> (C<sub>i</sub> − Γ*) / [C<sub>i</sub> + K<sub>c</sub>(1 + O/K<sub>o</sub>)] − R<sub>d</sub> &nbsp;(RuBisCO 제한)</p>
+      <p class="equation">A<sub>j</sub> = J (C<sub>i</sub> − Γ*) / (4C<sub>i</sub> + 8Γ*) − R<sub>d</sub> &nbsp;(전자전달 제한)</p>
+      <p class="equation">P<sub>n</sub> = min(A<sub>c</sub>, A<sub>j</sub>) , &nbsp; J = [αQ + J<sub>max</sub> − √((αQ + J<sub>max</sub>)² − 4θαQJ<sub>max</sub>)] / 2θ</p>
+      <p class="equation">Parameter(T) = exp(c − ΔH<sub>a</sub> / (R·T<sub>k</sub>)) , &nbsp; R = 0.008314 kJ mol⁻¹ K⁻¹</p>
+      <ul class="params">
+        <li><b>표 2-A-1(Bernacchi et al., 2001)</b>: Γ* 25 °C 42.75 µmol mol⁻¹ (c 19.02 · ΔH<sub>a</sub> 37.83) · K<sub>c</sub> 404.9 (38.05 · 79.43) · K<sub>o</sub> 278.4 mmol mol⁻¹ (20.30 · 36.38) · V<sub>c,max</sub>·R<sub>d</sub> 상대 함수 (26.35 · 65.33) / (18.72 · 46.39) · O = 210 mmol mol⁻¹</li>
+        <li><b>V<sub>c,max</sub>(25 °C) = 60 µmol m⁻² s⁻¹ · R<sub>d</sub>(25 °C) = 1 µmol m⁻² s⁻¹</b> — 교과서 연습문제 53의 예시값</li>
+        <li><b>J<sub>max</sub>(25 °C) = 120 (= 2 × V<sub>c,max</sub>) · α = 0.24 mol e⁻ (mol photon)⁻¹ · θ = 0.7 · 엽 흡수율 0.85(Q = 0.85 PPFD)</b> — 실습용 가정</li>
+        <li><b>고온 열화</b>: J<sub>max</sub>에 f<sub>heat</sub> = 1 / (1 + exp((T − 38)/2))를 곱함 — 실습용 가정(35 °C부터 급감)</li>
+        <li><b>C<sub>i</sub> 결정</b>: 기공 확산식 A = g<sub>s</sub>(C<sub>a</sub> − C<sub>i</sub>)/1.6(2.4.5절 · 연습 45; 1.6은 수증기 대비 CO₂ 확산 계수 비)을 min(A<sub>c</sub>, A<sub>j</sub>)와 같게 놓고 이분법으로 풉니다. 교과서의 A<sub>c</sub>·A<sub>j</sub> 식이 이미 −R<sub>d</sub>를 포함하므로 P<sub>n</sub> = min(A<sub>c</sub>, A<sub>j</sub>)로 한 번만 뺍니다.</li>
+        <li><b>광보상점</b>: P<sub>n</sub> = 0이 되는 PPFD(곡선 보간). <b>광포화점</b>: 곡선 기울기가 초기 기울기(양자수확률)의 10% 아래로 떨어지는 PPFD — 이 랩의 실습 정의입니다(교과서 그림 13-29의 개념 예시는 26과 1,150 µmol m⁻² s⁻¹).</li>
+      </ul>
+
+      <h3>4. 기공전도도와 증산 (2.2.3절 · 표 2-24)</h3>
+      <p class="note">교과서의 Medlyn 모델은 g<sub>s</sub> = g<sub>0</sub> + 1.6(1 + g<sub>1</sub>/√VPD)·A/C<sub>a</sub>로 VPD 의존을 명시합니다(표 2-9). 이 랩은 Jarvis형 곱셈식으로 단순화했습니다.</p>
+      <p class="equation">g<sub>s</sub> = g<sub>max</sub> · f<sub>L</sub>(PPFD) · f<sub>C</sub>(C<sub>a</sub>) · f<sub>V</sub>(VPD)</p>
+      <p class="equation">E [mmol m⁻² s⁻¹] ≈ g<sub>s</sub> [mol m⁻² s⁻¹] × VPD [kPa] / 101.3 × 1000</p>
+      <ul class="params">
+        <li><b>g<sub>max</sub> = 0.45 mol m⁻² s⁻¹</b> — 실습용 가정(연습 45의 0.3은 예시값)</li>
+        <li><b>f<sub>L</sub> = PPFD / (PPFD + 250)</b> — 빛이 세면 기공이 열리는 광 요인(가정)</li>
+        <li><b>f<sub>C</sub> = 0.75 + 0.25·exp(−(C<sub>a</sub> − 400)/500)</b> (C<sub>a</sub> ≥ 400) — 고CO₂에서 기공전도도 감소(Ainsworth &amp; Long, 2005: 475~600 ppm에서 평균 약 20%↓ — 2.2.6절·2.4.5절)의 방향을 따른 가정</li>
+        <li><b>f<sub>V</sub> = exp(−ln2 · ((VPD − 1.0)/w)²)</b>, w = 2.2(VPD ≤ 1.0) / 1.1(VPD &gt; 1.0) — 0.8~1.2에서 최대, 1.6 위에서 급감하는 경험 곡선(가정). 2.2.2절 “고VPD → 기공 닫힘”, 표 2-24 “고VPD·ABA → r<sub>s</sub> 증가”를 형태로 옮긴 것</li>
+        <li><b>E ∝ g<sub>s</sub> × VPD</b>는 2.2.3절의 저항형 관계이며, kPa를 101.3 kPa 기준 몰분율로 바꾸는 계수는 실습용 가정입니다.</li>
+      </ul>
+
+      <h3>5. 잎 온도 (2.4.4절)</h3>
+      <p class="note">교과서는 잎 에너지수지 H = ρc<sub>p</sub>(T<sub>s</sub> − T<sub>a</sub>)/r<sub>a</sub>, LE = (ρc<sub>p</sub>/γ)(e<sub>s</sub>(T<sub>s</sub>) − e<sub>a</sub>)/(r<sub>a</sub> + r<sub>s</sub>)로 잎 온도가 정해진다고 설명합니다. Nelson &amp; Bugbee(2015): 수분 스트레스가 없는 잎은 기온 ±2 °C 이내, 수분 스트레스·무풍의 최악 조건에서는 +6(야외)/+8(LED)/+10(유리온실)/+12(HPS) °C. 이 랩의 간이 추정식은 <b>ΔT<sub>leaf</sub> = 0.5 + 2.2·PPFD/1000 − 1.6·E/3.0</b>([−2, +6] °C로 제한)로, 방향만 문헌에 맞춘 실습용 가정입니다.</p>
+
+      <h3>6. 제한 요인 판정 (실습 규칙)</h3>
+      <p class="note">현재 P<sub>n</sub>에서 ① PPFD만 2,000으로, ② CO₂만 1,200 ppm으로, ③ VPD 반응만 적정(1.0)으로 바꿨을 때의 증가율(gain<sub>L</sub> · gain<sub>C</sub> · gain<sub>V</sub>)을 재어, 가장 큰 여지가 10% 이상이면 그 요인을 제한 요인으로 표시합니다. 상위 두 여지가 모두 10% 이상이고 큰 쪽의 70% 이상이면 “광·CO₂ 공동”입니다. VPD &lt;0.4면 증산 정체, VPD &gt;1.6이고 gain<sub>V</sub> ≥ 10%면 VPD 과다(기공 폐쇄), 35 °C 이상은 고온 열해, 10 °C 이하는 저온 제한, P<sub>n</sub> ≤ 0은 광 부족으로 표시합니다.</p>
+
+      <h3>7. 교과서 수치와 실습용 가정</h3>
+      <dl class="roles">
+        <div>
+          <dt>교과서·교과서 인용 문헌에서 그대로 쓴 것</dt>
+          <dd>VPD = e<sub>s</sub>(T)(1 − RH/100)와 FAO-56 Eq.11(Tetens형) 식 · 25 °C e<sub>s</sub> 3.17 kPa와 표 2-8 · DLI = PPFD × 광주기 × 0.0036 · FvCB 식과 표 2-A-1의 온도 함수 상수 · 연습 53의 V<sub>c,max</sub> 60·R<sub>d</sub> 1 · A = g<sub>s</sub>(C<sub>a</sub> − C<sub>i</sub>)/1.6 · C3 양자수확률 ≈ 0.05 mol CO₂ (mol photon)⁻¹ · Ainsworth &amp; Long(2005) 고CO₂ 기공전도도 약 20%↓ · 적정 VPD 0.45~1.25(이상 0.8~0.9) kPa · Nelson &amp; Bugbee(2015) 잎 온도 ±2 °C / 최악 +6~12 °C · 그림 13-29 개념 곡선(보상점 ≈26, 포화점 ≈1,150).</dd>
+        </div>
+        <div>
+          <dt>이 랩이 정한 실습용 가정(교과서에 값이 없는 것)</dt>
+          <dd>V<sub>c,max</sub>(25 °C) 60과 R<sub>d</sub> 1은 연습 예시값을 빌렸고, J<sub>max</sub> 120 · α 0.24 · θ 0.7 · 흡수율 0.85 · 고온 열화식 · g<sub>max</sub> 0.45 · f<sub>L</sub> · f<sub>C</sub> · f<sub>V</sub>(w = 2.2 / 1.1) · E의 1/101.3 환산 · 잎 온도 간이식 · 제한 요인 문턱 10% · VPD 구간 경계 0.4 / 0.8~1.2 / 1.6은 모두 이 랩이 정한 것입니다. 실제 작물·품종·잎 질소에 따라 값은 달라집니다.</dd>
+        </div>
+      </dl>
+
+        <footer class="foot">
+    근거: 스마트농업 핸드북 2장 2.1절(광합성·DLI·광반응 곡선·FvCB) · 2.2절(VPD·기공전도도·증산·WUE) · 2.4절(에너지수지·잎 온도·CO₂ 트레이드오프), 심화 2-A 표 2-A-1, 13.4절 그림 13-29 개념 곡선. FAO-56 Eq.11 · Bernacchi et al.(2001) · Ainsworth &amp; Long(2005) · Nelson &amp; Bugbee(2015)는 교과서가 인용한 1차 문헌입니다. V<sub>c,max</sub> 60 · R<sub>d</sub> 1은 연습 53 예시값이고, 나머지 매개변수와 잎 온도·제한 요인 규칙은 실습용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 모델 상수 ---------- */
+  var M = {
+    R: 0.008314, O: 210,
+    G_C: 19.02, G_H: 37.83,
+    KC_C: 38.05, KC_H: 79.43,
+    KO_C: 20.30, KO_H: 36.38,
+    VC_C: 26.35, VC_H: 65.33,
+    RD_C: 18.72, RD_H: 46.39,
+    VC25: 60, JM25: 120, RD25: 1,
+    ALPHA: 0.24, THETA: 0.7, ABS: 0.85,
+    GMAX: 0.45, KL: 250,
+    VMAX: 2000, CMAX: 1200, VXMAX: 3.5,
+    LN2: Math.LN2
+  };
+
+  var PRESETS = {
+    opt:     { P: 800,  C: 425, T: 24, RH: 68, h: 12 },
+    winter:  { P: 120,  C: 420, T: 16, RH: 70, h: 10 },
+    summer:  { P: 1200, C: 420, T: 33, RH: 35, h: 14 },
+    co2:     { P: 900,  C: 900, T: 24, RH: 68, h: 16 },
+    cold:    { P: 100,  C: 420, T: 10, RH: 65, h: 9 }
+  };
+
+  var state = { preset: 'opt', P: 800, C: 425, T: 24, RH: 68, h: 12 };
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 물리·생리 함수 ---------- */
+  function es(T){ return 0.6108 * Math.exp(17.27 * T / (T + 237.3)); }
+  function vpdOf(T, RH){ return es(T) * (1 - RH / 100); }
+  function arr(c, dH, T){ return Math.exp(c - dH / (M.R * (T + 273.15))); }
+  function fV(v){
+    if (v < 0.001) v = 0.001;
+    var w = v <= 1.0 ? 2.2 : 1.1;
+    var d = (v - 1.0) / w;
+    return Math.exp(-M.LN2 * d * d);
+  }
+  function fL(P){ return P / (P + M.KL); }
+  function fC(C){ return C <= 400 ? 1 : 0.75 + 0.25 * Math.exp(-(C - 400) / 500); }
+  function gsAt(P, C, v){ return M.GMAX * fL(P) * fC(C) * fV(v); }
+  function eFlux(g, v){ return g * v / 101.3 * 1000; }
+
+  function Jfun(Q, Jmax){
+    var a = M.ALPHA * Q;
+    var s = a + Jmax;
+    var disc = s * s - 4 * M.THETA * a * Jmax;
+    if (disc < 0) disc = 0;
+    return (s - Math.sqrt(disc)) / (2 * M.THETA);
+  }
+
+  /* FvCB + 기공 확산 제약 연립: A = min(Ac, Aj) = gs(Ca − Ci)/1.6 */
+  function photo(P, C, T, RH, fvForce){
+    var G = arr(M.G_C, M.G_H, T), Kc = arr(M.KC_C, M.KC_H, T), Ko = arr(M.KO_C, M.KO_H, T);
+    var Vc = M.VC25 * arr(M.VC_C, M.VC_H, T);
+    var Rd = M.RD25 * arr(M.RD_C, M.RD_H, T);
+    var heat = 1 / (1 + Math.exp((T - 38) / 2));
+    var Jmax = M.JM25 * arr(M.VC_C, M.VC_H, T) * heat;
+    var g = M.GMAX * fL(P) * fC(C) * (fvForce != null ? fvForce : fV(vpdOf(T, RH)));
+    var jj = Jfun(M.ABS * P, Jmax);
+    var kk = Kc * (1 + M.O / Ko);
+    var Ac = function(ci){ return Vc * (ci - G) / (ci + kk) - Rd; };
+    var Aj = function(ci){ return jj * (ci - G) / (4 * ci + 8 * G) - Rd; };
+    var f = function(ci){ return Math.min(Ac(ci), Aj(ci)) - g * (C - ci) / 1.6; };
+    var lo = G + 0.05, hi = C, mid;
+    for (var it = 0; it < 42; it++){
+      mid = (lo + hi) / 2;
+      if (f(mid) > 0) hi = mid; else lo = mid;
+    }
+    var Ci = (lo + hi) / 2;
+    var ac = Ac(Ci), aj = Aj(Ci);
+    return { A: Math.min(ac, aj), Ci: Ci, g: g, Ac: ac, Aj: aj, Rd: Rd, G: G, Jmax: Jmax };
+  }
+
+  /* ---------- 수치 서식 ---------- */
+  function f1(v){ return (Math.round(v * 10) / 10).toFixed(1); }
+  function f2(v){ return (Math.round(v * 100) / 100).toFixed(2); }
+  function minus(v){ return String(v).replace('-', '−'); }
+  function pct(v){ return Math.round(v * 100) + '%'; }
+  function fmtTick(v){
+    if (v === 0) return '0';
+    if (Math.abs(v) >= 10) return String(Math.round(v));
+    if (Math.abs(v) >= 1) return (Math.round(v * 10) / 10).toFixed(Math.abs(v - Math.round(v)) < 1e-9 ? 0 : 1);
+    if (Math.abs(v) >= 0.1) return (Math.round(v * 100) / 100).toFixed(2).replace(/0$/, '');
+    return (Math.round(v * 1000) / 1000).toFixed(3).replace(/0$/, '');
+  }
+  function niceCeilList(v, list){
+    for (var i = 0; i < list.length; i++) if (v <= list[i] + 1e-9) return list[i];
+    return list[list.length - 1];
+  }
+  function niceStep(range, target){
+    var raw = range / target;
+    var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var f = raw / mag;
+    var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    return nf * mag;
+  }
+
+  /* ---------- VPD 상태 ---------- */
+  function vpdStatus(v){
+    if (v < 0.4) return { k: 'wet', label: '과습', cls: 'warn' };
+    if (v < 0.8) return { k: 'mosit', label: '약간 습함', cls: '' };
+    if (v <= 1.2) return { k: 'opt', label: '적정', cls: 'ok' };
+    if (v <= 1.6) return { k: 'dry', label: '약간 건조', cls: 'warn' };
+    return { k: 'stress', label: '건조 스트레스', cls: 'bad' };
+  }
+
+  /* ---------- 계산 ---------- */
+  function compute(){
+    var st = state;
+    var r = {};
+    r.es = es(st.T);
+    r.vpd = vpdOf(st.T, st.RH);
+    r.vs = vpdStatus(r.vpd);
+    r.dli = st.P * st.h * 0.0036;
+
+    /* 광반응 곡선: PPFD 0~2000, 10 간격 */
+    var curve = new Float32Array(201), i;
+    for (i = 0; i <= 200; i++) curve[i] = photo(i * 10, st.C, st.T, st.RH, null).A;
+    r.curve = curve;
+
+    var cur = photo(st.P, st.C, st.T, st.RH, null);
+    r.pn = cur.A; r.Ci = cur.Ci; r.gs = cur.g; r.Ac = cur.Ac; r.Aj = cur.Aj; r.rd = cur.Rd;
+    r.E = eFlux(cur.g, r.vpd);
+
+    /* 광보상점 */
+    r.lcp = null;
+    for (i = 1; i <= 200; i++){
+      if (curve[i] >= 0){
+        var a = curve[i - 1], b = curve[i];
+        r.lcp = (i - 1) * 10 + 10 * (-a) / (b - a);
+        break;
+      }
+    }
+    /* 광포화점: 기울기 <= 초기 기울기 * 0.1 */
+    var s0 = (curve[1] - curve[0]) / 10;
+    r.lsp = M.VMAX; r.pnLsp = curve[200];
+    for (i = 1; i < 200; i++){
+      var sl = (curve[i + 1] - curve[i - 1]) / 20;
+      if (sl <= 0.1 * s0){
+        r.lsp = i * 10;
+        r.pnLsp = curve[i];
+        break;
+      }
+    }
+    r.pmax = 0;
+    for (i = 0; i <= 200; i++) if (curve[i] > r.pmax) r.pmax = curve[i];
+
+    /* 제한 요인용 여지(gain) */
+    var pL = photo(M.VMAX, st.C, st.T, st.RH, null).A;
+    var pC = photo(st.P, M.CMAX, st.T, st.RH, null).A;
+    var pV = photo(st.P, st.C, st.T, st.RH, 1.0).A;
+    var den = Math.max(r.pn, 0.05);
+    r.gL = (pL - r.pn) / den;
+    r.gC = (pC - r.pn) / den;
+    r.gV = (pV - r.pn) / den;
+    r.pnV = pV;
+    r.pn425 = st.C === 425 ? r.pn : photo(st.P, 425, st.T, st.RH, null).A;
+    r.fv = fV(r.vpd);
+    r.fC = fC(st.C);
+
+    /* 잎 온도 간이 추정 */
+    var dT = 0.5 + 2.2 * st.P / 1000 - 1.6 * r.E / 3.0;
+    if (dT < -2) dT = -2; if (dT > 6) dT = 6;
+    r.dT = dT; r.leafT = st.T + dT;
+
+    r.lim = limitFactor(r);
+    r.r1 = { yHi: niceCeilList(r.pmax * 1.08, [2, 4, 6, 8, 10, 12, 15, 20, 25, 30]) };
+
+    /* VPD 곡선 (0~3.5, 0.02 간격) */
+    var N2 = 175, ga = new Float32Array(N2 + 1), ea = new Float32Array(N2 + 1);
+    var mg = 0, me = 0;
+    for (i = 0; i <= N2; i++){
+      var v = i * 0.02;
+      ga[i] = gsAt(st.P, st.C, v);
+      ea[i] = eFlux(ga[i], v);
+      if (ga[i] > mg) mg = ga[i];
+      if (ea[i] > me) me = ea[i];
+    }
+    r.gArr = ga; r.eArr = ea;
+    r.gTop = niceCeilList(mg * 1.05, [0.01, 0.02, 0.04, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5]);
+    r.eTop = niceCeilList(me * 1.05, [0.2, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8]);
+    return r;
+  }
+
+  function limitFactor(r){
+    if (state.P >= 100 && r.vpd > 1.6 && r.gV >= 0.10) return { k: 'highvpd', label: 'VPD 과다', sub: '기공 폐쇄', cls: 'bad' };
+    if (r.pn <= 0.05) return { k: 'dark', label: '광 부족', sub: '광보상점 이하', cls: 'bad' };
+    if (r.vpd < 0.4) return { k: 'lowvpd', label: 'VPD 과소', sub: '증산 정체', cls: 'warn' };
+    if (r.vpd > 1.6 && r.gV >= 0.10) return { k: 'highvpd', label: 'VPD 과다', sub: '기공 폐쇄', cls: 'bad' };
+    if (state.T >= 35) return { k: 'heat', label: '고온 열해', sub: '광계 열화', cls: 'bad' };
+    if (state.T <= 10) return { k: 'cold', label: '저온 제한', sub: '대사 둔화', cls: 'warn' };
+    var a = [['L', r.gL], ['C', r.gC], ['V', r.gV]];
+    a.sort(function(x, y){ return y[1] - x[1]; });
+    var t1 = a[0], t2 = a[1];
+    if (t1[1] < 0.10) return { k: 'none', label: '제한 없음', sub: '광·CO₂ 포화', cls: 'ok' };
+    if (t2[1] >= 0.10 && t2[1] / t1[1] >= 0.7 && t1[0] !== 'V' && t2[0] !== 'V')
+      return { k: 'both', label: '광·CO₂ 공동', sub: '둘 다 +10%↑', cls: '' };
+    if (t1[0] === 'L') return { k: 'L', label: '광 제한', sub: '광↑ +' + pct(t1[1]), cls: '' };
+    if (t1[0] === 'C') return { k: 'C', label: 'CO₂ 제한', sub: 'CO₂↑ +' + pct(t1[1]), cls: '' };
+    return { k: 'V', label: 'VPD 제한', sub: 'VPD↑ +' + pct(t1[1]), cls: 'warn' };
+  }
+
+  /* ---------- 해설 ---------- */
+  var WHY = {
+    opt: function(r){
+      return 'PPFD 800 × 광주기 12 h → DLI ' + f1(r.dli) + ' mol/m²/d. 24 °C에서 e<sub>s</sub> ' + f2(r.es) + ' kPa이므로 VPD는 ' + f2(r.vpd) +
+        ' kPa로 적정 구간(0.8~1.2) 안입니다. 기공전도도 ' + f2(r.gs) + ' mol, 세포간극 CO₂ ' + Math.round(r.Ci) + ' ppm에서 P<sub>n</sub> ' + f1(r.pn) +
+        ' — 빛은 광포화점 ' + Math.round(r.lsp) + '의 ' + Math.round(state.P / r.lsp * 100) + '%쯤 왔지만, CO₂를 1,200 ppm으로 올리면 P<sub>n</sub>이 ' + pct(r.gC) +
+        ' 늘어납니다. 지금 남은 제한 요인은 대기 CO₂(425 ppm)입니다.';
+    },
+    winter: function(r){
+      return 'PPFD 120 × 10 h → DLI ' + f1(r.dli) + ' mol/m²/d. 현재 PPFD는 광보상점(' + Math.round(r.lcp) + ') 위이지만 광포화점(' + Math.round(r.lsp) +
+        ')의 ' + Math.round(state.P / r.lsp * 100) + '% 수준입니다 — 16 °C에서는 V<sub>c,max</sub>·J<sub>max</sub>가 작아져 광포화점 자체도 낮아집니다. 약한 빛 구간은 전자전달(A<sub>j</sub> ' + f1(r.Aj) + ' < A<sub>c</sub> ' + f1(r.Ac) + ')이 제한해 P<sub>n</sub> ' + f1(r.pn) +
+        ' — CO₂나 온도를 올려도 거의 늘지 않는 광 제한 상태입니다. 2.1.3절 “가장 부족한 요인이 광합성을 제한한다”가 그대로 나타납니다.';
+    },
+    summer: function(r){
+      return '33 °C에서 e<sub>s</sub> ' + f2(r.es) + ' kPa, RH 35% → VPD ' + f2(r.vpd) + ' kPa로 건조 스트레스 기준(1.6)을 크게 넘습니다. 기공이 닫혀 g<sub>s</sub> ' +
+        f2(r.gs) + '(적정 VPD일 때의 ' + Math.round(r.fv * 100) + '%)이고 C<sub>i</sub>가 ' + Math.round(r.Ci) + ' ppm까지 떨어져 P<sub>n</sub>은 ' + f1(r.pn) +
+        '로, VPD만 적정으로 되돌렸을 때(' + f1(r.pnV) + ')의 ' + Math.round(r.pn / r.pnV * 100) + '%입니다. 증산 냉각도 줄어 잎 온도는 ' + f1(r.leafT) + ' °C(기온 +' + f1(r.dT) + ')로 추정됩니다 — 2.2.2절: 고VPD → 기공 닫힘(ABA) → 광합성 저하.';
+    },
+    cold: function(r){
+      var rel = Math.round(arr(M.VC_C, M.VC_H, state.T) / arr(M.VC_C, M.VC_H, 25) * 100);
+      return '10 °C에서 e<sub>s</sub> ' + f2(r.es) + ' kPa, RH 65% → VPD ' + f2(r.vpd) + ' kPa로 적정 구간(0.8~1.2) 아래입니다 — 저온에서는 포화수증기압이 작아 VPD도 낮습니다. 온도 함수 때문에 V<sub>c,max</sub>·J<sub>max</sub>가 25 °C 때의 약 ' + rel +
+        '%로 줄어(2.1.6절) 광포화점도 ' + Math.round(r.lsp) + '까지 내려갑니다. PPFD ' + state.P + '은 광포화점의 ' + Math.round(state.P / r.lsp * 100) + '%인데도 전자전달(A<sub>j</sub> ' + f1(r.Aj) + ' < A<sub>c</sub> ' + f1(r.Ac) + ')이 제한해 P<sub>n</sub> ' + f1(r.pn) +
+        ', DLI ' + f1(r.dli) + ' mol/m²/d입니다. 빛을 2,000까지 올려도 P<sub>n</sub>은 ' + f1(r.pn) + '의 두 배(' + f1(r.pn * (1 + r.gL)) + ')까지만 늘어 — 2.1.3절 광 제한에 2.1.6절 저온 둔화가 겹친 상태입니다.';
+    },
+    co2: function(r){
+      return 'CO₂ 900 ppm → C<sub>i</sub> ' + Math.round(r.Ci) + ' ppm. RuBisCO 주변 CO₂가 늘어 카복실화(A<sub>c</sub> ' + f1(r.Ac) + ')가 커지고 광호흡이 억제되어 P<sub>n</sub> ' + f1(r.pn) +
+        '(대기 CO₂ 425 ppm일 때 ' + f1(r.pn425) + '보다 ' + pct((r.pn - r.pn425) / r.pn425) + '↑). 고CO₂에서 기공전도도는 대기 CO₂ 때보다 약 ' + Math.round((1 - r.fC) * 100) +
+        '% 줄어(기공 폐쇄 방향 — FACE 475~600 ppm에서 평균 약 20%↓, 2.2.6절) 증산은 ' + f1(r.E) + ' mmol입니다. 보광 16 h로 DLI ' + f1(r.dli) + '. 이제 제한 요인은 CO₂가 아니라 빛입니다.';
+    }
+  };
+
+  function autoWhy(r){
+    var L = r.lim;
+    if (L.k === 'dark')
+      return 'PPFD ' + state.P + '는 광보상점(' + Math.round(r.lcp) + ') 아래라 호흡이 광합성을 앞서 P<sub>n</sub> ' + minus(f1(r.pn)) + '입니다 — 빛이 이보다 어두우면 잎은 탄소를 잃습니다(2.1.3절).';
+    if (L.k === 'lowvpd')
+      return 'VPD ' + f2(r.vpd) + ' kPa(&lt;0.4) — 기공은 열려 있지만(g<sub>s</sub> ' + f2(r.gs) + ') 수증기압 차가 작아 증산이 ' + f1(r.E) + ' mmol/m²/s로 정체합니다. RH를 낮추거나 기온을 올려 VPD 0.8~1.2로 들어오게 하세요.';
+    if (L.k === 'highvpd')
+      return 'VPD ' + f2(r.vpd) + ' kPa(&gt;1.6) — 건조 스트레스로 기공이 닫혀 g<sub>s</sub> ' + f2(r.gs) + ', C<sub>i</sub> ' + Math.round(r.Ci) + ' ppm, P<sub>n</sub> ' + f1(r.pn) +
+        '입니다. VPD만 적정으로 내리면 P<sub>n</sub>이 ' + pct(r.gV) + ' 늘어납니다(환기·포깅·차광·관수 — 2.4.8절).';
+    if (L.k === 'heat')
+      return '기온 ' + f1(state.T) + ' °C — 35 °C 위로는 전자전달(J<sub>max</sub>) 열화로 P<sub>n</sub> ' + f1(r.pn) + '이 떨어집니다. 환기·차광으로 잎 온도를 낮추세요(2.4.4절).';
+    if (L.k === 'cold')
+      return '기온 ' + f1(state.T) + ' °C — 저온에서 V<sub>c,max</sub>가 낮아져 P<sub>n</sub> ' + f1(r.pn) + '으로 둔해집니다(2.1.6절 온도 함수).';
+    if (L.k === 'none')
+      return '제한 없음 — P<sub>n</sub> ' + f1(r.pn) + '. 빛을 2,000으로, CO₂를 1,200으로 올려도 10% 넘게 늘지 않는 포화 상태입니다. VPD ' + f2(r.vpd) + '(' + r.vs.label + '), DLI ' + f1(r.dli) + '.';
+    return 'P<sub>n</sub> ' + f1(r.pn) + ' µmol, VPD ' + f2(r.vpd) + '(' + r.vs.label + '), g<sub>s</sub> ' + f2(r.gs) + ', DLI ' + f1(r.dli) + ' — 제한 요인은 ' + L.label + '(' + L.sub + '). 시나리오를 고르면 2장 해설과 함께 바뀝니다.';
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mPn').textContent = minus(f1(r.pn));
+    el('mVpd').textContent = f2(r.vpd);
+    var st = el('mVpdSt');
+    st.className = 'm-s ' + r.vs.cls;
+    el('mVpdL').textContent = r.vs.label;
+    el('mDliL').textContent = 'DLI (' + (state.h % 1 === 0 ? state.h : state.h.toFixed(1)) + 'h)';
+    el('mDli').textContent = f1(r.dli);
+    var w = el('mLimWrap');
+    w.className = 'm-v verdict ' + r.lim.cls;
+    el('mLim').textContent = r.lim.label;
+    el('mLimSub').textContent = r.lim.sub;
+    el('cap1').innerHTML = (r.lcp == null ? '광보상점 없음' : '광보상점 ' + Math.round(r.lcp)) + ' · 광포화점 ' + Math.round(r.lsp) + '<span class="ax"> µmol m⁻² s⁻¹</span>';
+    el('cap2').innerHTML = '현재 VPD ' + f2(r.vpd) + ' kPa · g<sub>s</sub> ' + f2(r.gs) + ' mol · E ' + f1(r.E) + ' mmol · 잎 온도 추정 ' + f1(r.leafT) + ' °C' + (r.vpd > M.VXMAX ? ' (그래프 0~3.5 범위 밖)' : '');
+  }
+
+  function paintWhy(r){
+    el('whyText').innerHTML = state.preset && WHY[state.preset] ? WHY[state.preset](r) : autoWhy(r);
+  }
+
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+
+  function syncInputs(){
+    el('ppfd').value = state.P;
+    el('co2').value = state.C;
+    el('temp').value = state.T;
+    el('rh').value = state.RH;
+    el('phot').value = state.h;
+    ['ppfd', 'co2', 'temp', 'rh', 'phot'].forEach(function(id){ setFill(el(id)); });
+    el('ppfdOut').innerHTML = state.P + ' <i>µmol/m²/s</i>';
+    el('co2Out').innerHTML = state.C + ' <i>ppm</i>';
+    el('tempOut').innerHTML = f1(state.T) + ' <i>°C</i>';
+    el('rhOut').innerHTML = state.RH + ' <i>%</i>';
+    el('photOut').innerHTML = f1(state.h) + ' <i>h</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var rect = cv.getBoundingClientRect();
+    var w = Math.max(120, Math.round(rect.width));
+    var h = Math.max(60, Math.round(rect.height));
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['p', 'gs', 'e', 'grid', 'ann', 'axis', 'text', 'quiet', 'ok', 'warn', 'bad', 'card'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim() || cs.getPropertyValue('--' + k).trim();
+    });
+    C.bwet = cs.getPropertyValue('--b-wet').trim();
+    C.bopt = cs.getPropertyValue('--b-opt').trim();
+    C.bdry = cs.getPropertyValue('--b-dry').trim();
+    return C;
+  }
+
+  var FONT = 'Pretendard, system-ui, sans-serif';
+
+  function drawChart1(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i, x, y;
+    if (!ctx || !res) return;
+    var r = res;
+    var cm = W < 235;                 /* 2열 좁은 폭: 눈금·주석을 간결하게 */
+    var fs = cm ? 9.5 : 10.5;
+    ctx.clearRect(0, 0, W, H);
+    var L = cm ? 25 : 33, R = cm ? 6 : 10, Tp = cm ? 7 : 8, B = cm ? 15 : 20;
+    var pw = W - L - R, ph = H - Tp - B;
+    var yHi = r.r1.yHi;
+    var yLo = -Math.max(r.rd * 1.4, yHi * 0.14);
+    var X = function(p){ return L + (p / M.VMAX) * pw; };
+    var Y = function(v){ return Tp + (yHi - v) / (yHi - yLo) * ph; };
+
+    /* y grid + labels */
+    var step = niceStep(yHi, cm ? 3 : 4);
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (var v = 0; v <= yHi + 1e-6; v += step){
+      y = Y(v);
+      if (v > 0){
+        ctx.strokeStyle = C.grid;
+        ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      }
+      ctx.fillStyle = C.quiet;
+      ctx.fillText(fmtTick(v), L - (cm ? 3 : 5), y);
+    }
+    /* x labels: 좁은 폭에선 0·1000·2000 세 개 */
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = C.quiet;
+    var xt = cm ? [0, 1000, 2000] : [0, 500, 1000, 1500, 2000];
+    for (i = 0; i < xt.length; i++){
+      var p = xt[i];
+      x = X(p);
+      ctx.textAlign = p === 0 ? 'left' : (p === M.VMAX ? 'right' : 'center');
+      ctx.fillText(p === 0 ? '0' : String(p), x, H - B + (cm ? 4 : 5));
+    }
+    /* zero line */
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(L + pw, Y(0)); ctx.stroke();
+
+    /* plot clip */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+
+    /* light saturation line */
+    var xl = X(r.lsp);
+    ctx.save();
+    ctx.setLineDash(cm ? [3, 2.5] : [4, 3]); ctx.strokeStyle = C.ann; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xl, Tp); ctx.lineTo(xl, Tp + ph); ctx.stroke();
+    ctx.restore();
+
+    /* curve */
+    ctx.strokeStyle = C.p; ctx.lineWidth = cm ? 2 : 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (i = 0; i <= 200; i++){
+      x = X(i * 10); y = Y(r.curve[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    /* dots */
+    var dr = cm ? 2.6 : 3.2;
+    if (r.lcp != null){
+      ctx.fillStyle = C.quiet;
+      ctx.beginPath(); ctx.arc(X(r.lcp), Y(0), dr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = C.quiet;
+    ctx.beginPath(); ctx.arc(xl, Y(r.pnLsp), dr, 0, Math.PI * 2); ctx.fill();
+
+    /* operating drop line */
+    var xo = X(Math.min(state.P, M.VMAX)), yo = Y(r.pn);
+    ctx.save();
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = C.ann; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xo, yo); ctx.lineTo(xo, Y(0)); ctx.stroke();
+    ctx.restore();
+    ctx.restore(); /* end clip */
+
+    /* operating marker */
+    var rm = cm ? 5.2 : 6.4, ri = cm ? 3.5 : 4.4;
+    ctx.fillStyle = C.card;
+    ctx.beginPath(); ctx.arc(xo, yo, rm, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.p;
+    ctx.beginPath(); ctx.arc(xo, yo, ri, 0, Math.PI * 2); ctx.fill();
+
+    /* annotations */
+    ctx.font = '600 ' + fs + 'px ' + FONT;
+    ctx.fillStyle = C.quiet;
+    if (r.lcp != null){
+      var lcTxt = (cm ? '보상 ' : '광보상점 ') + Math.round(r.lcp);
+      var lcw = ctx.measureText(lcTxt).width;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(lcTxt, Math.min(X(r.lcp) + (cm ? 3 : 5), L + pw - lcw), Y(0) + (cm ? 1.5 : 3));
+    }
+    /* LSP label at top */
+    var lspTxt = (cm ? '포화 ' : '광포화점 ') + Math.round(r.lsp);
+    var tw = ctx.measureText(lspTxt).width;
+    var lg = cm ? 4 : 5;
+    var lspRight = xl - lg - tw >= L;
+    var lspX = lspRight ? xl - lg - tw : Math.min(xl + lg, L + pw - tw);
+    ctx.textBaseline = 'top';
+    ctx.textAlign = lspRight ? 'right' : 'left';
+    ctx.fillText(lspTxt, lspRight ? xl - lg : lspX, Tp + 1);
+    var lspR = { x0: lspX, x1: lspX + tw, y0: Tp + 1, y1: Tp + 1 + fs };
+
+    /* operating label: above-left of the dot (the curve rises to the right), below it when near the top */
+    if (state.P >= 30){
+      var opTxt = '운전점';
+      ctx.fillStyle = C.text;
+      ctx.font = '600 ' + fs + 'px ' + FONT;
+      var otw = ctx.measureText(opTxt).width;
+      var gx = cm ? 5 : 8, half = fs * 0.55;
+      var tx, ty, align;
+      if (xo - gx - otw >= L + 1){ align = 'right'; tx = xo - gx; }
+      else if (xo + gx + otw <= L + pw - 1){ align = 'left'; tx = xo + gx; }
+      else { align = 'left'; tx = Math.max(L + 2, Math.min(xo + gx, L + pw - otw - 2)); }
+      var ox0 = align === 'right' ? tx - otw : tx, ox1 = ox0 + otw;
+      var hitLsp = function(tyc){
+        return ox1 > lspR.x0 - 2 && ox0 < lspR.x1 + 2 && (tyc + half) > lspR.y0 - 1 && (tyc - half) < lspR.y1 + 1;
+      };
+      var aboveOk = yo - gx - half * 2 >= Tp + 1 && !hitLsp(yo - gx - half);
+      var belowOk = yo + gx + half * 2 <= Tp + ph - 1 && !hitLsp(yo + gx + half);
+      if (aboveOk) ty = yo - gx - half;
+      else if (belowOk) ty = yo + gx + half;
+      else if (yo - gx - half * 2 >= Tp + 1) ty = yo - gx - half;
+      else ty = Math.min(Tp + ph - half - 1, yo + gx + half);
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(opTxt, tx, ty);
+    }
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawChart2(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i, x, y;
+    if (!ctx || !res) return;
+    var r = res;
+    var cm = W < 235;                 /* 2열 좁은 폭: 눈금·라벨을 간결하게 */
+    var fs = cm ? 9 : 10;
+    ctx.clearRect(0, 0, W, H);
+    var L = cm ? 24 : 33, R = cm ? 24 : 30, Tp = cm ? 7 : 8, B = cm ? 15 : 20;
+    var pw = W - L - R, ph = H - Tp - B;
+    var X = function(v){ return L + (Math.min(v, M.VXMAX) / M.VXMAX) * pw; };
+    var Yg = function(g){ return Tp + (1 - g / r.gTop) * ph; };
+    var Ye = function(e){ return Tp + (1 - e / r.eTop) * ph; };
+
+    /* bands */
+    var band = function(a, b, col){ ctx.fillStyle = col; ctx.fillRect(X(a), Tp, X(b) - X(a), ph); };
+    band(0, 0.4, C.bwet); band(0.8, 1.2, C.bopt); band(1.6, M.VXMAX, C.bdry);
+
+    /* y grid + labels */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textBaseline = 'middle';
+    var ticks = [0, 0.5, 1];
+    for (i = 0; i < ticks.length; i++){
+      var f = ticks[i];
+      y = Tp + (1 - f) * ph;
+      if (f > 0){
+        ctx.strokeStyle = C.grid;
+        ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      }
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtTick(r.gTop * f), L - (cm ? 3 : 4), y);
+      ctx.textAlign = 'left';
+      ctx.fillText(fmtTick(r.eTop * f), L + pw + (cm ? 3 : 4), y);
+    }
+    /* x axis + labels: 좁은 폭에선 0·1·2·3 네 개 */
+    ctx.strokeStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(L, Tp + ph); ctx.lineTo(L + pw, Tp + ph); ctx.stroke();
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = C.quiet;
+    ctx.font = '500 ' + (cm ? 9.5 : 10) + 'px ' + FONT;
+    if (cm){
+      var xvList = [0, 1, 2, 3];
+      for (i = 0; i < xvList.length; i++){
+        ctx.textAlign = xvList[i] === 0 ? 'left' : 'center';
+        ctx.fillText(String(xvList[i]), X(xvList[i]), H - B + 4);
+      }
+    } else {
+      for (var vv = 0; vv <= M.VXMAX + 1e-6; vv += 0.5){
+        x = X(vv);
+        ctx.textAlign = vv === 0 ? 'left' : (vv >= M.VXMAX - 1e-6 ? 'right' : 'center');
+        ctx.fillText(fmtTick(vv), x, H - B + 5);
+      }
+    }
+
+    /* curves */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    var line = function(arr, col, yfn){
+      ctx.strokeStyle = col; ctx.lineWidth = cm ? 1.9 : 2.2;
+      ctx.beginPath();
+      for (var j = 0; j <= 175; j++){
+        x = X(j * 0.02); y = yfn(arr[j]);
+        if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    line(r.eArr, C.e, Ye);
+    line(r.gArr, C.gs, Yg);
+
+    /* current VPD line */
+    var xv = X(r.vpd);
+    ctx.save();
+    ctx.setLineDash(cm ? [3, 2.5] : [4, 3]); ctx.strokeStyle = C.text; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(xv, Tp); ctx.lineTo(xv, Tp + ph); ctx.stroke();
+    ctx.restore();
+    ctx.restore(); /* end clip */
+
+    /* current points on the curves */
+    if (r.vpd <= M.VXMAX){
+      var dots = [[Yg(r.gs), C.gs], [Ye(r.E), C.e]];
+      var dr1 = cm ? 4.4 : 5.6, dr2 = cm ? 3 : 3.8;
+      for (i = 0; i < dots.length; i++){
+        ctx.fillStyle = C.card;
+        ctx.beginPath(); ctx.arc(xv, dots[i][0], dr1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = dots[i][1];
+        ctx.beginPath(); ctx.arc(xv, dots[i][0], dr2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    /* band labels: small card-coloured pills so curves and the marker line never hide them */
+    var placed = [];
+    var bandLab = function(txt, cx, color){
+      var bfs = cm ? 9 : 10;
+      ctx.font = '600 ' + bfs + 'px ' + FONT;
+      var tw = ctx.measureText(txt).width;
+      var bw = tw + (cm ? 4 : 8), bh = cm ? 13 : 15;
+      var bx = Math.min(Math.max(cx - bw / 2, L + 1), L + pw - bw - 1);
+      for (var k = 0; k < placed.length; k++){
+        if (bx < placed[k][0] + bw + 1 && bx + bw > placed[k][0] - 1) return false;   /* 자리가 좁으면 겹치는 라벨은 건너뜁니다 */
+      }
+      var by = Tp + ph - bh - (cm ? 2 : 3);
+      ctx.save();
+      ctx.globalAlpha = 0.94;
+      ctx.fillStyle = C.card;
+      roundRectPath(ctx, bx, by, bw, bh, cm ? 4 : 5); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, bx + bw / 2, by + bh / 2 + 0.5);
+      placed.push([bx, bx + bw]);
+      return true;
+    };
+    bandLab('적정', X(1.0), C.ok);
+    bandLab(cm ? '건조' : '건조 스트레스', X(2.55), C.bad);
+    bandLab('과습', X(0.2), C.quiet);
+
+    /* current VPD pill */
+    var outOf = r.vpd > M.VXMAX;
+    var txt = '현재 ' + f2(r.vpd) + (outOf ? ' ↑' : '');
+    ctx.font = '700 ' + (cm ? 9.5 : 10) + 'px ' + FONT;
+    var tw = ctx.measureText(txt).width;
+    var pyc = Tp + ph * 0.58;
+    var px0, padb = cm ? 8 : 10, pbh = cm ? 16 : 18;
+    if (xv + (cm ? 4 : 6) + tw + padb <= L + pw){ px0 = xv + (cm ? 4 : 6); }
+    else { px0 = xv - (cm ? 4 : 6) - tw - padb; if (px0 < L + 2) px0 = L + 2; }
+    ctx.fillStyle = C.card;
+    roundRectPath(ctx, px0, pyc - pbh / 2, tw + padb, pbh, cm ? 5 : 6); ctx.fill();
+    ctx.fillStyle = C.text;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, px0 + (cm ? 4 : 5), pyc + 0.5);
+  }
+
+  function draw(){
+    if (!res || !c1._ctx || !c2._ctx) return;
+    var C = theme();
+    drawChart1(C);
+    drawChart2(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute();
+    paintMetrics(res);
+    paintWhy(res);
+    draw();
+  }
+
+  function clearPreset(){
+    state.preset = null;
+  }
+
+  function onSlider(which){
+    if (which === 'ppfd') state.P = +el('ppfd').value;
+    if (which === 'co2') state.C = +el('co2').value;
+    if (which === 'temp') state.T = +el('temp').value;
+    if (which === 'rh') state.RH = +el('rh').value;
+    if (which === 'phot') state.h = +el('phot').value;
+    clearPreset();
+    syncInputs();
+    recompute();
+  }
+
+  ['ppfd', 'co2', 'temp', 'rh', 'phot'].forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* ---------- 시나리오 칩 ---------- */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      var p = PRESETS[key];
+      if (!p) return;
+      state.preset = key;
+      state.P = p.P; state.C = p.C; state.T = p.T; state.RH = p.RH; state.h = p.h;
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* ---------- 해설 1줄 압축 → 탭하면 펼침 ---------- */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  function setWhyOpen(open){
+    if (open){
+      whyBox.classList.add('open');
+      whyToggle.setAttribute('aria-expanded', 'true');
+      whyMore.textContent = '접기 ▴';
+    } else {
+      whyBox.classList.remove('open');
+      whyToggle.setAttribute('aria-expanded', 'false');
+      whyMore.textContent = '더보기 ▾';
+    }
+  }
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    setWhyOpen(!whyBox.classList.contains('open'));
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>
