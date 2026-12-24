@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>스마트농업 총론 · 최신 동향 아카이브</title>
-  <meta name="description" content="해외 스마트팜·우주농업 최신 연구와 동향을 모아 정리한 아카이브. 각 글은 「스마트농업 총론」 장별 연계." />
-  <link rel="alternate" type="application/rss+xml" title="스마트농업 총론 · 최신 동향 아카이브" href="feed.xml" />
+  <title>스마트농업 핸드북 · 브리프 — 최신 동향 아카이브</title>
+  <meta name="description" content="해외 스마트팜·우주농업 최신 연구와 동향을 모아 정리한 최신 동향 아카이브. 각 글은 「스마트농업 핸드북」 장별 연계." />
+  <link rel="alternate" type="application/rss+xml" title="스마트농업 핸드북 · 브리프 — 최신 동향 아카이브" href="feed.xml" />
   <style>
     :root {
       --bg: #fafaf8;
@@ -840,10 +840,10 @@
     </div>
 
     <header class="site" id="siteHeader">
-      <h1>스마트농업 총론 · 최신 동향 아카이브</h1>
-      <p class="role">해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리하는 아카이브</p>
+      <h1>🌱 스마트농업 핸드북 · 브리프</h1>
+      <p class="role">해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리하는 최신 동향 아카이브</p>
       <p class="affil">
-        각 글은 「스마트농업 총론」 장(章)과 연결됩니다<span class="dot">·</span>본문 한국어, 매일 오전 11:30 업데이트<span class="dot">·</span>Jung Gun Cho
+        각 글은 「스마트농업 핸드북」 장(章)과 연결됩니다<span class="dot">·</span>본문 한국어, 매일 오전 11:30 업데이트<span class="dot">·</span>Jung Gun Cho
       </p>
     </header>
 
@@ -895,7 +895,7 @@
     var DATA = null;
     var state = { part: null, chapter: 'all', month: null, date: null, query: '', postId: null };
 
-    // 「스마트농업 총론」 7부 29장 구성 (smartfarm-textbook/TOC.md 기준)
+    // 「스마트농업 핸드북」 7부 29장 구성 (smartfarm-textbook/TOC.md 기준)
     var PARTS = [
       { id: 1, roman: 'I',   label: '1부', short: '기초',      title: '스마트농업의 패러다임과 학문적 기초', from: 1, to: 4 },
       { id: 2, roman: 'II',  label: '2부', short: '센싱',      title: '센싱, 원격탐사 및 작물 표현형', from: 5, to: 8 },
@@ -979,7 +979,7 @@
 
     function briefShareText(b) {
       var lines = [];
-      lines.push('[스마트농업 총론 · 최신 동향 아카이브 · ' + b.date + ' · ' + (b.chapters || []).join(' ') + ']');
+      lines.push('[스마트농업 핸드북 · 브리프 · ' + b.date + ' · ' + (b.chapters || []).join(' ') + ']');
       lines.push(b.title);
       if (b.lead) lines.push(b.lead);
       (b.summary || []).forEach(function (s) { lines.push('· ' + s); });
@@ -1219,7 +1219,7 @@
         var heading = sec.heading || ({
           why: '왜 이 소식이 중요한가',
           detail: '핵심 내용과 주요 수치',
-          link: '교과서 「스마트농업 총론」과의 연결고리 & 현장 시사점'
+          link: '교과서 「스마트농업 핸드북」과의 연결고리 & 현장 시사점'
         }[sec.type] || ('섹션 ' + (i + 1)));
         var paras = (sec.paragraphs || []).map(function (p) {
           return '<p>' + esc(p) + '</p>';
@@ -1245,7 +1245,7 @@
 
       return '<div class="post-nav-top">' +
           '<a class="post-back" href="' + esc(backHref) + '">← 글 목록</a>' +
-          '<span class="post-kicker">스마트농업 총론 · 최신 동향 아카이브</span>' +
+          '<span class="post-kicker">스마트농업 핸드북 · 브리프</span>' +
         '</div>' +
         '<div class="post">' +
           '<div class="post-meta">' +
@@ -1299,7 +1299,7 @@
       if (primaryPart) postView.setAttribute('data-part', String(primaryPart));
       else postView.removeAttribute('data-part');
       postView.innerHTML = postHtml(b);
-      document.title = b.title + ' — 스마트농업 총론 · 최신 동향 아카이브';
+      document.title = b.title + ' — 스마트농업 핸드북 · 브리프';
       window.scrollTo(0, 0);
     }
 
