@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 28장 우주농업 BLSS</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-food:#0F7B3E; --c-o2:#2563EB; --c-water:#0E7C86; --c-base:#8B9099;
+    --peak:rgba(179,38,30,.08);
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-food:#5FD98A; --c-o2:#7AA9FF; --c-water:#5FC9D6; --c-base:#9AA1AC;
+      --peak:rgba(255,138,128,.12);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-s{display:flex; align-items:center; gap:3px; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .sq{display:inline-block; width:7px; height:7px; border-radius:2px; flex:none}
+  canvas{display:block; width:100%; height:144px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:16px;
+    line-height:2.0; text-align:center; overflow-x:auto;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .tbl{width:100%; border-collapse:collapse; margin:6px 0 2px; font-size:12px; line-height:1.45}
+  .tbl th,.tbl td{padding:4px 5px; border-bottom:1px solid var(--c-grid); text-align:left; vertical-align:top}
+  .tbl th{font-weight:700; color:var(--quiet); font-size:11px; white-space:nowrap}
+  .tbl td:last-child,.tbl th:last-child{text-align:right; white-space:nowrap}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+  }
+  @media (max-width: 339px){
+    .legend{font-size:8px; gap:1px 4px}
+    .sq{width:6px; height:6px}
+    .cap{font-size:8.5px}
+    .chart-head h2{font-size:11px}
+    .m-l{font-size:9.5px}
+    .m-v{font-size:16px}
+    .m-s{font-size:8px}
+    .ctl output{font-size:11px}
+    .ctl label{font-size:12px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .sq{width:9px; height:9px}
+    canvas{height:235px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🚀 28장 우주농업 BLSS</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="BLSS 물질루프 핵심 지표">
+        <div class="m">
+          <span class="m-l">식량 자급률</span>
+          <span class="m-v"><b id="mFood">67</b><i>%</i></span>
+          <span class="m-s" id="mFoodSub">1,866 / 2,800 kcal</span>
+        </div>
+        <div class="m">
+          <span class="m-l">O₂ 자급률</span>
+          <span class="m-v"><b id="mO2">67</b><i>%</i></span>
+          <span class="m-s" id="mO2Sub">0.56 / 0.84 kg</span>
+        </div>
+        <div class="m">
+          <span class="m-l">물 보급</span>
+          <span class="m-v"><b id="mWater">13.3</b><i>kg/d</i></span>
+          <span class="m-s" id="mWaterSub">회수 98% · 667 kg/d</span>
+        </div>
+        <div class="m">
+          <span class="m-l">연간 절감</span>
+          <span class="m-v"><b id="mSav">7.6</b><i>t/yr</i></span>
+          <span class="m-s" id="mSavSub">전량 대비 57% · 241일</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneLoops">
+        <div class="chart-head">
+          <h2>3대 루프 자급률</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sq" style="background:var(--c-food)"></span>식량</span>
+            <span class="lg"><span class="sq" style="background:var(--c-o2)"></span>O₂</span>
+            <span class="lg"><span class="sq" style="background:var(--c-water)"></span>물(η<sub>w</sub>)</span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="식량·산소·물 세 루프의 자급률 세로 막대 게이지(0에서 100퍼센트). 현재 값은 식량 67퍼센트, 산소 67퍼센트, 물 98퍼센트입니다."></canvas>
+        <p class="cap">
+          <span id="cap1a">식량 67 · O₂ 67 · 물 98%</span>
+          <span id="cap1b">기준 45 m²/인 @ 500 PPFD</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneMass">
+        <div class="chart-head">
+          <h2>누적 지구 보급 질량 (t)</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-base)"></span>전량 보급</span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-food)"></span>BLSS</span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="임무 0일에서 1000일까지 누적 지구 보급 질량: 전량 보급 점선과 BLSS 실선(시스템 질량 5톤 포함)."></canvas>
+        <p class="cap">
+          <span id="cap2a">손익분기 241일 · 900일 18.8 t</span>
+          <span id="cap2b">전량 32.5 t → BLSS 18.8 t</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="iss" aria-pressed="false"><span class="chip-i" aria-hidden="true">🛰️</span><span>ISS 현재 수준</span></button>
+        <button type="button" class="chip" data-preset="mars" aria-pressed="true"><span class="chip-i" aria-hidden="true">🚀</span><span>화성 기지 4인</span></button>
+        <button type="button" class="chip" data-preset="algae" aria-pressed="false"><span class="chip-i" aria-hidden="true">🦠</span><span>미세조류 병합</span></button>
+        <button type="button" class="chip" data-preset="lowwater" aria-pressed="false"><span class="chip-i" aria-hidden="true">💧</span><span>물 회수 저하</span></button>
+        <button type="button" class="chip" data-preset="full" aria-pressed="false"><span class="chip-i" aria-hidden="true">♻️</span><span>완전 자급 확장</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">28장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="crew">승무원</label>
+            <output id="crewOut" for="crew"></output>
+          </div>
+          <input class="rng" id="crew" type="range" min="1" max="12" step="1" value="4" aria-label="승무원 수, 명">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="area">식물 재배면적</label>
+            <output id="areaOut" for="area"></output>
+          </div>
+          <input class="rng" id="area" type="range" min="0" max="60" step="1" value="30" aria-label="승무원 1인당 식물 재배면적, 제곱미터">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ppfd">LED PPFD</label>
+            <output id="ppfdOut" for="ppfd"></output>
+          </div>
+          <input class="rng" id="ppfd" type="range" min="100" max="800" step="10" value="500" aria-label="LED 광합성광자속밀도 PPFD, 마이크로몰 매 제곱미터 초">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="eta">물 회수율</label>
+            <output id="etaOut" for="eta"></output>
+          </div>
+          <input class="rng" id="eta" type="range" min="90" max="99.9" step="0.1" value="98" aria-label="물 회수율 에타, 퍼센트">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="alg">미세조류 비중</label>
+            <output id="algOut" for="alg"></output>
+          </div>
+          <input class="rng" id="alg" type="range" min="0" max="40" step="1" value="0" aria-label="미세조류가 담당하는 식량·산소 수요 비중, 퍼센트">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="days">임무 일수</label>
+            <output id="daysOut" for="days"></output>
+          </div>
+          <input class="rng" id="days" type="range" min="30" max="1000" step="10" value="900" aria-label="임무 일수, 일">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">아틀라스 랩 · 수식·근거</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">아틀라스 랩 28장 — 스마트농업 아틀라스 28장 28.1·28.3절과 심화 28-A·28-B·28-E의 BLSS 물질수지·광합성 화학양론·물 회수·보급 질량 수식을 승무원 N명·재배면적 A m²/인 기준으로 손조종합니다. 화면의 숫자는 아래 식과 슬라이더 값으로 계산한 값이며, 문헌값과 실습 가정을 구분해 표시했습니다.</p>
+
+        <h3>1. 승무원 대사 요구량 — 호흡계수 RQ·광합성 계수 PQ</h3>
+        <div class="formula" role="img" aria-label="RQ = (CO2/44)/(O2/32) = 0.866; 6CO2 + 6H2O -> C6H12O6 + 6O2; PQ = 1.0; 32/44 = 0.727 kg O2 per kg CO2; CO2 needed 1.155 kg per person-day">
+          <span class="t">RQ = <span class="frac"><span class="num">CO<sub>2</sub> / 44</span><span class="den">O<sub>2</sub> / 32</span></span> = <span class="frac"><span class="num">22.73</span><span class="den">26.25</span></span> = 0.866</span><br>
+          <span class="t">6CO<sub>2</sub> + 6H<sub>2</sub>O → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> + 6O<sub>2</sub></span><br>
+          <span class="t">PQ = 1.0 mol O<sub>2</sub> mol<sup>−1</sup> CO<sub>2</sub></span><br>
+          <span class="t"><span class="frac"><span class="num">32 g</span><span class="den">44 g</span></span> = 0.727 kg O<sub>2</sub> kg<sup>−1</sup> CO<sub>2</sub></span><br>
+          <span class="t">CO<sub>2</sub> 고정 = <span class="frac"><span class="num">0.84</span><span class="den">0.727</span></span> = 1.155 kg 인<sup>−1</sup> d<sup>−1</sup></span><br>
+          <span class="t">(호흡 1.0 + 잔사·폐기물 산화 0.155)</span>
+        </div>
+        <p class="note"><b>28.6 심화 28-A의 가정 그대로</b>: O₂ 소비 0.84 kg·CO₂ 배출 1.0 kg·소변 1.5 kg 인⁻¹ d⁻¹. 이 셋에서 RQ = (1.0/44)/(0.84/32) = <b>0.866</b>(혼식 0.85~0.87)이 나옵니다. 광합성은 탄수화물 기준 CO₂ 1 mol에 O₂ 1 mol(<b>PQ = 1.0</b>) → 질량비 32/44 = <b>0.727 kg O₂/kg CO₂</b>. 따라서 0.84 kg O₂를 광합성으로 얻으려면 CO₂ <b>1.155 kg/인·d</b>를 고정해야 하고, 승무원 호흡 1.0 kg 밖에 <b>0.155 kg/인·d는 잔사·배설물의 분해·산화(분해 구획 C1~C3·곤충)</b>가 공급해야 루프가 닫힙니다. <b>식량 2,800 kcal(11.7 MJ), 식수·음식수 2.5, 위생수 5.0, 땀·호흡 불감손실 2.0, 대변 수분 0.2 kg/인·d는 28장에 개별 값이 없어 이 랩이 둔 가정</b>입니다(28장은 “열량·O₂·CO₂ 균형 40~50 m²”만 문헌값으로 제시).</p>
+
+        <h3>2. 식량·O₂ 생산 — DLI·재배면적·LED 전력 (28.1.3절 · 심화 28-B)</h3>
+        <div class="formula" role="img" aria-label="DLI = PPFD × t_light × 3600 × 10^-6; E_food = A × DLI × 2.16 kcal/mol; O2 = A × DLI × 0.648 g/mol; S = min(100%, supply/demand + m); E_LED = DLI / (3.6 × PPE)">
+          <span class="t">DLI = PPFD × <i>t</i><sub>light</sub> × 3,600 × 10<sup>−6</sup> [mol m<sup>−2</sup> d<sup>−1</sup>]</span><br>
+          <span class="t"><i>E</i><sub>식량</sub> = <i>A</i> × DLI × <i>e</i><sub>f</sub> &nbsp; <i>e</i><sub>f</sub> = 2.16 kcal mol<sup>−1</sup></span><br>
+          <span class="t"><i>ṁ</i><sub>O₂</sub> = <i>A</i> × DLI × 0.648 g mol<sup>−1</sup></span><br>
+          <span class="t"><i>S</i> = min(100%, 생산/수요 + <i>m</i>)</span><br>
+          <span class="t"><i>E</i><sub>LED</sub> = <span class="frac"><span class="num">DLI</span><span class="den">3.6 × PPE</span></span> [kWh m<sup>−2</sup> d<sup>−1</sup>]</span>
+        </div>
+        <p class="note"><b>28.1.3절·28.6 심화 28-B</b>: De Micco et al.(2023a)은 고광도(&gt;500 μmol m⁻² s⁻¹)에서 <b>약 40~50 m²</b>의 작물이 한 사람의 식이 열량과 O₂ 생산·CO₂ 제거를 맞춘다고 정리했습니다. 이 랩은 그 중앙값 <b>45 m²</b>를 PPFD 500·16 h(DLI 28.8 mol/m²/d)의 100% 기준으로 삼고, <i>e</i><sub>f</sub> = 2,800 ÷ (45 × 28.8) = <b>2.16 kcal/mol</b>로 보정했습니다. O₂ 계수 0.648 g/mol은 같은 식량 비율(0.84 kg O₂ / 2,800 kcal)에서 나온 값입니다. <b>심화 28-B 계산 예</b>: 4인 160~200 m², PPFD 500·PPE 3.0 → 500/3.0 = 166.7 W/m² → 200 m² 33.3 kW → 16 h <b>533 kWh/d</b>. 이 랩: A 45 m²/인·4인 = 180 m² → 30.0 kW·480 kWh/d. PPE(광자효능)는 3.0 μmol J⁻¹로 고정. <b>한계</b>: 광포화는 무시한 선형 모델이고, 자급률은 100%에서 잘립니다.</p>
+
+        <h3>3. 물 재생 — 회수율 η<sub>w</sub>·증산·순손실 (28.1.4절 · 28.3.3절 · 심화 28-A)</h3>
+        <div class="formula" role="img" aria-label="W_turn = N [w_crew + A × DLI × k_DW / WUE]; W_loss = W_turn × (1 − eta_w); m_B = (1 − S_food) × 0.689 + (1 − S_O2) × 0.84 + W_loss/N">
+          <span class="t"><i>W</i><sub>turn</sub> = <i>N</i> [<i>w</i><sub>crew</sub> + <span class="frac"><span class="num"><i>A</i> × DLI × <i>k</i><sub>DW</sub></span><span class="den">WUE</span></span>]</span><br>
+          <span class="t"><i>W</i><sub>loss</sub> = <i>W</i><sub>turn</sub> × (1 − <i>η</i><sub>w</sub>)</span><br>
+          <span class="t"><i>ṁ</i><sub>B</sub> = (1 − <i>S</i><sub>식량</sub>)·0.689 + (1 − <i>S</i><sub>O₂</sub>)·0.84 + <span class="frac"><span class="num"><i>W</i><sub>loss</sub></span><span class="den"><i>N</i></span></span></span>
+        </div>
+        <p class="note"><b>ISS ECLSS 물 회수율</b>: BPA(염수처리 조립체, 2021년 3월 설치) 도입 전 93~94% → 도입 후 <b>98%</b>(NASA, 2023). 28.3.3절: Lunar Palace 365 물질 폐쇄율 98.2%·소변 회수 99.7%·고형폐기물 67%, BIOS-3 91→95.4%(표 28-A1). <b><i>w</i><sub>crew</sub> = 11.2 kg/인·d</b> = 음용·음식수 2.5 + 위생수 5.0 + 소변 1.5 + 땀·호흡 응축 2.0 + 대변 수분 0.2. <b>증산수</b> = 재배면적 × DLI × 총건물계수 <i>k</i><sub>DW</sub>(0.72 g DW/mol) ÷ WUE 4.0 g DW kg⁻¹(밀폐·고습 가정) = 0.18 kg water/mol → DLI 28.8·45 m²에서 <b>약 257 kg/인·d</b>로 순환 유량의 대부분을 차지합니다. 그만큼 <i>η</i><sub>w</sub> 1%p 차이가 보급 질량(kg/d)을 크게 바꿉니다(심화 28-A 6). 계통 전체를 회수율 하나로 단순화했고, 습도 응축·소변 처리의 개별 효율 차이는 다루지 않습니다. 왼쪽 그래프의 <b>물 막대</b>는 루프 폐쇄율로 물 회수율 <i>η</i><sub>w</sub>를 그대로 표시합니다.</p>
+
+        <h3>4. 미세조류 — MELiSSA C4a·광생물반응기 부피 (28.3.2·28.3.4절 · 연습 92)</h3>
+        <div class="formula" role="img" aria-label="V_PBR = m × 0.84 / 1.04 m3 per person; 1.35 mmol O2 per L per hour × 24 h × 32 g/mol = 1.04 kg O2 per m3 per day">
+          <span class="t"><i>V</i><sub>PBR</sub> = <span class="frac"><span class="num"><i>m</i> × 0.84</span><span class="den">1.04</span></span> = 0.81 × <i>m</i> [m<sup>3</sup> 인<sup>−1</sup>]</span><br>
+          <span class="t">1.35 mmol O<sub>2</sub> L<sup>−1</sup> h<sup>−1</sup> × 24 h × 32 g mol<sup>−1</sup></span><br>
+          <span class="t">= 1.04 kg O<sub>2</sub> m<sup>−3</sup> d<sup>−1</sup></span>
+        </div>
+        <p class="note"><b>MELiSSA C4a</b>: <i>Limnospira indica</i> PCC 8005, 83 L 에어리프트 광생물반응기, 180일 연속 운전, 최대 O₂ 생산성 <b>1.35 mmol L⁻¹ h⁻¹</b>(D 0.025 h⁻¹, PFD 930 μmol m⁻² s⁻¹), 평균 1.19, 최대 바이오매스 23.7 mg L⁻¹ h⁻¹(Garcia-Gragera et al., 2021). <b>연습 92</b>: 1.35 mmol L⁻¹ h⁻¹로 1인 O₂ 0.84 kg/d를 충족하려면 <b>약 810 L/인</b> — 슬라이더 <i>m</i> = 25%·4인이면 4인 합 810 L(202.5 L/인)입니다. <b>C1 → C2 → C3 → C4a → C4b → C5</b>의 5구획 루프(표 28-16). <i>Arthrospira</i>는 히스티딘이 제한 아미노산이어서 식물·곤충·효모 단백질과 섞어야 합니다(28.3.4). 이 랩은 “<i>m</i>% = O₂·식량 수요의 <i>m</i>%를 미세조류가 담당”으로 단순화했고, PBR 면적·광원 전력·배양액 관리는 세지 않습니다.</p>
+
+        <h3>5. 지구 보급 질량 — 전량 보급 vs BLSS (심화 28-E)</h3>
+        <div class="formula" role="img" aria-label="m0 = 0.689 + 0.84 + 7.5 = 9.03 kg per person-day; M0(d) = m0 N d; MB(d) = ESM + mB N d; savings = (m0 − mB) N × 365 / 1000 t per year; T* = ESM / Δm">
+          <span class="t"><i>ṁ</i><sub>0</sub> = 0.689 + 0.84 + 7.5 = 9.03 kg 인<sup>−1</sup> d<sup>−1</sup></span><br>
+          <span class="t"><i>M</i><sub>0</sub>(<i>d</i>) = <i>ṁ</i><sub>0</sub> <i>N d</i> &nbsp;&nbsp; <i>M</i><sub>B</sub>(<i>d</i>) = ESM + <i>ṁ</i><sub>B</sub> <i>N d</i></span><br>
+          <span class="t"><i>Δṁ</i> = (<i>ṁ</i><sub>0</sub> − <i>ṁ</i><sub>B</sub>)<i>N</i> &nbsp;&nbsp; 절감(t yr<sup>−1</sup>) = <i>Δṁ</i> × 365 ÷ 1,000</span><br>
+          <span class="t"><i>T</i>* = <span class="frac"><span class="num">ESM</span><span class="den"><i>Δṁ</i></span></span></span>
+        </div>
+        <p class="note"><b>전량 보급</b>은 재생 없이 식량·O₂·음용·위생수를 모두 지상에서 보내는 기준입니다(식량 건물 0.689 kg = 2,800 kcal ÷ 4,062 kcal/kg, O₂ 0.84 kg, 물 7.5 kg/인·d). <b>심화 28-E</b>: ESM 5,000 kg·하루 절감 2 kg → <i>T</i>* = 5,000/2 = 2,500일(6.8년). 이 랩은 BLSS 누적선에 <b>ESM 5,000 kg</b>을 초기값으로 넣어 같은 방식으로 손익분기를 다시 계산합니다(슬라이더 조합에 따라 달라짐). 28.6 표 28-A1 보고값: BIOS-3 91%(1972~73)·95.4%(1983~84), Lunar Palace 365 98.2%, ISS 물 93~94%→98%. <b>한계</b>: 발사 비용·신뢰성·승무원 노동·전력(예: 기본값 LED 320 kWh/d)은 질량에 넣지 않았습니다.</p>
+
+        <h3>6. 시나리오 5종 (슬라이더 설정과 결과)</h3>
+        <table class="tbl" aria-label="시나리오 설정과 결과">
+          <thead><tr><th>시나리오</th><th>N·A·PPFD</th><th>η<sub>w</sub>·조류·T</th><th>식량·O₂ / 절감</th></tr></thead>
+          <tbody id="scenRows">
+            <tr><td>🛰️ ISS 현재 수준</td><td>4 · 1 · 250</td><td>98 · 0 · 365</td><td>1·1% / 10.6 t</td></tr>
+            <tr><td>🚀 화성 기지 4인</td><td>4 · 30 · 500</td><td>98 · 0 · 900</td><td>67·67% / 7.6 t</td></tr>
+            <tr><td>🦠 미세조류 병합</td><td>4 · 20 · 500</td><td>98 · 25 · 365</td><td>69·69% / 9.1 t</td></tr>
+            <tr><td>💧 물 회수 저하</td><td>4 · 25 · 500</td><td>93 · 0 · 365</td><td>56·56% / −2.2 t</td></tr>
+            <tr><td>♻️ 완전 자급 확장</td><td>4 · 45 · 550</td><td>99.5 · 5 · 365</td><td>100·100% / 11.2 t</td></tr>
+          </tbody>
+        </table>
+        <p class="note">‘ISS 현재 수준’은 ISS ECLSS의 물 회수 98%(BPA)와 Veggie·APH급 신선 채소 면적(1 m²/인, PPFD 250)만 있는 상태입니다. ‘화성 기지 4인’은 A 30 m²/인·PPFD 500·T 900일, 기본값입니다. ‘물 회수 저하’는 BPA 이전 수준 93~94%를 η<sub>w</sub> = 93%로 둔 경우로, 증산수 손실이 커져 전량 보급보다 보급 질량이 늘어(−2.2 t/yr) 손익분기가 사라집니다. ‘완전 자급 확장’은 40~50 m² 고광도 기준과 99.5% 물 회수, 미세조류 5%를 합친 경우입니다.</p>
+
+        <h3>7. 고정 상수·실습 가정</h3>
+        <ul class="params">
+          <li><b>원고(28장) 수치</b>: O₂ 0.84·CO₂ 1.0·소변 1.5 kg/인·d(심화 28-A 가정), 40~50 m²/인(고광도 &gt;500), PPFD 500·16 h DLI 28.8, PPE 3.0 μmol/J, 200 m² 33.3 kW·533 kWh/d, 물 회수 93~94→98%, Lunar Palace 365 98.2%·소변 99.7%, BIOS-3 91→95.4%, 1.35 mmol O₂ L⁻¹ h⁻¹, ESM 5,000 kg·2 kg/d → 2,500일.</li>
+          <li><b>실습 가정</b>: 광주기 16 h · 식량 2,800 kcal/인·d · 17 MJ/kg(4,062 kcal/kg) · <i>e</i><sub>f</sub> 2.16 kcal/mol · O₂ 0.648 g/mol · 총건물 0.72 g DW/mol · WUE 4.0 g DW/kg · <i>w</i><sub>crew</sub> 11.2 kg/인·d(음용 2.5·위생 5.0·소변 1.5·불감 2.0·대변 0.2) · 증산계수 0.18 kg water/mol · 미세조류 O₂ 1.04 kg/m³/d · ESM 5,000 kg · 전량 보급 기준 9.03 kg/인·d.</li>
+          <li><b>계산틀</b>: 정상 상태·하루 평균, 자급률은 100%에서 잘림, 광포화·잔사 재순환 효율(<i>S</i> 소비)을 별도 변수로 두지 않고 잔사 CO₂ 0.155 kg/인·d가 공급된다고 가정, 물 회수율은 계통 전체에 하나, 미세조류·LED 광원 전력·양액·승무원 시간·발사 비용은 제외.</li>
+        </ul>
+
+        <h3>8. 원고 대조 메모 — 확인이 필요한 수치</h3>
+        <ul class="params">
+          <li><b>28.6 심화 28-A 4) — O₂ 수요 1,226 kg/yr와 1,062 kg/yr의 차이</b>: 4인 O₂ 소요는 4×0.84×365 = 1,226 kg/yr인데, 원고는 “4인 CO₂ 1,460 kg/yr를 광합성으로 고정하면 O₂ 약 1,460×0.727 ≈ 1,062 kg/yr 생산이 필요”라고 적었습니다. 화학양론 곱 자체는 맞지만(1,061.4), <b>1,062 kg/yr는 O₂ 수요 1,226 kg/yr의 86.6%</b>에 그칩니다(연 164 kg, 13.4% 부족). RQ 0.866(&lt;1)이라 호흡 CO₂ 몰수(22.7 mol)가 O₂ 소비 몰수(26.25 mol)보다 적어, 그 CO₂를 전부 고정해도 O₂ 0.727 kg만 나오기 때문입니다. O₂ 100%를 위해서는 CO₂ <b>1.155 kg/인·d</b>(4인 1,686 kg/yr)가 필요하고, 모자란 0.155 kg/인·d는 잔사·배설물 산화 또는 OGA 전기분해로 보충해야 한다는 설명이 원고에 빠져 있습니다. “1,062 kg/yr 생산이 필요”는 “CO₂를 다 고정했을 때 나오는 O₂”로 고쳐야 오해가 없습니다.</li>
+          <li><b>0.84 kg O₂·1.0 kg CO₂의 RQ</b>: (1.0/44)/(0.84/32) = 0.866으로 혼식 0.85~0.87과 맞습니다 — 두 가정은 서로 모순되지 않습니다.</li>
+          <li><b>재계산 일치 확인</b>: 4인 O₂ 1,226 kg/yr ✓ · CO₂ 1,460 kg/yr ✓ · 1,460×0.727 = 1,061.4 ✓ · 소변 회수 99.7% 2,183 kg/yr·손실 6.57 kg/yr ✓ · 95% 109.5 kg/yr·차 102.9≈103 ✓ · 40~50 m² → 160~200 m² ✓ · 500/3.0 = 166.7 W/m² → 33.3 kW → 533 kWh/d ✓ · DLI 500×16×3,600×10⁻⁶ = 28.8 ✓ · 연습 92(1.35 mmol L⁻¹ h⁻¹ → 1.037 kg O₂ m⁻³ d⁻¹ → 0.84 kg에 810 L) ✓ · 심화 28-E 5,000/2 = 2,500일 ✓.</li>
+          <li><b>용어</b>: 원고 표 28-16은 MELiSSA를 “5개 구획(C1~C5)”으로 세지만 C4가 C4a(미세조류)·C4b(고등식물)로 나뉘어 실제로는 6개 상자입니다 — 원고의 표기 관례 그대로 두었습니다.</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 아틀라스 28장 — 28.1절(28.1.3~28.1.4절·표 28-4·28-5), 28.3절(28.3.1~28.3.6절·표 28-15~28-17), 28.6 심화 28-A·28-B·28-E, 연습문제 52·53·81~86·92·95. 원논문·자료: De Micco et al.(2023a); Vermeulen et al.(2023); Garcia-Gragera et al.(2021); Keller et al.(2023); Berggren et al.(2025); Fu et al.(2021); Salisbury et al.(1997); Escobar &amp; Nabity(2017); Fountain et al.(2025); NASA(2023, 2025b, 2026); Johnson et al.(2021); Zabel et al.(2020). 랩의 식량·물·증산·미세조류 계수는 실습용 가정이며 시트에 명시했습니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 상수 (28장 문헌값 + 실습 가정) ---------- */
+  var M = {
+    H: 16,              /* 광주기 h (28.6 심화 28-B DLI 예) */
+    PPE: 3.0,           /* LED 광자효능 μmol J⁻¹ (심화 28-B 가정) */
+    K_FOOD: 2.16,       /* kcal per mol photons — 45 m² @ DLI 28.8 → 2,800 kcal */
+    K_O2: 0.000648,     /* kg O₂ per mol photons — 같은 0.84 kg O₂ / 2,800 kcal 비 */
+    K_DW: 0.72,         /* 총건물 g DW mol⁻¹ (실습 가정) */
+    WUE: 4.0,           /* g DW kg⁻¹ H₂O (밀폐·고습 가정) */
+    E_REQ: 2800,        /* kcal 인⁻¹ d⁻¹ (가정) */
+    O2_REQ: 0.84,       /* kg 인⁻¹ d⁻¹ (심화 28-A) */
+    CO2_REL: 1.0,       /* kg 인⁻¹ d⁻¹ (심화 28-A) */
+    URINE: 1.5,         /* kg 인⁻¹ d⁻¹ (심화 28-A) */
+    DRINK: 2.5,         /* 음용·음식수 kg 인⁻¹ d⁻¹ (가정) */
+    HYG: 5.0,           /* 위생수 kg 인⁻¹ d⁻¹ (가정) */
+    INSENS: 2.0,        /* 땀·호흡 응축 kg 인⁻¹ d⁻¹ (가정) */
+    FECES: 0.2,         /* 대변 수분 kg 인⁻¹ d⁻¹ (가정) */
+    FOOD_KC: 4062,      /* kcal kg⁻¹ 건물 (17 MJ/kg) */
+    ALGAE_O2: 1.0368,   /* kg O₂ m⁻³ d⁻¹ — 1.35 mmol L⁻¹ h⁻¹ (Garcia-Gragera 2021) */
+    SYS: 5000,          /* ESM kg (심화 28-E 예) */
+    DAYS: 1000
+  };
+  M.FOOD_DM = M.E_REQ / M.FOOD_KC;                         /* 0.689 kg 인⁻¹ d⁻¹ */
+  M.W_CREW = M.DRINK + M.HYG + M.URINE + M.INSENS + M.FECES; /* 11.2 kg 인⁻¹ d⁻¹ */
+  M.BASE = M.FOOD_DM + M.O2_REQ + M.DRINK + M.HYG;          /* 9.029 kg 인⁻¹ d⁻¹ */
+
+  /* ---------- 계산 ---------- */
+  function compute(st){
+    var r = {};
+    r.DLI = st.ppfd * M.H * 3600 / 1e6;
+    r.kcalPlant = st.area * r.DLI * M.K_FOOD;
+    r.o2Plant = st.area * r.DLI * M.K_O2;
+    r.algFrac = st.alg / 100;
+    r.sFoodRaw = r.kcalPlant / M.E_REQ + r.algFrac;
+    r.sO2Raw = r.o2Plant / M.O2_REQ + r.algFrac;
+    r.sFood = Math.min(1, r.sFoodRaw);
+    r.sO2 = Math.min(1, r.sO2Raw);
+    r.kcal = Math.min(M.E_REQ, r.kcalPlant + r.algFrac * M.E_REQ);
+    r.o2kg = Math.min(M.O2_REQ, r.o2Plant + r.algFrac * M.O2_REQ);
+    r.Wcrop = st.area * r.DLI * M.K_DW / M.WUE;
+    r.Wturn = M.W_CREW + r.Wcrop;            /* kg 인⁻¹ d⁻¹ */
+    r.Wloss = r.Wturn * (1 - st.eta / 100);  /* kg 인⁻¹ d⁻¹ */
+    r.WturnN = r.Wturn * st.crew;
+    r.WlossN = r.Wloss * st.crew;
+    r.foodShort = (1 - r.sFood) * M.FOOD_DM;
+    r.o2Short = (1 - r.sO2) * M.O2_REQ;
+    r.blss = r.foodShort + r.o2Short + r.Wloss;   /* kg 인⁻¹ d⁻¹ */
+    r.base = M.BASE;
+    r.sav = r.base - r.blss;
+    r.savT = r.sav * st.crew * 365 / 1000;        /* t yr⁻¹ */
+    r.savPct = r.sav / M.BASE * 100;
+    r.be = r.sav > 0 ? M.SYS / (r.sav * st.crew) : Infinity;
+    r.ledKwh = r.DLI / (3.6 * M.PPE) * st.area * st.crew;
+    r.ledKw = r.ledKwh / M.H;
+    r.vPbr = r.algFrac * M.O2_REQ / M.ALGAE_O2;   /* m³ 인⁻¹ */
+    r.cumBaseT = st.days * M.BASE * st.crew / 1000;
+    r.cumBlssT = (M.SYS + r.blss * st.crew * st.days) / 1000;
+    r.cumBase1000T = 1000 * M.BASE * st.crew / 1000;
+    r.cumBlss1000T = (M.SYS + r.blss * st.crew * 1000) / 1000;
+    r.co2Need = M.O2_REQ / (32 / 44);
+    return r;
+  }
+
+  /* ---------- 시나리오 ---------- */
+  var PRESETS = {
+    iss:      { crew: 4, area: 1,  ppfd: 250, eta: 98.0, alg: 0,  days: 365 },
+    mars:     { crew: 4, area: 30, ppfd: 500, eta: 98.0, alg: 0,  days: 900 },
+    algae:    { crew: 4, area: 20, ppfd: 500, eta: 98.0, alg: 25, days: 365 },
+    lowwater: { crew: 4, area: 25, ppfd: 500, eta: 93.0, alg: 0,  days: 365 },
+    full:     { crew: 4, area: 45, ppfd: 550, eta: 99.5, alg: 5,  days: 365 }
+  };
+  var KEYS = ['crew', 'area', 'ppfd', 'eta', 'alg', 'days'];
+  function copyPreset(key){
+    var p = PRESETS[key], s = { preset: key }, i;
+    for (i = 0; i < KEYS.length; i++) s[KEYS[i]] = p[KEYS[i]];
+    return s;
+  }
+  var state = copyPreset('mars');
+  var STD = compute(PRESETS.mars);
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function minus(s){ return String(s).replace('-', '−'); }
+  function f1(v){ return minus((Math.round(v * 10) / 10).toFixed(1)); }
+  function f2(v){ return minus((Math.round(v * 100) / 100).toFixed(2)); }
+  function f3(v){ return minus((Math.round(v * 1000) / 1000).toFixed(3)); }
+  function comma(v){
+    var s = String(Math.abs(Math.round(v)));
+    return (v < 0 ? '−' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function fmtEta(v){
+    return (Math.abs(v - Math.round(v)) < 0.05) ? String(Math.round(v)) : v.toFixed(1);
+  }
+  function fmtPct(v){
+    if (v >= 99.95) return '100';
+    if (v >= 99) return v.toFixed(1);
+    return String(Math.round(v));
+  }
+  function fmtTick(v){
+    if (Math.abs(v) >= 10) return minus(String(Math.round(v)));
+    return minus(String(Math.round(v * 10) / 10));
+  }
+  function signedPct0(v){
+    var s = Math.abs(v).toFixed(0);
+    return (v >= 0 ? '+' : '−') + s + '%';
+  }
+  function splitTxt(v){ return (v >= 0 ? '' : '−') + Math.abs(v).toFixed(1); }
+  function niceStep(x){
+    if (x <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(x)));
+    var n = x / p;
+    var c = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < c.length; i++) if (n <= c[i] + 1e-9) return c[i] * p;
+    return 10 * p;
+  }
+  function niceCeil(v){
+    if (v <= 0) return 0;
+    var s = niceStep(v / 3);
+    return Math.ceil(v / s - 1e-9) * s;
+  }
+  function beTxt(r){
+    return (isFinite(r.be) && r.be <= M.DAYS) ? Math.round(r.be) + '일' : '없음';
+  }
+  function beWhy(r){
+    return (isFinite(r.be) && r.be <= M.DAYS) ? '손익분기 ' + Math.round(r.be) + '일' : '1,000일 내 손익분기 없음';
+  }
+
+  /* ---------- 해설 ---------- */
+  function baseWhy(){ return ' 근거: 스마트농업 아틀라스 28장 '; }
+  function whyPreset(st, r, key){
+    var sf = Math.round(r.sFood * 100), so = Math.round(r.sO2 * 100);
+    if (key === 'iss'){
+      return 'ISS 현재 수준 — 물 회수 ' + fmtEta(st.eta) + '%(BPA)·채소 ' + st.area + ' m²/인(PPFD ' + st.ppfd +
+        ')만으로는 식량·O₂ 자급률 ' + sf + '·' + so + '%, 보급 ' + f1(r.blss * st.crew) + ' kg/d(전량 ' + f1(r.base * st.crew) +
+        ') → 연 ' + f1(r.savT) + ' t 절감입니다. ECLSS는 물·O₂는 재생하지만 식량·유기 폐기물→양분 루프가 없습니다.' +
+        baseWhy() + '28.1.4절·표 28-5(ISS ECLSS 물 98%).';
+    }
+    if (key === 'mars'){
+      return '화성 기지 4인 — ' + st.area + ' m²/인·PPFD ' + st.ppfd + ' → DLI ' + f1(r.DLI) + ' mol, 식량 ' +
+        comma(Math.round(r.kcal)) + ' kcal(' + sf + '%)·O₂ ' + f2(r.o2kg) + ' kg(' + so + '%), 물 순손실 ' + f1(r.WlossN) +
+        ' kg/d → 보급 ' + f1(r.blss * st.crew) + ' kg/d(전량 ' + f1(r.base * st.crew) + '), 연 ' + f1(r.savT) + ' t 절감, ' +
+        beWhy(r) + '입니다. 45 m²/인·PPFD 500이 100% 기준입니다.' + baseWhy() + '28.1.3절·심화 28-B.';
+    }
+    if (key === 'algae'){
+      return '미세조류 병합 — ' + st.area + ' m²/인 + 미세조류 ' + st.alg + '%(PBR 약 ' + comma(Math.round(r.vPbr * st.crew * 1000)) +
+        ' L)로 식량·O₂ 자급률 ' + sf + '·' + so + '%, 연 ' + f1(r.savT) + ' t 절감입니다. MELiSSA C4a(Limnospira indica, 최대 O₂ 1.35 mmol L⁻¹ h⁻¹)가 질산염·CO₂를 먹고 O₂·바이오매스를 냅니다.' +
+        baseWhy() + '28.3.2·28.3.4절, 연습 92.';
+    }
+    if (key === 'lowwater'){
+      return '물 회수율 저하 — η_w ' + fmtEta(st.eta) + '%(BPA 이전 ISS 수준)이면 증산 ' + f1(r.Wcrop) + ' kg/인·d를 포함한 순환 ' +
+        f1(r.Wturn) + ' kg의 ' + f1(100 - st.eta) + '%가 빠져 보급이 ' + f1(r.WlossN) + ' kg/d로 늘어, 전량 보급(' +
+        f1(r.base * st.crew) + ' kg/d)보다 커집니다 → 연 ' + splitTxt(r.savT) + ' t·손익분기 없음. 회수율 1~2%p가 임무 질량을 바꿉니다.' +
+        baseWhy() + '28.6 심화 28-A 6).';
+    }
+    if (key === 'full'){
+      return '완전 자급 확장 — ' + st.area + ' m²/인·PPFD ' + st.ppfd + '·η_w ' + fmtEta(st.eta) + '%·미세조류 ' + st.alg + '% → 식량·O₂ ' +
+        sf + '·' + so + '%, 물 순손실 ' + f1(r.WlossN) + ' kg/d → 보급 ' + f1(r.blss * st.crew) + ' kg/d(전량 ' + f1(r.base * st.crew) +
+        '), 연 ' + f1(r.savT) + ' t(전량 대비 ' + Math.round(r.savPct) + '%) 절감, ' + beWhy(r) + '입니다.' +
+        baseWhy() + '28.1.3절(40~50 m²)·표 28-A1.';
+    }
+    return '';
+  }
+  function autoWhy(st, r){
+    var s = '직접 설정 — ' + st.crew + '명·' + st.area + ' m²/인·PPFD ' + st.ppfd + ' → DLI ' + f1(r.DLI) + ' mol, 식량 ' +
+      comma(Math.round(r.kcal)) + ' kcal(' + Math.round(r.sFood * 100) + '%)·O₂ ' + f2(r.o2kg) + ' kg(' + Math.round(r.sO2 * 100) +
+      '%), 물 순손실 ' + f1(r.WlossN) + ' kg/d → 보급 ' + f1(r.blss * st.crew) + ' kg/d(전량 ' + f1(r.base * st.crew) + '), 연 ' +
+      splitTxt(r.savT) + ' t 절감, ' + beWhy(r) + '.';
+    if (st.alg > 0) s += ' PBR 약 ' + comma(Math.round(r.vPbr * st.crew * 1000)) + ' L.';
+    if (r.sFoodRaw > 1 || r.sO2Raw > 1) s += ' 수요를 넘는 생산은 100%로 잘림.';
+    s += baseWhy() + '28.1.3·28.3.3절 — DLI=PPFD·16·3,600/10⁶, W_loss=W_turn(1−η_w), Δṁ=(ṁ_0−ṁ_B)N.';
+    return s;
+  }
+  function whyFull(st, r){
+    return (st.preset && PRESETS[st.preset]) ? whyPreset(st, r, st.preset) : autoWhy(st, r);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mFood').textContent = Math.round(r.sFood * 100);
+    el('mFoodSub').textContent = comma(Math.round(r.kcal)) + ' / 2,800 kcal';
+    el('mO2').textContent = Math.round(r.sO2 * 100);
+    el('mO2Sub').textContent = f2(r.o2kg) + ' / 0.84 kg';
+    el('mWater').textContent = f1(r.WlossN);
+    var wt = r.WturnN >= 1000 ? f2(r.WturnN / 1000) + ' t/d' : comma(r.WturnN) + ' kg/d';
+    el('mWaterSub').textContent = 'η ' + fmtEta(state.eta) + '% · ' + wt;
+    el('mSav').textContent = splitTxt(r.savT);
+    el('mSavSub').textContent = '절감 ' + signedPct0(r.savPct) + ' · ' + beTxt(r);
+    el('mWater').className = r.WlossN > 20 ? 'bad' : '';
+    el('mSav').className = r.savT < 0 ? 'bad' : '';
+  }
+  function paintCaps(r){
+    el('cap1a').textContent = '식량 ' + Math.round(r.sFood * 100) + ' · O₂ ' + Math.round(r.sO2 * 100) + ' · 물 ' + fmtEta(state.eta) + '%';
+    el('cap1b').textContent = '기준 45 m²/인 @ 500 PPFD';
+    el('cap2a').textContent = '손익 ' + beTxt(r) + ' · ' + state.days + '일 ' + f1(r.cumBlssT) + ' t';
+    el('cap2b').textContent = '전량 ' + f1(r.cumBaseT) + ' t · 절감 ' + splitTxt(r.savT) + ' t/yr';
+  }
+  function paintWhy(r){ el('whyText').textContent = whyFull(state, r); }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function syncInputs(){
+    el('crew').value = state.crew;
+    el('area').value = state.area;
+    el('ppfd').value = state.ppfd;
+    el('eta').value = state.eta;
+    el('alg').value = state.alg;
+    el('days').value = state.days;
+    KEYS.forEach(function(id){ setFill(el(id)); });
+    el('crewOut').innerHTML = state.crew + ' <i>명</i>';
+    el('areaOut').innerHTML = state.area + ' <i>m²/인</i>';
+    el('ppfdOut').innerHTML = state.ppfd + ' <i>μmol/m²·s</i>';
+    el('etaOut').innerHTML = fmtEta(+state.eta) + ' <i>%</i>';
+    el('algOut').innerHTML = state.alg + ' <i>%</i>';
+    el('daysOut').innerHTML = state.days + ' <i>일</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['food', 'o2', 'water', 'base', 'grid', 'ann', 'axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    ['text', 'quiet', 'card', 'ok', 'warn', 'bad', 'peak'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    if (r < 0) r = 0;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function dot(ctx, x, y, col, nar){
+    ctx.fillStyle = C_card;
+    ctx.beginPath(); ctx.arc(x, y, nar ? 4 : 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, nar ? 2.6 : 3.6, 0, Math.PI * 2); ctx.fill();
+  }
+  var C_card = '#fff';
+
+  /* 왼쪽 차트: 식량·O₂·물 세 루프 자급률 세로 게이지 */
+  function drawLoops(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 7.5 : 10;
+    var Tp = nar ? 15 : 22, B = nar ? 13 : 20, L = nar ? 4 : 30, R = nar ? 4 : 10;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    /* 격자: 0·50·100% */
+    var gl = [0, 0.5, 1];
+    for (i = 0; i < gl.length; i++){
+      var gy = Tp + ph * (1 - gl[i]);
+      ctx.strokeStyle = gl[i] === 1 ? C.axis : C.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(L, gy); ctx.lineTo(L + pw, gy); ctx.stroke();
+      if (!nar){
+        ctx.fillStyle = C.quiet; ctx.font = '500 ' + fs + 'px ' + FONT;
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(gl[i] * 100), L - 5, gy);
+      }
+    }
+
+    var vals = [res.sFood * 100, res.sO2 * 100, +state.eta];
+    var cols = [C.food, C.o2, C.water];
+    var labs = ['식량', 'O₂', '물'];
+    var slot = pw / 3;
+    var bw = Math.min(nar ? 26 : 46, slot * 0.56);
+    for (i = 0; i < 3; i++){
+      var cx = L + slot * (i + 0.5);
+      var v = Math.max(0, Math.min(100, vals[i]));
+      var y = Tp + ph * (1 - v / 100);
+      ctx.fillStyle = C.grid;
+      roundRectPath(ctx, cx - bw / 2, Tp, bw, ph, nar ? 4 : 6); ctx.fill();
+      if (v > 0.2){
+        ctx.fillStyle = cols[i];
+        roundRectPath(ctx, cx - bw / 2, y, bw, Tp + ph - y, nar ? 4 : 6); ctx.fill();
+      }
+      ctx.fillStyle = C.text;
+      ctx.font = '700 ' + (nar ? 9 : 11.5) + 'px ' + FONT;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(fmtPct(v), cx, Math.max(Tp - 4, y - 3));
+      ctx.fillStyle = C.quiet;
+      ctx.font = '500 ' + (nar ? 8 : 10.5) + 'px ' + FONT;
+      ctx.textBaseline = 'top';
+      ctx.fillText(labs[i], cx, Tp + ph + (nar ? 2 : 4));
+    }
+  }
+
+  /* 오른쪽 차트: 임무 0~1000일 누적 지구 보급 질량 */
+  function drawMass(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 7.5 : 10;
+    var L = nar ? 22 : 40, R = nar ? 8 : 14, Tp = nar ? 7 : 12, B = nar ? 14 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var ymax = Math.max(res.cumBase1000T, res.cumBlss1000T, res.cumBaseT, res.cumBlssT, 1);
+    var yTop = niceCeil(ymax * 1.05);
+    var X = function(d){ return L + (Math.min(Math.max(d, 0), M.DAYS) / M.DAYS) * pw; };
+    var Y = function(t){ return Tp + ph - Math.min(t, yTop) / yTop * ph; };
+
+    /* 왼쪽 눈금 */
+    ctx.lineWidth = 1; ctx.font = '500 ' + fs + 'px ' + FONT;
+    var yt = [0, yTop / 2, yTop];
+    for (i = 0; i < yt.length; i++){
+      var yy = Y(yt[i]);
+      ctx.strokeStyle = yt[i] === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(fmtTick(yt[i]), L - (nar ? 3 : 5), yy);
+    }
+    /* x 눈금 */
+    ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+    var xt = [0, 500, 1000];
+    for (i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : (i === 2 ? 'right' : 'center');
+      ctx.fillText(String(xt[i]), X(xt[i]), H - B + (nar ? 3 : 5));
+    }
+
+    /* 선 (클립) */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp - 1, pw, ph + 2); ctx.clip();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    /* 전량 보급 (점선) */
+    ctx.strokeStyle = C.base; ctx.lineWidth = nar ? 1.6 : 2.1;
+    ctx.setLineDash(nar ? [3, 3] : [5, 4]);
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(M.DAYS), Y(res.cumBase1000T)); ctx.stroke();
+    ctx.setLineDash([]);
+    /* BLSS (실선, ESM 5 t 포함) */
+    ctx.strokeStyle = C.food; ctx.lineWidth = nar ? 1.9 : 2.4;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(M.SYS / 1000)); ctx.lineTo(X(M.DAYS), Y(res.cumBlss1000T)); ctx.stroke();
+    ctx.restore();
+
+    /* 손익분기 점 */
+    if (res.sav > 0 && res.be <= M.DAYS){
+      dot(ctx, X(res.be), Y(M.SYS / 1000 + res.blss * state.crew * res.be / 1000), C.food, nar);
+      ctx.save();
+      ctx.setLineDash([2, 3]); ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.7; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(X(res.be), Tp); ctx.lineTo(X(res.be), Tp + ph); ctx.stroke();
+      ctx.restore();
+    }
+    /* 현재 임무일 세로선 + 두 점 */
+    var xd = X(state.days);
+    ctx.save();
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.85; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xd, Tp); ctx.lineTo(xd, Tp + ph); ctx.stroke();
+    ctx.restore();
+    dot(ctx, xd, Y(res.cumBaseT), C.base, nar);
+    dot(ctx, xd, Y(res.cumBlssT), C.food, nar);
+  }
+
+  function draw(){
+    if (!res) return;
+    C_card = theme().card;
+    var C = theme();
+    if (c1._ctx) drawLoops(C);
+    if (c2._ctx) drawMass(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute(state);
+    paintMetrics(res);
+    paintCaps(res);
+    paintWhy(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  KEYS.forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    var open = whyBox.classList.toggle('open');
+    whyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 24장 사과 LCA·탄소발자국</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F5F7F5; --card:#FFFFFF; --fill:#F0F3F0;
+    --text:#111512; --quiet:#5F6B63; --faint:#93A096;
+    --key:#1C6B43; --on-key:#FFFFFF;
+    --track:#DDE4DE;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-fert:#7C3AED; --c-pest:#0E9C8E; --c-energy:#E0531F; --c-trans:#2563EB; --c-soil:#9A6700;
+    --c-conv:#64748B; --c-org:#15803D;
+    --tint-ok:rgba(15,123,62,.08); --tint-bad:rgba(179,38,30,.07);
+    --c-grid:#E4E8E4; --c-ann:#7C8780; --c-axis:#C8D0C9;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0F1210; --card:#1A1F1B; --fill:rgb(255 255 255 / .07);
+      --text:#F2F5F2; --quiet:#B2BDB5; --faint:#7A877D;
+      --key:#7CE0A8; --on-key:#0B1A12;
+      --track:rgb(255 255 255 / .18);
+      --ok:#63DD92; --warn:#FFC46B; --bad:#FF8A80;
+      --c-fert:#C4A1FF; --c-pest:#5FD0C2; --c-energy:#FF9A6E; --c-trans:#7AA9FF; --c-soil:#E8B64C;
+      --c-conv:#9AA6B8; --c-org:#63DD92;
+      --tint-ok:rgba(99,221,146,.12); --tint-bad:rgba(255,138,128,.10);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#95A398; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:0; margin-top:1px; font-size:16px; font-weight:700; line-height:1.15; letter-spacing:-.04em; white-space:nowrap; min-width:0; overflow:hidden}
+  .m-v b{font-weight:700}
+  .m-v b.long{font-size:14px; letter-spacing:-.04em}
+  .m-v i{font-style:normal; font-size:8px; font-weight:500; color:var(--quiet); letter-spacing:-.035em; margin-left:1px; white-space:nowrap}
+  .m-s{display:block; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 1px; min-width:0; min-height:33px}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:flex-start; flex-wrap:wrap; gap:0 5px; font-size:8.5px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden; max-height:23px}
+  .lg{display:inline-flex; align-items:center; gap:2px; white-space:nowrap}
+  .sq{display:inline-block; width:7px; height:7px; border-radius:2px; flex:none}
+  canvas{display:block; width:100%; height:132px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:5px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 8px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:11.5px; font-weight:600; line-height:1.2; letter-spacing:-.02em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:12.5px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .sec-sub{font-weight:500; font-size:9.5px; letter-spacing:0; margin-left:4px}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl output{font-size:11.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:9.5px; color:var(--quiet); letter-spacing:-.01em}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:14.5px;
+    line-height:1.95; text-align:center; overflow-x:auto; overflow-y:hidden;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .tbl{width:100%; border-collapse:collapse; margin:6px 0 2px; font-size:12px; line-height:1.45; table-layout:auto}
+  .tbl th,.tbl td{padding:4px 5px; border-bottom:1px solid var(--c-grid); text-align:left; vertical-align:top}
+  .tbl th{font-weight:700; color:var(--quiet); font-size:11px}
+  .tbl td:last-child,.tbl th:last-child{text-align:right; white-space:nowrap}
+  .tbl.const{table-layout:fixed; font-size:11.5px}
+  .tbl.const th,.tbl.const td{padding:5px 4px; word-break:keep-all; overflow-wrap:break-word}
+  .tbl.const th:nth-child(1),.tbl.const td:nth-child(1){width:16%}
+  .tbl.const th:nth-child(2),.tbl.const td:nth-child(2){width:26%}
+  .tbl.const th:nth-child(3),.tbl.const td:nth-child(3){width:22%}
+  .tbl.const th:nth-child(4),.tbl.const td:nth-child(4){width:36%; text-align:left; white-space:normal}
+  .tbl.scen th:nth-child(n+2), .tbl.scen td:nth-child(n+2){text-align:right; white-space:nowrap}
+  .tbl td:first-child{word-break:keep-all}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:220px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:10.5px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:11.5px}
+    .chips{gap:5px}
+    .m-v{font-size:15px}
+    .m-v i{font-size:7.5px; letter-spacing:-.04em}
+    .m-s{font-size:8.5px}
+  }
+  @media (max-width: 339px){
+    .legend{font-size:7.5px; gap:0 4px}
+    .sq{width:6px; height:6px}
+    .cap{font-size:8.5px}
+    .chart-head h2{font-size:10.5px}
+    .m-l{font-size:9.5px}
+    .m-s{font-size:8px}
+    .m-v{font-size:14px}
+    .m-v i{font-size:7.5px}
+    .ctl label{font-size:11.5px}
+    .ctl output{font-size:10.5px}
+    .ctl output i{font-size:9px}
+    .chip{font-size:10px; padding:4px 6px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:3px}
+    .controls{padding:5px 10px 6px}
+    canvas{height:108px}
+    .chart-head{min-height:30px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:30px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:25px; letter-spacing:-.02em}
+    .m-v i{font-size:12.5px; margin-left:2px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px; min-height:0}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible; max-height:none}
+    .sq{width:9px; height:9px}
+    canvas{height:235px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .sec-sub{font-size:10.5px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .formula{font-size:16px; line-height:2.0}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🍎 24장 사과 LCA·탄소발자국</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="사과 탄소발자국 핵심 지표">
+        <div class="m">
+          <span class="m-l">kg당 발자국</span>
+          <span class="m-v"><b id="mKg">0.137</b><i>kg CO₂e/kg</i></span>
+          <span class="m-s" id="mKgSub">유기 0.141 (+3%)</span>
+        </div>
+        <div class="m">
+          <span class="m-l">ha당 발자국</span>
+          <span class="m-v"><b id="mHa">4.10</b><i>t CO₂e/ha</i></span>
+          <span class="m-s" id="mHaSub">유기 2.74 (−33%)</span>
+        </div>
+        <div class="m">
+          <span class="m-l">순위 판정</span>
+          <span class="m-v"><b id="mRank" class="warn">역전 ⇄</b></span>
+          <span class="m-s" id="mRankSub">kg 관행 · ha 유기</span>
+        </div>
+        <div class="m">
+          <span class="m-l">최다 배출원</span>
+          <span class="m-v"><b id="mTop">43.9</b><i>%</i></span>
+          <span class="m-s" id="mTopSub">수송</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneRank">
+        <div class="chart-head">
+          <h2>기능단위 순위 역전</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sq" style="background:var(--c-conv)"></span>관행</span>
+            <span class="lg"><span class="sq" style="background:var(--ok)"></span>유리</span>
+            <span class="lg"><span class="sq" style="background:var(--bad)"></span>불리</span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="kg당·ha당 탄소발자국을 관행 100으로 정규화한 막대그래프. 관행 대비 유기·저투입의 kg당 발자국과 ha당 발자국을 비교하여 순위 역전을 보여준다."></canvas>
+        <p class="cap">
+          <span id="cap1a">관행=100 → 유기 kg 103·ha 67</span>
+          <span id="cap1b">kg 관행 · ha 유기 → 역전</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneStack">
+        <div class="chart-head">
+          <h2>항목별 배출 스택</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sq" style="background:var(--c-fert)"></span>비료</span>
+            <span class="lg"><span class="sq" style="background:var(--c-pest)"></span>농약</span>
+            <span class="lg"><span class="sq" style="background:var(--c-energy)"></span>연료·전력</span>
+            <span class="lg"><span class="sq" style="background:var(--c-trans)"></span>수송</span>
+            <span class="lg"><span class="sq" style="background:var(--c-soil)"></span>토양 N₂O</span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="관행과 유기·저투입 사과 과수원의 ha당 온실가스 배출을 비료·농약·연료와 전력·수송·토양 N₂O 항목별로 누적한 스택 막대그래프."></canvas>
+        <p class="cap">
+          <span id="cap2a">관행 4.10 t · 유기 2.74 t</span>
+          <span id="cap2b">수송 44% · 토양 N₂O 17%</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="base" aria-pressed="true" aria-label="kg당 기준 (유기 불리)" title="kg당 기준 (유기 불리)"><span class="chip-i" aria-hidden="true">⚖️</span><span>kg당·유기 불리</span></button>
+        <button type="button" class="chip" data-preset="ha" aria-pressed="false" aria-label="ha당 기준 (관행 불리)" title="ha당 기준 (관행 불리)"><span class="chip-i" aria-hidden="true">📐</span><span>ha당·관행 불리</span></button>
+        <button type="button" class="chip" data-preset="prec" aria-pressed="false" aria-label="정밀 시비·관개 절감" title="정밀 시비·관개 절감"><span class="chip-i" aria-hidden="true">🎯</span><span>정밀 시비·관개</span></button>
+        <button type="button" class="chip" data-preset="cold" aria-pressed="false" aria-label="저온저장·장거리 수송" title="저온저장·장거리 수송"><span class="chip-i" aria-hidden="true">🚚</span><span>저온저장·장거리</span></button>
+        <button type="button" class="chip" data-preset="elec" aria-pressed="false" aria-label="전동화+재생전력" title="전동화+재생전력"><span class="chip-i" aria-hidden="true">⚡</span><span>전동화+재생전력</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">24장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절 <span class="sec-sub">관행 기준 · 유기·저투입은 고정 비율</span></h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="y">수량</label>
+            <output id="yOut" for="y">30 <i>t/ha</i></output>
+          </div>
+          <input class="rng" id="y" type="range" min="15" max="50" step="1" value="30" aria-label="관행 수량, t 매 헥타르">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="n">질소비료</label>
+            <output id="nOut" for="n">160 <i>kg N/ha</i></output>
+          </div>
+          <input class="rng" id="n" type="range" min="0" max="300" step="5" value="160" aria-label="관행 질소비료, kg N 매 헥타르">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="d">경유</label>
+            <output id="dOut" for="d">150 <i>L/ha</i></output>
+          </div>
+          <input class="rng" id="d" type="range" min="0" max="300" step="5" value="150" aria-label="관행 경유, L 매 헥타르">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="e">전력</label>
+            <output id="eOut" for="e">1,500 <i>kWh/ha</i></output>
+          </div>
+          <input class="rng" id="e" type="range" min="0" max="5000" step="50" value="1500" aria-label="관행 전력, kWh 매 헥타르">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="dist">수송거리</label>
+            <output id="distOut" for="dist">500 <i>km</i></output>
+          </div>
+          <input class="rng" id="dist" type="range" min="0" max="2000" step="50" value="500" aria-label="수송거리, km">
+        </div>
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ratio">유기 수량비율</label>
+            <output id="ratioOut" for="ratio">65 <i>%</i></output>
+          </div>
+          <input class="rng" id="ratio" type="range" min="50" max="100" step="5" value="65" aria-label="관행 수량 대비 유기·저투입 수량 비율, 퍼센트">
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="sheet-back" id="helpSheet" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="sheet-head">
+      <h2 id="helpTitle">아틀라스 랩 · 수식·근거</h2>
+      <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="lead">아틀라스 랩 24장 — 스마트농업 아틀라스 24장 24.1(LCA 4단계·기능단위·경계)·24.2(농업 온실가스 GWP)·24.3(스마트농업 감축)·심화 24-A의 Σ(활동량 × 배출계수) 계산을 사과 과수원 1 ha·1년 기준으로 손조종합니다. 화면의 모든 숫자는 아래 식·상수·슬라이더 값으로 계산한 모형값이며 실측이 아닙니다.</p>
+
+      <h3>1. LCA 4단계와 기능단위 — kg당 vs ha당</h3>
+      <div class="formula" role="img" aria-label="GWP는 가스별 배출량에 GWP100을 곱한 합; GHG_ha는 비료·농약·에너지·수송·토양의 합; GHG_kg은 GHG_ha를 수확량 kg으로 나눈 값; 순위 역전 조건은 ha당 유기 배출이 관행보다 낮으면서 kg당 유기 배출이 관행보다 높은 것">
+        <span class="t">GWP [kg CO₂e] = Σ<sub><i>i</i></sub> (<i>E<sub>i</sub></i> × GWP100<sub><i>i</i></sub>)</span><br>
+        <span class="t">GHG<sub>ha</sub> = <i>E</i><sub>비료</sub> + <i>E</i><sub>농약</sub> + <i>E</i><sub>에너지</sub> + <i>E</i><sub>수송</sub> + <i>E</i><sub>토양</sub></span><br>
+        <span class="t">GHG<sub>kg</sub> = GHG<sub>ha</sub> ÷ <i>Y</i><sub>kg</sub> ; GHG<sub>ha</sub>[t/ha] = GHG<sub>ha</sub> ÷ 1,000</span><br>
+        <span class="t">순위 역전 ⇔ GHG<sub>ha,유기</sub> &lt; GHG<sub>ha,관행</sub> 이면서</span><br>
+        <span class="t">GHG<sub>kg,유기</sub> &gt; GHG<sub>kg,관행</sub></span><br>
+        <span class="t">⇔ GHG<sub>ha,유기</sub>/GHG<sub>ha,관행</sub> &gt; <i>Y</i><sub>유기</sub>/<i>Y</i><sub>관행</sub></span>
+      </div>
+      <p class="note"><b>ISO 14040·14044 4단계</b>: ① 목표·범위(사과 1 ha·1년, 요람→농장 문 앞 + 저장·수송) → ② 전과정목록(LCI: 활동량×배출계수) → ③ 전과정 영향평가(LCIA: GWP100) → ④ 해석(기여도·민감도·순위 역전). <b>기능단위</b>를 kg에서 ha로 바꾸면 순위가 뒤바뀔 수 있습니다 — 24.1.2의 Minafra et al.(2026)은 유기농 사례를 <b>0.33 kg CO₂eq/kg</b>이면서 <b>780 kg CO₂eq/ha</b>로 보고했고, 유기농은 ha당 배출이 낮아도 수량이 낮아 kg당 배출은 높아질 수 있습니다.</p>
+      <p class="note"><b>시스템 경계</b>: 포함 — 질소비료·농약 생산+시용, 경유·전력, 저장·수송. 제외 — 포장재·소비·폐기·토양유기탄소(SOC) 변화. 기능단위 전환의 원리는 24.1.2, 기능단위·경계·할당을 함께 밝혀야 비교가 성립한다는 원칙은 24.1.5의 보고 체크리스트를 따릅니다. <b>다기능 할당</b>은 ISO 14044 위계(회피→물리→경제)대로 질량·경제가치·에너지·시스템 확장을 검토하며(표 24-3), 심화 24-A3의 우유–고기 예에서 우유 몫이 질량 할당 95.2% vs 경제가치 할당 83.3%로 약 14% 차이가 납니다.</p>
+
+      <h3>2. 항목별 공식 (Σ 투입량 × 배출계수)</h3>
+      <div class="formula" role="img" aria-label="비료는 질소량 곱하기 생산 배출계수 더하기 질소량 곱하기 0.01 곱하기 44 나누기 28 곱하기 273; 농약은 농약량 곱하기 배출계수; 에너지는 경유 곱하기 2.68 더하기 전력 곱하기 전력배출계수; 수송은 수량 곱하기 수송거리 곱하기 0.12; 토양은 N2O 직접배출 더하기 유기질 질소의 CH4 보정">
+        <span class="t"><i>E</i><sub>비료</sub> = <i>N</i> × EF<sub>N생산</sub> + <i>N</i> × 0.01 × <span class="frac"><span class="num">44</span><span class="den">28</span></span> × 273</span><br>
+        <span class="t"><i>E</i><sub>농약</sub> = 농약량(kg a.i./ha) × EF<sub>농약</sub></span><br>
+        <span class="t"><i>E</i><sub>에너지</sub> = 경유(L/ha) × 2.68 + 전력(kWh/ha) × EF<sub>전력</sub></span><br>
+        <span class="t"><i>E</i><sub>수송</sub> = 수량(t/ha) × 수송거리(km) × 0.12</span><br>
+        <span class="t"><i>E</i><sub>토양</sub> = <i>N</i> × 0.01 × 44/28 × 273 + (유기질 <i>N</i> × 0.01 × 27)</span>
+      </div>
+      <p class="note"><b>GWP100(IPCC AR6)</b>: CH₄ <b>27.0</b>(비화석)·29.8(화석), N₂O <b>273</b> — 24.1.5·24.2.2. 질소비료 1 kg N당 직접 N₂O-N <b>0.01 kg(EF₁=0.01)</b> — IPCC 2006 Tier 1, 24.2.2·심화 24-A. 즉 N₂O 환산계수는 0.01 × 44/28 × 273 = <b>4.289 kg CO₂e/kg N</b>입니다. 유기질 N의 CH₄는 작은 보정항으로 토양 N₂O 항목에 합산했습니다.</p>
+
+      <h3>3. 상수와 모형 가정 (관행 → 유기·저투입)</h3>
+      <table class="tbl const" aria-label="배출계수와 모형 가정">
+        <thead><tr><th>항목</th><th>관행</th><th>유기·저투입</th><th>근거·성격</th></tr></thead>
+        <tbody>
+          <tr><td>수량</td><td>슬라이더 Y</td><td>Y × 수량비율</td><td>24.1.2 기능단위</td></tr>
+          <tr><td>질소비료</td><td>슬라이더 N</td><td>N × 0.75</td><td>저투입 가정</td></tr>
+          <tr><td>N₂O 직접</td><td>0.01 N₂O-N/kg N</td><td>동일</td><td>IPCC 2006 EF₁=0.01</td></tr>
+          <tr><td>GWP100 CH₄</td><td>27.0 (비화석)</td><td>동일</td><td>IPCC AR6(2021)</td></tr>
+          <tr><td>GWP100 N₂O</td><td>273</td><td>동일</td><td>IPCC AR6(2021)</td></tr>
+          <tr><td>N 생산</td><td>3.0 kg CO₂e/kg N</td><td>0.6 kg CO₂e/kg N</td><td>질소비료 생산, 모형 가정</td></tr>
+          <tr><td>경유</td><td>슬라이더 D</td><td>D × 0.85</td><td>2.68 kg CO₂e/L</td></tr>
+          <tr><td>전력</td><td>E × EF</td><td>E × 0.90 × EF</td><td>EF 0.45(재생 0.05) kg/kWh</td></tr>
+          <tr><td>농약</td><td>10 kg a.i./ha</td><td>2 kg a.i./ha</td><td>EF 6.0 / 2.0 kg CO₂e/kg</td></tr>
+          <tr><td>수송</td><td>Y×거리×0.12</td><td>유기 Y×거리×0.12</td><td>kg CO₂e/t·km(냉장 가정)</td></tr>
+        </tbody>
+      </table>
+      <p class="note">전력 탄소집약도는 국내 전력 평균 <b>0.45 kg CO₂e/kWh</b>(24.3·심화 24-C의 0.4~0.5 kg CO₂e/kWh 범위)를 기본값으로 두고, ‘전동화+재생전력’ 시나리오에서 <b>0.05</b>로 바꿉니다. 슬라이더를 움직여 ‘직접 설정’이 되어도 전력 EF는 마지막 시나리오 값을 유지하며, 아래 현재 설정에 표시됩니다.</p>
+
+      <h3>4. 현재 설정</h3>
+      <p class="note" id="curSet">—</p>
+
+      <h3>5. 시나리오 비교</h3>
+      <table class="tbl scen" aria-label="시나리오별 기능단위 결과">
+        <thead><tr><th>시나리오</th><th>관행 kg</th><th>유기 kg</th><th>ha(관→유)</th><th>판정</th></tr></thead>
+        <tbody id="scenRows"></tbody>
+      </table>
+
+      <h3>6. 더 읽을 근거</h3>
+      <ul class="params">
+        <li><b>기능단위·경계·할당</b>: 24.1.2(kg당 vs ha당), 24.1.3(ALCA·CLCA·iLUC 19~1,002%), 표 24-2·24-3. 경계를 넓힐수록 불확실성이 커지므로 FU·경계·할당·DB·방법을 함께 밝힙니다.</li>
+        <li><b>국내 LCI</b>: 국립농업과학원(2020) 농업 분야 국가 LCI DB 47건, 벼 재배 표준 탄소배출량 1,108 kg CO₂/10a·<b>1.66 kg CO₂/kg</b>(24.1.4).</li>
+        <li><b>스마트농업 감축</b>: 변량시비(VRA) 질소 최대 −49.6%·탄소발자국 −6.4~22.0%(Tsitouras et al., 2025), 정밀관개 물 13~59% 절감(Lakhiar et al., 2024), 스마트 온실 목표값 최적화 에너지 −27%·수량 +25%(Su &amp; Xu, 2025) — 24.3.2~24.3.3.</li>
+        <li><b>한계</b>: 배출계수는 문헌·IPCC 기본값을 단순화한 가정이며, 실제 LCA는 지역 LCI DB·토양·기후·할당·SOC·불확실성(24.1.5)을 반영해야 합니다. 화면의 값은 의사결정용 실측치가 아니라 기능단위·경계·수량비가 순위를 어떻게 바꾸는지 보여 주는 모형입니다.</li>
+      </ul>
+
+      <footer class="foot">아틀라스 랩 · 스마트농업 아틀라스 24장(24.1·24.2·24.3·심화 24-A) · 계산 모형값(실측 아님). 24.4의 투자 경제성(NPV·IRR·PBP·BCR)은 별도 절에서 다룹니다.</footer>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 상수 (24장 문헌값 + 모형 가정) ---------- */
+  var M = {
+    GWP_CH4: 27.0,                 /* IPCC AR6 비화석 CH4 (24.1.5) */
+    GWP_N2O: 273,                  /* IPCC AR6 N2O (24.1.5) */
+    EF1: 0.01,                     /* kg N2O-N/kg N (24.2.2·심화 24-A) */
+    EF_N2O: 0.01 * 44 / 28 * 273,  /* 4.289 kg CO2e/kg N */
+    EF_N_PROD_CONV: 3.0,           /* kg CO2e/kg N (모형 가정) */
+    EF_N_PROD_ORG: 0.6,
+    EF_DIESEL: 2.68,               /* kg CO2e/L */
+    PEST_CONV: 10 * 6.0,           /* kg CO2e/ha (10 kg a.i./ha × 6.0) */
+    PEST_ORG: 2 * 2.0,             /* kg CO2e/ha */
+    EF_TKM: 0.12,                  /* kg CO2e/t·km */
+    CH4_ORG: 0.01,                 /* kg CH4/kg 유기질 N */
+    ORG_N: 0.75, ORG_D: 0.85, ORG_E: 0.90
+  };
+
+  var PRESETS = {
+    base: { y: 30, n: 160, d: 150, e: 1500, dist: 500, ratio: 65, grid: 0.45 },
+    ha:   { y: 32, n: 200, d: 160, e: 1600, dist: 400, ratio: 60, grid: 0.45 },
+    prec: { y: 31, n: 90,  d: 95,  e: 1100, dist: 500, ratio: 75, grid: 0.45 },
+    cold: { y: 30, n: 150, d: 140, e: 3000, dist: 1500, ratio: 68, grid: 0.45 },
+    elec: { y: 30, n: 150, d: 20,  e: 1000, dist: 250, ratio: 65, grid: 0.05 }
+  };
+  var KEYS = ['y', 'n', 'd', 'e', 'dist', 'ratio'];
+
+  function copyPreset(key){
+    var p = PRESETS[key], s = { preset: key }, i;
+    for (i = 0; i < KEYS.length; i++) s[KEYS[i]] = p[KEYS[i]];
+    s.grid = p.grid;
+    return s;
+  }
+  var state = copyPreset('base');
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 계산 ---------- */
+  function system(st, org){
+    var yT = st.y * (org ? st.ratio / 100 : 1);          /* t/ha */
+    var n = st.n * (org ? M.ORG_N : 1);                  /* kg N/ha */
+    var d = st.d * (org ? M.ORG_D : 1);                  /* L/ha */
+    var e = st.e * (org ? M.ORG_E : 1);                  /* kWh/ha */
+    var fert = n * (org ? M.EF_N_PROD_ORG : M.EF_N_PROD_CONV);
+    var soilN2O = n * M.EF_N2O;
+    var ch4 = org ? n * M.CH4_ORG * M.GWP_CH4 : 0;
+    var soil = soilN2O + ch4;
+    var pest = org ? M.PEST_ORG : M.PEST_CONV;
+    var diesel = d * M.EF_DIESEL;
+    var elec = e * st.grid;
+    var energy = diesel + elec;
+    var trans = yT * st.dist * M.EF_TKM;
+    var total = fert + pest + energy + trans + soil;      /* kg CO2e/ha */
+    return {
+      yT: yT, yKg: yT * 1000, n: n, d: d, e: e,
+      fert: fert, pest: pest, diesel: diesel, elec: elec, energy: energy,
+      trans: trans, soil: soil, soilN2O: soilN2O, ch4: ch4,
+      total: total,
+      perKg: total / (yT * 1000),
+      perHaT: total / 1000,
+      shares: sharesOf({ fert: fert, pest: pest, energy: energy, trans: trans, soil: soil }, total)
+    };
+  }
+  function sharesOf(o, total){
+    if (total <= 0) return { fert: 0, pest: 0, energy: 0, trans: 0, soil: 0 };
+    return { fert: o.fert / total, pest: o.pest / total, energy: o.energy / total, trans: o.trans / total, soil: o.soil / total };
+  }
+  var CATS = [
+    { key: 'fert', name: '비료', short: '비료' },
+    { key: 'pest', name: '농약', short: '농약' },
+    { key: 'energy', name: '연료·전력', short: '연료' },
+    { key: 'trans', name: '수송', short: '수송' },
+    { key: 'soil', name: '토양 N₂O', short: '토양' }
+  ];
+  function topOf(sys){
+    var best = CATS[0], i;
+    for (i = 1; i < CATS.length; i++) if (sys[CATS[i].key] > sys[best.key]) best = CATS[i];
+    return { name: best.name, short: best.short, share: sys.total > 0 ? sys[best.key] / sys.total : 0 };
+  }
+  function top3(sys){
+    var arr = CATS.slice().sort(function(a, b){ return sys[b.key] - sys[a.key]; });
+    return arr.slice(0, 3).map(function(c){ return c.short + ' ' + Math.round(sys[c.key] / sys.total * 100) + '%'; }).join(' · ');
+  }
+  function compute(st){
+    var c = system(st, false), o = system(st, true);
+    var kgW = c.perKg <= o.perKg ? 'conv' : 'org';
+    var haW = c.total <= o.total ? 'conv' : 'org';
+    return {
+      c: c, o: o, kgW: kgW, haW: haW, rev: kgW !== haW,
+      top: topOf(c), topOrg: topOf(o),
+      top3c: top3(c), top3o: top3(o)
+    };
+  }
+  function wName(w){ return w === 'org' ? '유기' : '관행'; }
+
+  /* ---------- 수치 서식 ---------- */
+  function minus(s){ return String(s).replace('-', '−'); }
+  function f1(v){ return minus((Math.round(v * 10) / 10).toFixed(1)); }
+  function f2(v){ return minus((Math.round(v * 100) / 100).toFixed(2)); }
+  function f3(v){ return minus((Math.round(v * 1000) / 1000).toFixed(3)); }
+  function f4(v){ return minus((Math.round(v * 10000) / 10000).toFixed(4)); }
+  function comma(v){
+    var s = String(Math.abs(Math.round(v)));
+    return (v < 0 ? '−' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function fmtKg(v){
+    if (!isFinite(v)) return '—';
+    if (v >= 10) return f1(v);
+    if (v >= 1) return f2(v);
+    if (v >= 0.01) return f3(v);
+    return f4(v);
+  }
+  function fmtHa(v){
+    if (!isFinite(v)) return '—';
+    if (v >= 10) return f1(v);
+    if (v >= 1) return f2(v);
+    return f3(v);
+  }
+  function signedPct(cur, base){
+    if (!base) return '0%';
+    var d = (cur / base - 1) * 100;
+    var a = Math.abs(d);
+    if (a < 0.05) return '0%';
+    var s = a < 10 ? a.toFixed(1) : String(Math.round(a));
+    return (d > 0 ? '+' : '−') + s + '%';
+  }
+  function relPct(cur, base){ return base > 0 ? cur / base * 100 : 0; }
+
+  /* ---------- 해설 ---------- */
+  function whyFull(st, r){
+    var c = r.c, o = r.o;
+    var revTxt = r.rev
+      ? ('kg당 ' + wName(r.kgW) + ' 우세·ha당 ' + wName(r.haW) + ' 우세로 순위 역전')
+      : ('kg·ha 모두 ' + wName(r.kgW) + ' 우세');
+    if (st.preset === 'base'){
+      return 'kg당 기준(유기 불리) — 관행 ' + f2(c.perHaT) + ' t/ha→' + fmtKg(c.perKg) + ' kg/kg, 유기 ' + f2(o.perHaT) +
+        ' t/ha→' + fmtKg(o.perKg) + ' kg/kg. 수량 ' + signedPct(o.yT, c.yT) + '가 투입 감소를 이겨 ' + revTxt +
+        '. 근거: 스마트농업 아틀라스 24장 24.1.2·24.2.2·심화 24-A.';
+    }
+    if (st.preset === 'ha'){
+      return 'ha당 기준(관행 불리) — 질소 ' + comma(st.n) + ' kg N/ha·경유 ' + comma(st.d) + ' L/ha로 관행 ' + f2(c.perHaT) +
+        ' t/ha, 유기 ' + f2(o.perHaT) + ' t/ha(' + signedPct(o.total, c.total) + '). 수량비 ' + st.ratio + '%로 유기 수량이 낮아 ' + revTxt +
+        '. 근거: 스마트농업 아틀라스 24장 24.1.2·24.2.2·심화 24-A.';
+    }
+    if (st.preset === 'prec'){
+      return '정밀 시비·관개 절감 — 질소 ' + comma(st.n) + ' kg N/ha·경유 ' + comma(st.d) + ' L/ha·전력 ' + comma(st.e) + ' kWh/ha로 관행 ' +
+        f2(c.perHaT) + ' t/ha(' + fmtKg(c.perKg) + ' kg/kg), 유기 ' + f2(o.perHaT) + ' t/ha(' + fmtKg(o.perKg) + ') → ' + revTxt +
+        '. 근거: 스마트농업 아틀라스 24장 24.3.2·24.3.3.';
+    }
+    if (st.preset === 'cold'){
+      return '저온저장·장거리 수송 — 전력 ' + comma(st.e) + ' kWh/ha·수송 ' + comma(st.dist) + ' km로 수송이 관행 배출의 ' +
+        Math.round(r.c.shares.trans * 100) + '%. 관행 ' + f2(c.perHaT) + ' t/ha(' + fmtKg(c.perKg) + ' kg/kg), 유기 ' + f2(o.perHaT) +
+        ' t/ha(' + fmtKg(o.perKg) + ') → ' + revTxt + '. 근거: 스마트농업 아틀라스 24장 24.1.2·24.2.2·24.3.4.';
+    }
+    if (st.preset === 'elec'){
+      return '전동화+재생전력 — 경유 ' + comma(st.d) + ' L/ha·전력 EF ' + st.grid.toFixed(2) + ' kg CO₂e/kWh로 관행 ' + f2(c.perHaT) +
+        ' t/ha(' + fmtKg(c.perKg) + ' kg/kg), 유기 ' + f2(o.perHaT) + ' t/ha(' + fmtKg(o.perKg) + ') → ' + revTxt +
+        '. 근거: 스마트농업 아틀라스 24장 24.3.3·심화 24-C(전원믹스).';
+    }
+    return '직접 설정 — 관행 ' + f2(c.perHaT) + ' t/ha(' + fmtKg(c.perKg) + ' kg/kg), 유기 ' + f2(o.perHaT) + ' t/ha(' +
+      fmtKg(o.perKg) + ' kg/kg), ' + revTxt + '. 전력 EF ' + st.grid.toFixed(2) + ' kg CO₂e/kWh. 근거: 스마트농업 아틀라스 24장 24.1–24.2·심화 24-A.';
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    var c = r.c, o = r.o;
+    el('mKg').textContent = fmtKg(c.perKg);
+    el('mKgSub').textContent = '유기 ' + fmtKg(o.perKg) + ' (' + signedPct(o.perKg, c.perKg) + ')';
+    el('mHa').textContent = fmtHa(c.perHaT);
+    el('mHaSub').textContent = '유기 ' + fmtHa(o.perHaT) + ' (' + signedPct(o.total, c.total) + ')';
+    var txt = r.rev ? '역전 ⇄' : (r.kgW === 'org' ? '유기 우세' : '관행 우세');
+    var rank = el('mRank');
+    rank.textContent = txt;
+    rank.className = r.rev ? 'warn' : (r.kgW === 'org' ? 'ok' : '');
+    if (txt.length >= 6) rank.classList.add('long');
+    el('mRankSub').textContent = r.rev
+      ? ('kg ' + wName(r.kgW) + ' · ha ' + wName(r.haW))
+      : ('kg·ha 모두 ' + wName(r.kgW));
+    el('mTop').textContent = (Math.round(r.top.share * 1000) / 10).toFixed(1);
+    el('mTopSub').textContent = r.top.name;
+  }
+  function paintCaps(r){
+    var c = r.c, o = r.o;
+    var relKg = relPct(o.perKg, c.perKg), relHa = relPct(o.total, c.total);
+    el('cap1a').textContent = '관행=100 → 유기 kg ' + Math.round(relKg) + '·ha ' + Math.round(relHa);
+    el('cap1b').textContent = r.rev
+      ? ('kg ' + wName(r.kgW) + ' · ha ' + wName(r.haW) + ' → 역전')
+      : ('kg·ha 모두 ' + wName(r.kgW) + ' 우세');
+    el('cap2a').textContent = '관행 ' + f2(c.perHaT) + ' t · 유기 ' + f2(o.perHaT) + ' t';
+    el('cap2b').textContent = r.top3c;
+
+    var aria1 = '기능단위 비교. 관행 대비 유기·저투입 발자국은 kg당 ' + Math.round(relKg) + '%, ha당 ' + Math.round(relHa) +
+      '%. 관행 ' + fmtKg(c.perKg) + ' kg CO₂e/kg·' + f2(c.perHaT) + ' t CO₂e/ha, 유기 ' + fmtKg(o.perKg) + ' kg CO₂e/kg·' + f2(o.perHaT) + ' t CO₂e/ha. ' +
+      (r.rev ? 'kg당은 ' + wName(r.kgW) + ', ha당은 ' + wName(r.haW) + ' 우세로 순위가 역전되었습니다.' : 'kg당·ha당 모두 ' + wName(r.kgW) + ' 우세입니다.');
+    c1.setAttribute('aria-label', aria1);
+    var aria2 = '항목별 배출 스택. 관행 ' + f2(c.perHaT) + ' t CO₂e/ha(' + r.top3c + '), 유기·저투입 ' + f2(o.perHaT) +
+      ' t CO₂e/ha(' + r.top3o + ').';
+    c2.setAttribute('aria-label', aria2);
+  }
+  function paintWhy(r){ el('whyText').textContent = whyFull(state, r); }
+  function paintSheet(r){
+    var c = r.c, o = r.o;
+    el('curSet').innerHTML = '<b>관행</b> ' + f2(c.perHaT) + ' t CO₂e/ha(' + fmtKg(c.perKg) + ' kg CO₂e/kg) · <b>유기·저투입</b> ' +
+      f2(o.perHaT) + ' t CO₂e/ha(' + fmtKg(o.perKg) + ' kg CO₂e/kg) · <b>판정</b> ' +
+      (r.rev ? ('kg ' + wName(r.kgW) + '·ha ' + wName(r.haW) + ' (순위 역전)') : ('kg·ha 모두 ' + wName(r.kgW) + ' 우세')) +
+      ' · <b>최다 배출원</b> ' + r.top.name + ' ' + (Math.round(r.top.share * 1000) / 10).toFixed(1) + '% · <b>전력 EF</b> ' +
+      state.grid.toFixed(2) + ' kg CO₂e/kWh.';
+  }
+  var SCEN_ORDER = ['base', 'ha', 'prec', 'cold', 'elec'];
+  var SCEN_LABEL = {
+    base: 'kg당·유기 불리', ha: 'ha당·관행 불리', prec: '정밀 시비·관개',
+    cold: '저온·장거리 수송', elec: '전동화+재생전력'
+  };
+  function buildScenTable(){
+    var html = '';
+    for (var i = 0; i < SCEN_ORDER.length; i++){
+      var k = SCEN_ORDER[i], rr = compute(PRESETS[k]);
+      var verdict = rr.rev ? '역전' : (rr.kgW === 'org' ? '유기' : '관행');
+      html += '<tr><td>' + SCEN_LABEL[k] + '</td><td>' + fmtKg(rr.c.perKg) + '</td><td>' + fmtKg(rr.o.perKg) +
+        '</td><td>' + f2(rr.c.perHaT) + '→' + f2(rr.o.perHaT) + '</td><td>' + verdict + '</td></tr>';
+    }
+    el('scenRows').innerHTML = html;
+  }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function syncInputs(){
+    el('y').value = state.y;
+    el('n').value = state.n;
+    el('d').value = state.d;
+    el('e').value = state.e;
+    el('dist').value = state.dist;
+    el('ratio').value = state.ratio;
+    KEYS.forEach(function(id){ setFill(el(id)); });
+    el('yOut').innerHTML = state.y + ' <i>t/ha</i>';
+    el('nOut').innerHTML = comma(state.n) + ' <i>kg N/ha</i>';
+    el('dOut').innerHTML = comma(state.d) + ' <i>L/ha</i>';
+    el('eOut').innerHTML = comma(state.e) + ' <i>kWh/ha</i>';
+    el('distOut').innerHTML = comma(state.dist) + ' <i>km</i>';
+    el('ratioOut').innerHTML = state.ratio + ' <i>%</i>';
+    paintChips();
+  }
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['fert', 'pest', 'energy', 'trans', 'soil', 'conv', 'org', 'grid', 'ann', 'axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    ['text', 'quiet', 'card', 'ok', 'bad', 'warn', 'fill'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    if (r < 0) r = 0;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* 왼쪽 차트: kg당·ha당 정규화 막대(관행=100) — 순위 역전 표시 */
+  function drawRank(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 320;
+    var fs = nar ? 7.5 : 10.5;
+    var fsBig = nar ? 8.5 : 12;
+    var L = nar ? 28 : 46, R = nar ? 31 : 52, T = nar ? 5 : 10, B = nar ? 5 : 8;
+    var pw = W - L - R, ph = H - T - B;
+    if (pw < 30 || ph < 30) return;
+
+    var c = res.c, o = res.o;
+    var relKg = relPct(o.perKg, c.perKg), relHa = relPct(o.total, c.total);
+    var maxRel = Math.max(100, relKg, relHa) * 1.12;
+    var step = maxRel <= 115 ? 10 : (maxRel <= 250 ? 20 : 50);
+    maxRel = Math.ceil(maxRel / step) * step;
+    var X = function(rel){ return L + Math.min(rel, maxRel) / maxRel * pw; };
+
+    var gH = ph / 2, headH = gH * 0.28, rowsH = gH - headH;
+    var barH = Math.min(rowsH * 0.34, nar ? 10 : 18);
+
+    /* 100% 기준선 */
+    ctx.save();
+    ctx.setLineDash(nar ? [2, 2] : [3, 3]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = C.ann;
+    ctx.beginPath(); ctx.moveTo(X(100), T + headH * 0.9); ctx.lineTo(X(100), T + ph); ctx.stroke();
+    ctx.restore();
+
+    var groups = [
+      { name: 'kg당', rel: relKg, cv: fmtKg(c.perKg), ov: fmtKg(o.perKg) },
+      { name: 'ha당', rel: relHa, cv: fmtHa(c.perHaT), ov: fmtHa(o.perHaT) }
+    ];
+
+    for (var g = 0; g < 2; g++){
+      var yG = T + g * gH;
+      /* group header */
+      ctx.font = '700 ' + fsBig + 'px ' + FONT;
+      ctx.fillStyle = C.text; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(groups[g].name, L, yG + headH * 0.46);
+      ctx.font = '500 ' + fs + 'px ' + FONT; ctx.textAlign = 'right';
+      if (g === 0){
+        ctx.fillStyle = C.quiet; ctx.fillText('관행=100', W - 2, yG + headH * 0.46);
+      } else if (res.rev){
+        ctx.fillStyle = C.warn; ctx.fillText('역전', W - 2, yG + headH * 0.46);
+      } else {
+        ctx.fillStyle = C.quiet; ctx.fillText('순위 일치', W - 2, yG + headH * 0.46);
+      }
+      var rows = [
+        { lab: '관행', rel: 100, col: C.conv, val: groups[g].cv, isOrg: false },
+        { lab: '유기', rel: groups[g].rel, col: groups[g].rel <= 100.2 ? C.ok : C.bad, val: groups[g].ov, isOrg: true }
+      ];
+      for (var r = 0; r < 2; r++){
+        var cy = yG + headH + rowsH * (r === 0 ? 0.27 : 0.74);
+        /* label */
+        ctx.font = '500 ' + fs + 'px ' + FONT;
+        ctx.fillStyle = C.quiet; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(rows[r].lab, L - 3, cy);
+        /* track */
+        ctx.fillStyle = C.fill;
+        roundRectPath(ctx, L, cy - barH / 2, pw, barH, barH / 2); ctx.fill();
+        /* bar */
+        var bw = Math.max(2, X(rows[r].rel) - L);
+        ctx.fillStyle = rows[r].col;
+        roundRectPath(ctx, L, cy - barH / 2, bw, barH, Math.min(barH / 2, nar ? 2.5 : 4)); ctx.fill();
+        /* value */
+        ctx.font = '700 ' + fs + 'px ' + FONT;
+        ctx.fillStyle = rows[r].isOrg && rows[r].rel > 100.2 ? C.bad : C.text;
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(rows[r].val, W - 2, cy);
+      }
+    }
+  }
+
+  /* 오른쪽 차트: 항목별 배출 기여 스택(관행 vs 유기) */
+  function drawStack(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 320;
+    var fs = nar ? 7.5 : 10.5;
+    var fsBig = nar ? 8.5 : 12;
+    var L = nar ? 28 : 46, R = nar ? 29 : 48, T = nar ? 10 : 16, B = nar ? 4 : 8;
+    var pw = W - L - R, ph = H - T - B;
+    if (pw < 30 || ph < 30) return;
+
+    var c = res.c, o = res.o;
+    var maxT = Math.max(c.total, o.total) || 1;
+    var barH = Math.min(ph * 0.28, nar ? 23 : 44);
+    var rows = [
+      { lab: '관행', sys: c, cy: T + ph * 0.27 },
+      { lab: '유기', sys: o, cy: T + ph * 0.74 }
+    ];
+    var colors = { fert: C.fert, pest: C.pest, energy: C.energy, trans: C.trans, soil: C.soil };
+
+    for (var r = 0; r < 2; r++){
+      var sys = rows[r].sys, cy = rows[r].cy;
+      /* label */
+      ctx.font = '500 ' + fs + 'px ' + FONT;
+      ctx.fillStyle = C.quiet; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(rows[r].lab, L - 3, cy);
+      /* track */
+      ctx.fillStyle = C.fill;
+      roundRectPath(ctx, L, cy - barH / 2, pw, barH, Math.min(barH / 2, nar ? 3 : 5)); ctx.fill();
+      /* stacked segments clipped to rounded bar */
+      var bw = Math.max(2, sys.total / maxT * pw);
+      ctx.save();
+      roundRectPath(ctx, L, cy - barH / 2, bw, barH, Math.min(barH / 2, nar ? 3 : 5));
+      ctx.clip();
+      var acc = 0;
+      for (var i = 0; i < CATS.length; i++){
+        var k = CATS[i].key, v = sys[k];
+        if (v <= 0) continue;
+        var x0 = L + acc / maxT * pw;
+        var x1 = L + (acc + v) / maxT * pw;
+        ctx.fillStyle = colors[k];
+        ctx.fillRect(x0, cy - barH / 2, (x1 - x0) + 0.45, barH);
+        acc += v;
+      }
+      ctx.restore();
+      /* total value (t CO2e/ha) */
+      ctx.font = '700 ' + fs + 'px ' + FONT;
+      ctx.fillStyle = C.text; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(f2(sys.perHaT) + 't', W - 2, cy);
+    }
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawRank(C);
+    if (c2._ctx) drawStack(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute(state);
+    paintMetrics(res);
+    paintCaps(res);
+    paintWhy(res);
+    paintSheet(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  KEYS.forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    var open = whyBox.classList.toggle('open');
+    whyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  buildScenTable();
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>
