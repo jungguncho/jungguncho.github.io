@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>📡 5장 센서·링크 버짓</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-ua:#2563EB; --c-ub:#0E7C86; --c-uc:#4B5563; --c-u:#B26A00;
+    --c-rssi:#2563EB;
+    --b-ok:rgba(15,123,62,.14); --b-bad:rgba(179,38,30,.14);
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-ua:#7AA9FF; --c-ub:#5FC9D6; --c-uc:#A3AAB8; --c-u:#F1B24D;
+      --c-rssi:#7AA9FF;
+      --b-ok:rgba(95,217,138,.16); --b-bad:rgba(255,138,128,.16);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:6px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-l sub{font-size:.75em; line-height:0}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-s{display:flex; align-items:center; gap:3px; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap}
+  .m-s .dot{width:6px; height:6px; border-radius:50%; background:currentColor; flex:none}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .chart-head h2 .t-full{display:none}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .legend sub{font-size:.72em; line-height:0}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .sq{display:inline-block; width:7px; height:7px; border-radius:2px; flex:none}
+  .lg-full{display:none}
+  canvas{display:block; width:100%; height:124px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-t sub{font-size:.72em; line-height:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .controls .sec-note{font-weight:500}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl:last-child:nth-child(odd){grid-column:1 / -1}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl label sub{font-size:.72em}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:17px;
+    line-height:2.05; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:13.5px; line-height:1.75; text-align:center}
+  .roles{display:flex; flex-direction:column; gap:8px}
+  .roles dt{font-size:13px; font-weight:700}
+  .roles dd{font-size:13px; line-height:1.58; color:var(--text)}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .nw{white-space:nowrap}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:5px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .chart-head h2 .t-mini{display:none}
+    .chart-head h2 .t-full{display:inline}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .sq{width:9px; height:9px}
+    .lg-full{display:inline}
+    .lg-short{display:none}
+    canvas{height:205px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+
+  /* ---------- site nav: 핸드북 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  .topbar .topbar-t{flex:1 1 auto}
+  .topbar h1{flex:1 1 auto}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  /* 좁은 화면에서도 ← 랩 목록·제목·수식·해설이 한 줄에 다 들어오게 */
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="핸드북 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>📡 5장 센서·링크 버짓</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="핵심 지표">
+        <div class="m">
+          <span class="m-l">확장불확도 ±U</span>
+          <span class="m-v"><b id="mU">0.029</b><i>m³/m³</i></span>
+          <span class="m-s" id="mUSub">k=2 · 약 95%</span>
+        </div>
+        <div class="m">
+          <span class="m-l">수신전력 RSSI</span>
+          <span class="m-v"><b id="mRssi">−62.3</b><i>dBm</i></span>
+          <span class="m-s" id="mFspl">FSPL 81.3 dB</span>
+        </div>
+        <div class="m">
+          <span class="m-l">링크 마진</span>
+          <span class="m-v"><b id="mMargin">60.7</b><i>dB</i></span>
+          <span class="m-s" id="mMarginSub"><span class="dot"></span><span id="mMarginL">여유 충분</span></span>
+        </div>
+        <div class="m">
+          <span class="m-l">배터리 수명</span>
+          <span class="m-v"><b id="mLife">1.5</b><i>년</i></span>
+          <span class="m-s" id="mLifeSub">561일 · 15분</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneU">
+        <div class="chart-head">
+          <h2><span class="t-mini">GUM 불확도 분해</span><span class="t-full">GUM 불확도 분해 — 반복성 u<sub>A</sub> · 기기·표준기 u<sub>B</sub> · 확장 U(k=2, 약 95 %)</span></h2>
+          <div class="legend">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-ua)"></span><span class="lg-short">u<sub>A</sub></span><span class="lg-full">반복성 u<sub>A</sub></span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-ub)"></span><span class="lg-short">u<sub>B</sub></span><span class="lg-full">기기·표준기 u<sub>B</sub></span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-uc)"></span><span class="lg-short">u<sub>c</sub></span><span class="lg-full">합성 u<sub>c</sub></span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-u)"></span><span>U</span></span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="GUM 불확도 분해 가로 막대 차트. 반복성 u_A, 기기·표준기 u_B, 합성표준불확도 u_c, 확장불확도 U(k=2, 약 95%)의 크기를 m³/m³ 단위로 비교합니다."></canvas>
+        <p class="cap">
+          <span id="cap1a">θ = 0.345 ± 0.029 (k=2)</span>
+          <span id="cap1b">u<sub>A</sub> 0.0025 · u<sub>B</sub> 0.0143 · u<sub>c</sub> 0.0145</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneLink">
+        <div class="chart-head">
+          <h2><span class="t-mini">RSSI vs 감도</span><span class="t-full">링크 버짓 — 거리별 수신전력 RSSI vs SF 수신감도</span></h2>
+          <div class="legend">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-rssi)"></span><span>RSSI</span></span>
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--text)"></span><span class="lg-short">감도</span><span class="lg-full">수신감도 S(SF)</span></span>
+            <span class="lg"><span class="sq" style="background:var(--c-ok)"></span><span>마진</span></span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="거리 0에서 5킬로미터까지의 수신전력 RSSI 곡선과 확산인자별 수신감도 수평선. 현재 거리 표시와 두 선 사이의 링크 마진 음영이 표시됩니다."></canvas>
+        <p class="cap">
+          <span id="cap2a">RSSI −62.3 dBm · 감도 −123 dBm</span>
+          <span id="cap2b">마진 60.7 dB · 도달 한계 &gt; 5 km</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="greenhouse" aria-pressed="true"><span class="chip-i" aria-hidden="true">🌡️</span><span>온실 표준</span></button>
+        <button type="button" class="chip" data-preset="field" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌾</span><span>장거리 노지</span></button>
+        <button type="button" class="chip" data-preset="orchard" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌳</span><span>과수원 감쇄</span></button>
+        <button type="button" class="chip" data-preset="lowpower" aria-pressed="false"><span class="chip-i" aria-hidden="true">🔋</span><span>저전력 장기</span></button>
+        <button type="button" class="chip" data-preset="bad" aria-pressed="false"><span class="chip-i" aria-hidden="true">⚠️</span><span>불량·한계</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">5장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절 <span class="sec-note">— s는 10회 반복 기준</span></h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="s">반복 표준편차 s</label>
+            <output id="sOut" for="s"></output>
+          </div>
+          <input class="rng" id="s" type="range" min="0.002" max="0.030" step="0.001" value="0.008" aria-label="반복 측정 10회의 표준편차 s, 세제곱미터 매 세제곱미터">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ub">기기·표준기 u<sub>B</sub></label>
+            <output id="ubOut" for="ub"></output>
+          </div>
+          <input class="rng" id="ub" type="range" min="0.002" max="0.030" step="0.001" value="0.006" aria-label="B형 기기·표준기 오차(분해능 사각분포와 표준기 교정 불확도를 합친 값), 세제곱미터 매 세제곱미터">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="dist">전송 거리 d</label>
+            <output id="distOut" for="dist"></output>
+          </div>
+          <input class="rng" id="dist" type="range" min="50" max="5000" step="50" value="300" aria-label="전송 거리, 미터">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sf">확산인자 SF</label>
+            <output id="sfOut" for="sf"></output>
+          </div>
+          <input class="rng" id="sf" type="range" min="7" max="12" step="1" value="7" aria-label="LoRa 확산인자 SF7에서 SF12">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="veg">식생 감쇄 A<sub>veg</sub></label>
+            <output id="vegOut" for="veg"></output>
+          </div>
+          <input class="rng" id="veg" type="range" min="0" max="40" step="1" value="0" aria-label="식생 감쇄, 데시벨">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">수식·모델·해설</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">스마트농업 핸드북 5장 · 5.1절 센서 교정·GUM 불확도, 5.5절 LoRaWAN 링크 버짓·전원 수지 — 슬라이더로 불확도 예산과 링크 마진·배터리 수명을 손으로 바꿔 확인합니다</p>
+
+        <h3>1. 교정과 잔차 — 2점·다점 교정, R²·RMSE (5.1.5절)</h3>
+        <div class="formula" role="img" aria-label="y = a + b 곱하기 x">
+          <span class="t"><i>y</i> = <i>a</i> + <i>b</i>·<i>x</i></span>
+        </div>
+        <p class="note"><b>2점 교정(zero–span)</b>은 하한·상한 두 기준점으로 <b>영점 편이 a</b>와 <b>스팬 오차 b − 1</b>을 정합니다. 비선형이 큰 저가 센서는 4~6단계 이상의 <b>다점 교정</b>으로 회귀합니다(표 5-4).</p>
+        <div class="formula" role="img" aria-label="RMSE = 루트 (1 나누기 n) 시그마 (y_i - y_hat_i) 제곱">
+          <span class="t">RMSE = √( <span class="frac"><span class="num">1</span><span class="den"><i>n</i></span></span> Σ (<i>y<sub>i</sub></i> − <i>ŷ<sub>i</sub></i>)<sup>2</sup> )</span>
+        </div>
+        <div class="formula" role="img" aria-label="R 제곱 = 1 - SSres / SStot">
+          <span class="t"><i>R</i><sup>2</sup> = 1 − <span class="frac"><span class="num">SS<sub>res</sub></span><span class="den">SS<sub>tot</sub></span></span> = 1 − <span class="frac"><span class="num">Σ (<i>y<sub>i</sub></i> − <i>ŷ<sub>i</sub></i>)<sup>2</sup></span><span class="den">Σ (<i>y<sub>i</sub></i> − <i>ȳ</i>)<sup>2</sup></span></span></span>
+        </div>
+        <p class="note">교과서 예: 유량계 직선 <i>y</i> = 0.852V − 0.1159, <i>R</i><sup>2</sup> = 0.991 (거듭제곱 1, 2차 다항 0.995 — Biselli et al., 2018) · 질산이온 ISE <i>R</i><sup>2</sup> = 0.988 (Bristow et al., 2022) · CWSI–SWP <i>R</i><sup>2</sup> = 0.82, RMSE = 0.093, n = 72 (McCauley et al., 2024). 현장 보정 보고에는 보정식 계수·검증 범위·토성·EC·온도 조건과 함께 <b>RMSE·편이·기울기·절편·R²</b>를 넣습니다(심화 5-A(4)·보고 체크리스트).</p>
+
+        <h3>2. GUM 측정불확도 — 합성 u<sub>c</sub>와 확장 U (5.1.7절 · 심화 5-A)</h3>
+        <div class="formula" role="img" aria-label="u_A = s 나누기 루트 n, u_res = a 나누기 루트 3, u_cal = U_cal 나누기 k">
+          <span class="t"><i>u</i><sub>A</sub> = <span class="frac"><span class="num"><i>s</i></span><span class="den">√<i>n</i></span></span></span>
+          <span class="t"><i>u</i><sub>res</sub> = <span class="frac"><span class="num"><i>a</i></span><span class="den">√3</span></span></span>
+          <span class="t"><i>u</i><sub>cal</sub> = <span class="frac"><span class="num"><i>U</i><sub>cal</sub></span><span class="den"><i>k</i></span></span></span>
+        </div>
+        <p class="note"><b>A형</b>은 반복측정 통계로(표준편차 s, n회 → 평균의 표준불확도 s/√n), <b>B형</b>은 사양서·증명서·경험적 분포로 평가합니다(GUM §3.3.4~3.3.5). 분해능처럼 반폭 a인 <b>사각분포</b>는 a/√3, 삼각분포는 a/√6. 교정 증명서에 U = 0.3 (k = 2)이면 표준불확도는 0.15입니다(심화 5-A(5)).</p>
+        <div class="formula" role="img" aria-label="u_B = 루트 (u 기기표준기 제곱 + u 모형 제곱), u_c = 루트 (u_A 제곱 + u_B 제곱), U = k 곱하기 u_c">
+          <span class="t"><i>u</i><sub>B</sub> = √(<i>u</i><sub>기기·표준기</sub><sup>2</sup> + <i>u</i><sub>모형</sub><sup>2</sup>)</span>
+          <span class="t"><i>u</i><sub>c</sub> = √(<i>u</i><sub>A</sub><sup>2</sup> + <i>u</i><sub>B</sub><sup>2</sup>)</span>
+          <span class="t"><i>U</i> = <i>k</i>·<i>u</i><sub>c</sub></span>
+        </div>
+        <p class="note"><b>u<sub>모형</sub> = 0.013 m³ m⁻³</b>은 Topp et al.(1980) 보정식의 추정오차(error of estimate)로, 교과서 5.1.7절·심화 5-A 예산표가 모형 오차를 표준불확도로 넣은 값입니다(보수적 가정). <b>k = 2</b>는 정규분포에서 약 95 % 포함구간입니다(GUM §3.3.7). 서로 독립이면 제곱합, 공통 모형오차가 완전 상관(r ≈ 1)이면 선형 합이 되어 u<sub>c</sub> = 0.0062 + 0.013 = 0.0192, U = 0.0384로 커집니다(심화 5-A(4)).</p>
+        <p class="equation">Topp(1980): θ = −5.3×10⁻² + 2.92×10⁻²ε − 5.5×10⁻⁴ε² + 4.3×10⁻⁶ε³ , &nbsp;θ(20) = 0.345 m³ m⁻³</p>
+        <p class="note"><b>교과서 계산 예(5.1.7절)</b>: ε = 20 ± 0.5 (k = 1) → ∂θ/∂ε = 0.0292 − 1.1×10⁻³ε + 1.29×10⁻⁵ε² = 0.01236 (ε = 20) → 0.5 × 0.01236 ≈ 0.0062. 모형오차 0.013을 더하면 u<sub>c</sub> = √(0.0062² + 0.013²) ≈ 0.0144, <b>U = 2 × 0.0144 ≈ 0.029 m³ m⁻³</b> → “θ = 0.345 ± 0.029 (k = 2)”. 이 랩의 기본 시나리오도 u<sub>A</sub> 0.0025 · u<sub>B</sub> 0.0143 (모형 0.013 포함) → u<sub>c</sub> 0.0145, U 0.029로 같은 수준입니다.</p>
+        <p class="note"><b>판정</b>: 정규화 오차 <i>E</i><sub>n</sub> = |<i>x</i> − <i>x</i><sub>ref</sub>| / √(<i>U<sub>x</sub></i>² + <i>U</i><sub>ref</sub>²) ≤ 1이면 불확도 범위 안에서 일치합니다(심화 5-A(7)). n이 적으면 k = 2 대신 t 분포·웰치–새터스웨이트 ν<sub>eff</sub>를 쓰고 “약 95 %”로 표기합니다(심화 5-A(6)).</p>
+        <p class="note"><b>이 랩의 배분</b>: 반복 표준편차 s는 n = 10회 반복 기준(u<sub>A</sub> = s/√10)입니다. “기기·표준기 u<sub>B</sub>” 슬라이더는 B형의 기기·표준기 항(분해능 사각분포 a/√3 + 교정 증명서 U/k를 합친 값)을 정하고, 모형오차 0.013은 고정으로 얹습니다. 예: 분해능 0.010 (반폭 0.005 → 0.0029)과 교정 U = 0.010 (k = 2 → 0.005)을 합치면 √(0.0029² + 0.005²) ≈ 0.0058 ≈ 슬라이더 기본값 0.006.</p>
+
+        <h3>3. 자유공간 경로손실과 링크 버짓 (5.5.6절 · 심화 5-E)</h3>
+        <div class="formula" role="img" aria-label="P_r = P_t + G_t + G_r - L_path - L_misc">
+          <span class="t"><i>P</i><sub>r</sub> = <i>P</i><sub>t</sub> + <i>G</i><sub>t</sub> + <i>G</i><sub>r</sub> − <i>L</i><sub>path</sub> − <i>L</i><sub>misc</sub></span>
+        </div>
+        <div class="formula" role="img" aria-label="L FSPL 데시벨 = 32.45 + 20 로그 d(km) + 20 로그 f(MHz)">
+          <span class="t"><i>L</i><sub>FSPL</sub> [dB] = 32.45 + 20 log<sub>10</sub> <i>d</i><sub>km</sub> + 20 log<sub>10</sub> <i>f</i><sub>MHz</sub></span>
+        </div>
+        <div class="formula" role="img" aria-label="링크 마진 = P_r - S(SF)">
+          <span class="t">링크 마진 [dB] = <i>P</i><sub>r</sub> − <i>S</i>(SF)</span>
+        </div>
+        <div class="formula" role="img" aria-label="최대 도달 거리 d_max = 10 의 ((P_t+G_t+G_r-L_veg-L_misc-S-32.45-20로그 f) 나누기 20) 승 km">
+          <span class="t"><i>d</i><sub>max</sub> = 10<sup>(<i>P</i><sub>t</sub> + <i>G</i><sub>t</sub> + <i>G</i><sub>r</sub> − <i>L</i><sub>veg</sub> − <i>L</i><sub>misc</sub> − <i>S</i> − 32.45 − 20 log <i>f</i>)/20</sup> km</span>
+        </div>
+        <p class="note"><b>고정값</b> (교과서 표 5-28·표 5-E1): <i>f</i> = 922 MHz(KR920-923) · <i>P</i><sub>t</sub> = +14 dBm(922.1~923.3 MHz 종단 최대 EIRP) · <i>G</i><sub>t</sub> = +2 dBi · <i>G</i><sub>r</sub> = +5 dBi · <i>L</i><sub>misc</sub> = 2 dB(케이블·커넥터). 식생 감쇄 <i>L</i><sub>veg</sub>는 슬라이더로 바꿉니다 — ITU-R P.833-10의 <i>A</i><sub>ev</sub> = <i>A</i><sub>m</sub>[1 − exp(−<i>d</i>γ/<i>A</i><sub>m</sub>)]로 현장별 산정(심화 5-E(2): 949 MHz 혼합림 γ = 0.17 dB m⁻¹, A<sub>m</sub> = 26.5 dB → 숲 안 50 m 7.27 dB · 100 m 12.55 dB · 200 m 19.15 dB).</p>
+        <ul class="params">
+          <li><b>수신 감도(SX1276, 125 kHz, 표 5-25)</b>: SF7 −123.0 · SF8 −126.0 · SF9 −129.0 · SF10 −132.0 · SF11 −134.5 · SF12 −137.0 dBm. 표 값을 그대로 씁니다(본문의 “SF 한 단계 약 2.5 dB”는 어림값).</li>
+          <li><b>계산 예(표 5-E1)</b>: 5 km·922 MHz → FSPL = 32.45 + 13.98 + 59.29 = 105.7 dB → <i>P</i><sub>r</sub> = 14 + 2 + 5 − 105.7 − 20(식생) − 2 = −106.7 dBm → SF12(−137) 대비 <b>마진 30.3 dB</b>.</li>
+          <li><b>본문과 표의 차이</b>: 5.5.6절 본문의 −104.7 dBm·마진 32.3 dB는 표 5-28의 케이블 −2 dB를 합에 넣지 않은 값입니다. 이 랩은 <i>P</i><sub>r</sub> = <i>P</i><sub>t</sub> + <i>G</i><sub>t</sub> + <i>G</i><sub>r</sub> − <i>L</i><sub>path</sub> − <i>L</i><sub>misc</sub> 식과 표 5-E1·연습 45처럼 케이블 2 dB를 포함해 30.3 dB를 냅니다.</li>
+          <li><b>프레넬 제1 영역</b>: <i>r</i><sub>1</sub> = 17.32√(<i>d</i>/4<i>f</i>) m (d km, f GHz) → 922 MHz·5 km에서 20.2 m, 60 % (약 12 m) 이상 시야 확보(5.5.6절·심화 5-E(3)).</li>
+          <li><b>상태 문턱(이 랩의 실습 구분)</b>: 마진 ≥ 10 dB 여유 충분 · 0~10 dB 한계 · &lt; 0 dB 연결 불가. 교과서는 마진을 비·안테나 정렬·계절 잎 성장의 몫으로 두라고 설명합니다(5.5.6절).</li>
+        </ul>
+
+        <h3>4. LoRa 에어타임과 배터리 수명 (5.5.7절 · 심화 5-E(4)(6))</h3>
+        <div class="formula" role="img" aria-label="T_sym = 2^SF 나누기 BW">
+          <span class="t"><i>T</i><sub>sym</sub> = 2<sup>SF</sup> / BW</span>
+        </div>
+        <p class="equation"><i>n</i><sub>payload</sub> = 8 + max( ⌈(8PL − 4SF + 28 + 16CRC − 20IH) / (4(SF − 2DE))⌉ (CR + 4), 0 )<br>
+        ToA = (<i>n</i><sub>preamble</sub> + 4.25 + <i>n</i><sub>payload</sub>) · <i>T</i><sub>sym</sub></p>
+        <p class="note">조건: PL 20 B · BW 125 kHz · CR 4/5 (CR = 1) · CRC on · preamble 8 · DE = 1 (SF11·12). 계산한 시간-온-에어: <b>SF7 57 · SF8 103 · SF9 185 · SF10 371 · SF11 741 · SF12 1,319 ms</b> — 심화 5-E(4)의 예시 값(SF7 57·SF9 185·SF10 371·SF12 1,319 ms)과 같습니다. SF가 오를수록 감도는 좋아지지만 전송 시간이 거의 2배씩 늘어납니다.</p>
+        <div class="formula" role="img" aria-label="E_day = (E_sleep + E_meas + E_tx) 나누기 eta, 수명(일) = C_batt 곱하기 V 곱하기 DoD 나누기 E_day">
+          <span class="t"><i>E</i><sub>day</sub> = <span class="frac"><span class="num"><i>E</i><sub>sleep</sub> + <i>E</i><sub>meas</sub> + <i>E</i><sub>tx</sub></span><span class="den">η</span></span></span>
+          <span class="t">수명 [일] = <span class="frac"><span class="num"><i>C</i><sub>batt</sub> · <i>V</i> · DoD</span><span class="den"><i>E</i><sub>day</sub></span></span></span>
+        </div>
+        <p class="note"><b>입력(5.5.7절·표 5-E2)</b>: <i>V</i> = 3.6 V · <i>C</i><sub>batt</sub> = 3,000 mAh · DoD 50 % → 가용 5,400 mWh · η = 0.8 · 대기 20 µA → 0.02 mA × 3.6 V × 24 h = <b>1.73 mWh/일</b> · 측정 20 mA × 3.6 V × 3 s × N회 → 96회에서 <b>5.76 mWh/일</b> · 송신 40 mA × 3.6 V × ToA × N회 → SF12(1.319 s)·96회에서 <b>5.06 mWh/일</b>(교과서 “약 5.0”) · <b>N = 1,440 / 전송 주기(분)</b>.</p>
+        <p class="note"><b>교과서 예</b>: 1.73 + 5.76 + 약 5.0 = 12.5 → η 0.8 → 15.6 mWh/일 → 5,400 ÷ 15.6 ≈ <b>346일</b>(약 0.95년). 이 랩은 N = 1,440/주기로 계산하므로 <b>15분 주기</b>에서 96회/일이 되어 교과서 예와 맞습니다 — 5.5.7절의 “10분마다(하루 96회)”는 96회/일이 15분 주기에 해당하는 서술 불일치입니다(10분이면 144회/일).</p>
+        <p class="note">전송 주기는 슬라이더에 없고 시나리오가 정합니다: 기본·장거리·과수원·불량 15분, <b>저전력 장기 60분</b>(24회/일).</p>
+
+        <h3>5. 교과서 값과 이 랩의 실습 가정</h3>
+        <dl class="roles">
+          <div>
+            <dt>교과서·교과서 인용 문헌에서 그대로 쓴 것</dt>
+            <dd>2점·다점 교정과 R²·RMSE의 뜻, R²·RMSE 예시 값(Biselli et al., 2018 · Bristow et al., 2022 · McCauley et al., 2024) · GUM A형/B형·사각분포 a/√3·합성 u<sub>c</sub>·확장 U = k·u<sub>c</sub>(k = 2, 약 95 %) · Topp(1980) 다항식과 θ(20) = 0.345·∂θ/∂ε = 0.01236·모형오차 0.013·ε = 20 ± 0.5 예(u<sub>c</sub> 0.0144, U 0.029) · P<sub>r</sub> = P<sub>t</sub> + G<sub>t</sub> + G<sub>r</sub> − L<sub>path</sub> − L<sub>misc</sub> · FSPL = 32.45 + 20log d<sub>km</sub> + 20log f<sub>MHz</sub> · f 922 MHz·P<sub>t</sub> 14 dBm·G<sub>t</sub> 2 dBi·G<sub>r</sub> 5 dBi·케이블 2 dB · 표 5-25 수신 감도(SF7 −123.0 … SF12 −137.0 dBm) · 5 km 예(FSPL 105.7 · P<sub>r</sub> −106.7 · 마진 30.3 dB, 표 5-E1) · 프레넬 r<sub>1</sub> = 17.32√(d/4f) · ITU-R P.833-10 식생 감쇠 · ToA 공식과 예시 시간(심화 5-E(4)) · 전원 수지 입력(20 µA · 20 mA×3 s · 40 mA · 3.6 V · 3,000 mAh · DoD 50 % · η 0.8)과 346일 예(5.5.7절·표 5-E2).</dd>
+          </div>
+          <div>
+            <dt>이 랩이 정한 실습용 가정·구분</dt>
+            <dd>반복 횟수 n = 10회 고정 · “기기·표준기 u<sub>B</sub>” 슬라이더를 B형 기기·표준기 항(분해능 사각분포 + 교정 증명서 U/k)으로 둔 배분 · 모형오차 0.013 고정 · 주파수 922 MHz 고정(단일 대역) · LoRa PHY 조건(PL 20 B, BW 125 kHz, CR 4/5, CRC on, preamble 8) · 송신 전류 40 mA · 전송 주기 15분(저전력 장기 60분) · 링크 상태 문턱 10 / 0 dB · 5개 시나리오의 슬라이더 값. 차트의 모든 숫자는 슬라이더와 위 식으로 계산한 값이며 실측 데이터가 아닙니다.</dd>
+          </div>
+        </dl>
+
+        <footer class="foot">
+          근거: 스마트농업 핸드북 5장 5.1절(5.1.3·5.1.5·5.1.6·5.1.7) · 5.5절(5.5.2·5.5.6·5.5.7) · 심화 5-A·5-E · 표 5-25·5-28·5-29·5-E1·5-E2 · 연습 35·37·44·45·50·94. JCGM 100:2008(GUM) · JCGM 200:2012(VIM) · Topp et al.(1980) · Semtech SX1276 · LoRa Alliance RP002-1.0.3 · ITU-R P.833-10은 교과서가 인용한 1차 문헌입니다. u<sub>B</sub> 배분·n = 10 고정·전송 주기·상태 문턱·시나리오 값은 실습용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 모델 상수 (5장 5.1.7·5.5.6·5.5.7절, 심화 5-A·5-E) ---------- */
+  var M = {
+    F: 922, PT: 14, GT: 2, GR: 5, LMISC: 2,          /* KR920-923, 표 5-28·5-E1 */
+    SENS: {7:-123.0, 8:-126.0, 9:-129.0, 10:-132.0, 11:-134.5, 12:-137.0},
+    PL: 20, BW: 125000, CR: 1, PRE: 8,               /* 심화 5-E(4) */
+    V: 3.6, C_MAH: 3000, DOD: 0.5, ETA: 0.8,         /* 5.5.7절·표 5-E2 */
+    I_SLEEP: 0.02, I_MEAS: 20, T_MEAS: 3, I_TX: 40,
+    NREP: 10, U_MODEL: 0.013,                        /* Topp et al.(1980) 추정오차 */
+    DMAX_KM: 5, YHI: -40, YLO: -150
+  };
+
+  var PRESETS = {
+    greenhouse: { s: 0.008, ub: 0.006, dist: 300,  sf: 7,  veg: 0,  period: 15 },
+    field:      { s: 0.012, ub: 0.010, dist: 3500, sf: 10, veg: 10, period: 15 },
+    orchard:    { s: 0.010, ub: 0.008, dist: 1000, sf: 9,  veg: 24, period: 15 },
+    lowpower:   { s: 0.008, ub: 0.006, dist: 500,  sf: 7,  veg: 0,  period: 60 },
+    bad:        { s: 0.024, ub: 0.016, dist: 5000, sf: 7,  veg: 40, period: 15 }
+  };
+
+  function copyPreset(key){
+    var p = PRESETS[key];
+    return { preset: key, s: p.s, ub: p.ub, dist: p.dist, sf: p.sf, veg: p.veg, period: p.period };
+  }
+  var state = copyPreset('greenhouse');
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수식 ---------- */
+  function airtimeMs(sf){
+    var tsym = Math.pow(2, sf) / M.BW * 1000;        /* ms */
+    var de = sf >= 11 ? 1 : 0;
+    var num = 8 * M.PL - 4 * sf + 28 + 16;           /* CRC on, IH off */
+    var den = 4 * (sf - 2 * de);
+    var nPay = 8 + Math.max(Math.ceil(num / den) * (M.CR + 4), 0);
+    return (M.PRE + 4.25 + nPay) * tsym;
+  }
+  function fsplAt(dkm){
+    return 32.45 + 20 * Math.log10(dkm) + 20 * Math.log10(M.F);
+  }
+  function rssiAt(dkm, st){
+    return M.PT + M.GT + M.GR - fsplAt(dkm) - st.veg - M.LMISC;
+  }
+
+  /* ---------- 수치 서식 ---------- */
+  function f1(v){ return (Math.round(v * 10) / 10).toFixed(1); }
+  function f2(v){ return (Math.round(v * 100) / 100).toFixed(2); }
+  function f3(v){ return (Math.round(v * 1000) / 1000).toFixed(3); }
+  function fU(v){ return (Math.round(v * 1000) / 1000).toFixed(3); }
+  function fV4(v){ return v.toFixed(4); }
+  function minus(v){ return String(v).replace('-', '−'); }
+  function fmtU(v){
+    if (v === 0) return '0';
+    return String(Math.round(v * 1000) / 1000);
+  }
+  function fmtSens(v){ return minus(String(v)); }
+  function fmtKm(v){
+    if (v >= 100) return String(Math.round(v));
+    if (v >= 10) return v.toFixed(0);
+    return v.toFixed(1);
+  }
+  function niceCeilList(v, list){
+    for (var i = 0; i < list.length; i++) if (v <= list[i] + 1e-9) return list[i];
+    return list[list.length - 1];
+  }
+
+  /* ---------- 링크 상태 ---------- */
+  function linkStatus(m){
+    if (m >= 10) return { k: 'ok', label: '여유 충분', cls: 'ok' };
+    if (m >= 0) return { k: 'edge', label: '한계', cls: 'warn' };
+    return { k: 'fail', label: '연결 불가', cls: 'bad' };
+  }
+
+  /* ---------- 계산 ---------- */
+  function compute(){
+    var st = state, r = {};
+
+    /* GUM 불확도 (5.1.7절) */
+    r.uA = st.s / Math.sqrt(M.NREP);
+    r.uBin = st.ub;
+    r.uB = Math.sqrt(r.uBin * r.uBin + M.U_MODEL * M.U_MODEL);
+    r.uc = Math.sqrt(r.uA * r.uA + r.uB * r.uB);
+    r.U = 2 * r.uc;
+    r.shareA = (r.uA * r.uA) / (r.uc * r.uc) * 100;
+    r.shareB = (r.uB * r.uB) / (r.uc * r.uc) * 100;
+    r.umax = niceCeilList(r.U * 1.2, [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12]);
+
+    /* 링크 버짓 (5.5.6절) */
+    r.dkm = st.dist / 1000;
+    r.fspl = fsplAt(r.dkm);
+    r.sens = M.SENS[st.sf];
+    r.rssi = rssiAt(r.dkm, st);
+    r.margin = r.rssi - r.sens;
+    r.ls = linkStatus(r.margin);
+    var ex = (M.PT + M.GT + M.GR - st.veg - M.LMISC - r.sens - 32.45 - 20 * Math.log10(M.F)) / 20;
+    r.dmaxKm = Math.pow(10, ex);
+
+    /* LoRa 에어타임·전원 수지 (5.5.7절·심화 5-E) */
+    r.toaMs = airtimeMs(st.sf);
+    r.perDay = 1440 / st.period;
+    r.eSleep = M.I_SLEEP * M.V * 24;
+    r.eMeas = M.I_MEAS * M.V * (M.T_MEAS * r.perDay / 3600);
+    r.eTx = M.I_TX * M.V * ((r.toaMs / 1000) * r.perDay / 3600);
+    r.eRaw = r.eSleep + r.eMeas + r.eTx;
+    r.eDay = r.eRaw / M.ETA;
+    r.eAvail = M.C_MAH * M.V * M.DOD;
+    r.days = r.eAvail / r.eDay;
+    r.years = r.days / 365;
+    return r;
+  }
+
+  /* ---------- 해설 ---------- */
+  function sensTxt(r){ return fmtSens(r.sens); }
+  function dmTxt(r){
+    return r.dmaxKm > M.DMAX_KM ? '> ' + M.DMAX_KM + ' km' : f1(r.dmaxKm) + ' km';
+  }
+
+  var WHY = {
+    greenhouse: function(r){
+      return '온실 표준 — 300 m·SF7에서 자유공간 손실 ' + f1(r.fspl) + ' dB, RSSI ' + minus(f1(r.rssi)) + ' dBm로 감도 ' + sensTxt(r) +
+        ' dBm 대비 마진 ' + f1(r.margin) + ' dB입니다. u<sub>A</sub> ' + fV4(r.uA) + ' vs u<sub>B</sub> ' + fV4(r.uB) +
+        ' — Topp 모형오차 0.013이 지배해 u<sub>c</sub> ' + fV4(r.uc) + ', U = ±' + fU(r.U) + '(k=2, 약 95 %). 15분 주기·SF7 전송(' +
+        Math.round(r.toaMs) + ' ms)이면 3.6 V·3,000 mAh(DoD 50 %)로 약 ' + f1(r.years) + '년(' + Math.round(r.days) + '일)입니다.';
+    },
+    field: function(r){
+      return '장거리 노지 — 3.5 km에서 FSPL ' + f1(r.fspl) + ' dB, 식생 감쇄 ' + state.veg + ' dB를 얹으면 RSSI ' + minus(f1(r.rssi)) +
+        ' dBm·SF' + state.sf + ' 감도 ' + sensTxt(r) + ' dBm로 마진 ' + f1(r.margin) + ' dB입니다. SF를 하나 낮추면(SF9) 감도가 3 dB 나빠지고 전송 시간은 ' +
+        Math.round(r.toaMs) + ' ms에서 ' + Math.round(airtimeMs(9)) + ' ms로 절반이 됩니다. B형 u<sub>B</sub> ' + fV4(r.uB) +
+        '가 이끌어 u<sub>c</sub> ' + fV4(r.uc) + ', U = ±' + fU(r.U) + '입니다.';
+    },
+    orchard: function(r){
+      return '과수원 감쇄 — 1 km 자유공간 손실 ' + f1(r.fspl) + ' dB에 식생 감쇄 ' + state.veg + ' dB를 더해 RSSI ' + minus(f1(r.rssi)) +
+        ' dBm, SF' + state.sf + ' 감도 ' + sensTxt(r) + ' dBm 대비 마진 ' + f1(r.margin) + ' dB입니다(교과서 5.5.6절 예시 30.3 dB와 비슷한 수준). 수관이 경로를 가리면 게이트웨이를 수고 위로 올려 프레넬 제1 영역의 60 %를 비우거나, 식생 감쇄를 현장 실측으로 확인하세요 — 식생 감쇄는 0~40 dB 슬라이더로 바꿀 수 있습니다.';
+    },
+    lowpower: function(r){
+      return '저전력 장기 — 전송 주기 60분(24회/일)으로 측정·송신 횟수를 1/4로 줄여 배터리 수명 ' + f1(r.years) + '년(' + Math.round(r.days) +
+        '일)입니다. 일 소비는 대기 20 µA ' + f2(r.eSleep) + ' mWh, 측정 ' + f2(r.eMeas) + ' mWh, SF7 송신(' + Math.round(r.toaMs) + ' ms) ' + f2(r.eTx) +
+        ' mWh → η 0.8 반영 ' + f1(r.eDay) + ' mWh/일. 확장불확도는 ±' + fU(r.U) + '(95 %)로 15분 주기 온실 표준과 같습니다.';
+    },
+    bad: function(r){
+      return '불량·한계 — 5 km·식생 40 dB·SF7이면 RSSI ' + minus(f1(r.rssi)) + ' dBm로 감도 ' + sensTxt(r) + ' dBm보다 ' +
+        f1(Math.abs(r.margin)) + ' dB 낮아 연결되지 않습니다(도달 한계 ' + f1(r.dmaxKm) + ' km). 반복 표준편차 0.024가 u<sub>A</sub> ' + fV4(r.uA) +
+        '을 만들고 B형 ' + fV4(r.uB) + '과 합쳐져 u<sub>c</sub> ' + fV4(r.uc) + ', U = ±' + fU(r.U) + '로 커집니다. SF를 올리면 감도가 좋아지지만 전송 시간이 거의 2배씩 늘어 배터리가 줄어듭니다.';
+    }
+  };
+
+  function autoWhy(r){
+    return '직접 설정 — ' + state.dist + ' m에서 FSPL ' + f1(r.fspl) + ' dB·식생 ' + state.veg + ' dB → RSSI ' + minus(f1(r.rssi)) + ' dBm, SF' + state.sf +
+      ' 감도 ' + sensTxt(r) + ' dBm 대비 마진 ' + minus(f1(r.margin)) + ' dB(' + r.ls.label + '). u<sub>A</sub> ' + fV4(r.uA) + '(s ' + f3(state.s) +
+      ', n=10) · u<sub>B</sub> ' + fV4(r.uB) + ' → u<sub>c</sub> ' + fV4(r.uc) + ', U = ±' + fU(r.U) + '(k=2). 배터리 수명 ' + f1(r.years) + '년(' +
+      Math.round(r.days) + '일, ' + state.period + '분 주기·SF' + state.sf + ' 전송 ' + Math.round(r.toaMs) + ' ms).';
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mU').textContent = fU(r.U);
+    el('mUSub').textContent = 'k=2 · 약 95%';
+    el('mRssi').textContent = minus(f1(r.rssi));
+    el('mFspl').textContent = 'FSPL ' + f1(r.fspl) + ' dB';
+    el('mMargin').textContent = minus(f1(r.margin));
+    var ms = el('mMarginSub');
+    ms.className = 'm-s ' + r.ls.cls;
+    el('mMarginL').textContent = r.ls.label;
+    el('mLife').textContent = f1(r.years);
+    el('mLifeSub').textContent = Math.round(r.days) + '일 · ' + state.period + '분';
+    el('cap1a').textContent = 'θ = 0.345 ± ' + fU(r.U) + ' (k=2)';
+    el('cap1b').innerHTML = 'u<sub>A</sub> ' + fV4(r.uA) + ' · u<sub>B</sub> ' + fV4(r.uB) + ' · u<sub>c</sub> ' + fV4(r.uc);
+    el('cap2a').textContent = 'RSSI ' + minus(f1(r.rssi)) + ' dBm · 감도 ' + sensTxt(r) + ' dBm';
+    el('cap2b').textContent = '마진 ' + minus(f1(r.margin)) + ' dB · 도달 한계 ' + dmTxt(r);
+  }
+
+  function paintWhy(r){
+    el('whyText').innerHTML = state.preset && WHY[state.preset] ? WHY[state.preset](r) : autoWhy(r);
+  }
+
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+
+  function syncInputs(){
+    el('s').value = state.s;
+    el('ub').value = state.ub;
+    el('dist').value = state.dist;
+    el('sf').value = state.sf;
+    el('veg').value = state.veg;
+    ['s', 'ub', 'dist', 'sf', 'veg'].forEach(function(id){ setFill(el(id)); });
+    el('sOut').innerHTML = f3(state.s) + ' <i>m³/m³</i>';
+    el('ubOut').innerHTML = f3(state.ub) + ' <i>m³/m³</i>';
+    el('distOut').innerHTML = state.dist + ' <i>m</i>';
+    el('sfOut').innerHTML = 'SF' + state.sf + ' <i>' + fmtSens(M.SENS[state.sf]) + ' dBm</i>';
+    el('vegOut').innerHTML = state.veg + ' <i>dB</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var rect = cv.getBoundingClientRect();
+    var w = Math.max(120, Math.round(rect.width));
+    var h = Math.max(60, Math.round(rect.height));
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['ua', 'ub', 'uc', 'u', 'rssi', 'grid', 'ann', 'axis', 'text', 'quiet', 'ok', 'warn', 'bad', 'card'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim() || cs.getPropertyValue('--' + k).trim();
+    });
+    C.bok = cs.getPropertyValue('--b-ok').trim();
+    C.bbad = cs.getPropertyValue('--b-bad').trim();
+    return C;
+  }
+
+  var FONT = 'Pretendard, system-ui, sans-serif';
+
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* 왼쪽 차트: GUM 불확도 분해 (가로 막대 4개) */
+  function drawChart1(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h;
+    if (!ctx || !res) return;
+    var r = res;
+    var cm = W < 235;
+    var fs = cm ? 9 : 10.5;
+    ctx.clearRect(0, 0, W, H);
+    var L = cm ? 22 : 36, R = cm ? 42 : 62, Tp = cm ? 5 : 6, B = cm ? 15 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    var xmax = r.umax;
+    var X = function(v){ return L + Math.min(v, xmax) / xmax * pw; };
+
+    /* 격자·x 눈금 */
+    var ticks = [0, xmax / 2, xmax];
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.lineWidth = 1;
+    for (var i = 0; i < ticks.length; i++){
+      var tv = ticks[i], tx = X(tv);
+      if (tv > 0){
+        ctx.strokeStyle = C.grid;
+        ctx.beginPath(); ctx.moveTo(tx, Tp); ctx.lineTo(tx, Tp + ph); ctx.stroke();
+      }
+      ctx.fillStyle = C.quiet;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = tv === 0 ? 'left' : (tv >= xmax ? 'right' : 'center');
+      ctx.fillText(fmtU(tv), tx, H - B + (cm ? 3 : 5));
+    }
+    /* x=0 축 */
+    ctx.strokeStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(L, Tp); ctx.lineTo(L, Tp + ph); ctx.stroke();
+
+    var rows = [
+      { lab: 'uA', v: r.uA, col: C.ua },
+      { lab: 'uB', v: r.uB, col: C.ub },
+      { lab: 'uc', v: r.uc, col: C.uc },
+      { lab: 'U',  v: r.U,  col: C.u }
+    ];
+    var n = rows.length, rh = ph / n, bh = cm ? 9 : 20;
+    for (i = 0; i < n; i++){
+      var row = rows[i];
+      var cy = Tp + rh * (i + 0.5);
+      var bw = Math.max(2, X(row.v) - L);
+      ctx.fillStyle = row.col;
+      roundRectPath(ctx, L, cy - bh / 2, bw, bh, cm ? 2.5 : 5);
+      ctx.fill();
+      /* 행 이름 */
+      ctx.fillStyle = C.quiet;
+      ctx.font = '700 ' + fs + 'px ' + FONT;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(row.lab, L - (cm ? 4 : 6), cy + 0.5);
+      /* 값 */
+      var val = fV4(row.v);
+      ctx.font = '600 ' + fs + 'px ' + FONT;
+      var tw = ctx.measureText(val).width;
+      if (L + bw + 3 + tw <= W - 1){
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'left';
+        ctx.fillText(val, L + bw + 3, cy + 0.5);
+      } else {
+        ctx.fillStyle = C.card;
+        ctx.textAlign = 'right';
+        ctx.fillText(val, L + bw - 3, cy + 0.5);
+      }
+    }
+  }
+
+  /* 오른쪽 차트: 거리별 RSSI vs 수신감도(SF) */
+  function drawChart2(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h;
+    if (!ctx || !res) return;
+    var r = res;
+    var cm = W < 235;
+    var fs = cm ? 9 : 10.5;
+    ctx.clearRect(0, 0, W, H);
+    var L = cm ? 27 : 40, R = cm ? 5 : 10, Tp = cm ? 5 : 6, B = cm ? 15 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    var YHI = M.YHI, YLO = M.YLO;
+    var X = function(d){ return L + Math.min(Math.max(d, 0), M.DMAX_KM) / M.DMAX_KM * pw; };
+    var Y = function(v){ return Tp + (YHI - Math.min(Math.max(v, YLO), YHI)) / (YHI - YLO) * ph; };
+
+    /* y 눈금 */
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+    ctx.lineWidth = 1;
+    var yt = [-40, -60, -80, -100, -120, -140];
+    for (var i = 0; i < yt.length; i++){
+      var yy = Y(yt[i]);
+      if (yt[i] > YLO){
+        ctx.strokeStyle = C.grid;
+        ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      }
+      ctx.fillStyle = C.quiet;
+      ctx.fillText(fmtSens(yt[i]), L - (cm ? 3 : 5), yy);
+    }
+    /* x 눈금 0~5 km */
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = C.quiet;
+    for (var k = 0; k <= M.DMAX_KM; k++){
+      ctx.textAlign = k === 0 ? 'left' : (k === M.DMAX_KM ? 'right' : 'center');
+      ctx.fillText(String(k), X(k), H - B + (cm ? 3 : 5));
+    }
+    /* 축 */
+    ctx.strokeStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(L, Tp); ctx.lineTo(L, Tp + ph); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(L, Tp + ph); ctx.lineTo(L + pw, Tp + ph); ctx.stroke();
+
+    /* 플롯 클립 */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+
+    /* 마진 음영: RSSI > 감도(초록), RSSI < 감도(빨강) */
+    var d0 = 0.05;
+    var dCross = Math.min(M.DMAX_KM, Math.max(d0, r.dmaxKm));
+    function band(a, b, col){
+      if (b <= a) return;
+      var N = 64, j, d;
+      ctx.beginPath();
+      for (j = 0; j <= N; j++){
+        d = a + (b - a) * j / N;
+        if (j === 0) ctx.moveTo(X(d), Y(rssiAt(d, state)));
+        else ctx.lineTo(X(d), Y(rssiAt(d, state)));
+      }
+      for (j = N; j >= 0; j--){
+        d = a + (b - a) * j / N;
+        ctx.lineTo(X(d), Y(r.sens));
+      }
+      ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+    }
+    band(d0, dCross, C.bok);
+    band(dCross, M.DMAX_KM, C.bbad);
+
+    /* 수신감도 수평선 */
+    var yS = Y(r.sens);
+    ctx.save();
+    ctx.setLineDash(cm ? [3, 2.5] : [4, 3]);
+    ctx.strokeStyle = C.text; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(L, yS); ctx.lineTo(L + pw, yS); ctx.stroke();
+    ctx.restore();
+
+    /* RSSI 곡선 */
+    ctx.strokeStyle = C.rssi; ctx.lineWidth = cm ? 2 : 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    var N2 = 120;
+    for (i = 0; i <= N2; i++){
+      var dd = d0 + (M.DMAX_KM - d0) * i / N2;
+      var yv = Y(rssiAt(dd, state));
+      if (i === 0) ctx.moveTo(X(dd), yv); else ctx.lineTo(X(dd), yv);
+    }
+    ctx.stroke();
+
+    /* 도달 한계 교차점 표시 (차트 안일 때) */
+    if (r.dmaxKm > d0 && r.dmaxKm < M.DMAX_KM){
+      var xd = X(r.dmaxKm);
+      ctx.save();
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = C.ann; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xd, Tp); ctx.lineTo(xd, Tp + ph); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = C.card;
+      ctx.beginPath(); ctx.arc(xd, yS, cm ? 3.4 : 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.text;
+      ctx.beginPath(); ctx.arc(xd, yS, cm ? 2 : 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    /* 현재 거리 마커 + 마진 구간선 (클립 안: 구간선) */
+    var xc = X(r.dkm), yc = Y(r.rssi);
+    ctx.save();
+    ctx.setLineDash(cm ? [2.5, 2.5] : [3, 3]);
+    ctx.strokeStyle = C.ann; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(xc, yc); ctx.lineTo(xc, yS); ctx.stroke();
+    ctx.restore();
+    ctx.restore(); /* end clip */
+    /* 현재 거리 마커 (클립 밖: 가장자리 거리에서도 온전히 보이게) */
+    ctx.fillStyle = C.card;
+    ctx.beginPath(); ctx.arc(xc, yc, cm ? 4.8 : 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.rssi;
+    ctx.beginPath(); ctx.arc(xc, yc, cm ? 3.1 : 4, 0, Math.PI * 2); ctx.fill();
+
+    /* 감도 라벨 (선 오른쪽 위) */
+    var sTxt = cm ? ('SF' + state.sf + ' ' + fmtSens(r.sens)) : ('SF' + state.sf + ' 감도 ' + fmtSens(r.sens) + ' dBm');
+    ctx.font = '700 ' + (cm ? 9 : 10) + 'px ' + FONT;
+    var stw = ctx.measureText(sTxt).width;
+    var nearRight = xc > L + pw * 0.62;   /* 현재 거리 마커가 오른쪽이면 감도 라벨을 왼쪽에 */
+    var spx = nearRight ? (L + 2) : Math.max(L + 2, L + pw - stw - (cm ? 6 : 10));
+    var spy = Math.max(Tp + 1, yS - (cm ? 15 : 18));
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = C.card;
+    roundRectPath(ctx, spx, spy - (cm ? 1 : 2), stw + (cm ? 6 : 10), cm ? 13 : 16, 4); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = C.text;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(sTxt, spx + (cm ? 3 : 5), spy + (cm ? 5.5 : 6.5));
+
+    /* 도달 한계 라벨 (차트 안 교차점 위) */
+    if (r.dmaxKm > d0 && r.dmaxKm < M.DMAX_KM){
+      var dTxt = (cm ? '' : '도달 한계 ') + f1(r.dmaxKm) + ' km';
+      ctx.font = '600 ' + (cm ? 9 : 10) + 'px ' + FONT;
+      var dtw = ctx.measureText(dTxt).width;
+      var dpx = Math.min(Math.max(X(r.dmaxKm) + 4, L + 2), L + pw - dtw - 2);
+      ctx.fillStyle = C.bad;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(dTxt, dpx, Tp + 2);
+    }
+  }
+
+  function draw(){
+    if (!res || !c1._ctx || !c2._ctx) return;
+    var C = theme();
+    drawChart1(C);
+    drawChart2(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute();
+    paintMetrics(res);
+    paintWhy(res);
+    draw();
+  }
+
+  function onSlider(which){
+    if (which === 's') state.s = +el('s').value;
+    if (which === 'ub') state.ub = +el('ub').value;
+    if (which === 'dist') state.dist = +el('dist').value;
+    if (which === 'sf') state.sf = +el('sf').value;
+    if (which === 'veg') state.veg = +el('veg').value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+
+  ['s', 'ub', 'dist', 'sf', 'veg'].forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* ---------- 시나리오 칩 ---------- */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* ---------- 해설 1줄 압축 → 탭하면 펼침 ---------- */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  function setWhyOpen(open){
+    if (open){
+      whyBox.classList.add('open');
+      whyToggle.setAttribute('aria-expanded', 'true');
+      whyMore.textContent = '접기 ▴';
+    } else {
+      whyBox.classList.remove('open');
+      whyToggle.setAttribute('aria-expanded', 'false');
+      whyMore.textContent = '더보기 ▾';
+    }
+  }
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    setWhyOpen(!whyBox.classList.contains('open'));
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>

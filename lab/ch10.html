@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>🌾 10장 작물 생육 모델</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-lai:#0F7B3E; --c-tot:#161A20; --c-org:#D9481F; --c-dw:#2563EB; --c-pot:#8B919A;
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-lai:#5FD98A; --c-tot:#EEF1F5; --c-org:#FF8E6E; --c-dw:#7AA9FF; --c-pot:#9AA1AC;
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .lg-full{display:none}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:6px 12px 7px; row-gap:2px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty; line-height:1.4}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 6px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl label sub{font-size:.72em}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:17px;
+    line-height:2.05; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:13.5px; line-height:1.75; text-align:center}
+  .roles{display:flex; flex-direction:column; gap:8px}
+  .roles dt{font-size:13px; font-weight:700}
+  .roles dd{font-size:13px; line-height:1.58; color:var(--text)}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:12px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .lg-full{display:inline}
+    .lg-short{display:none}
+    canvas{height:250px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:12px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{min-height:0; padding:10px 14px; gap:0 10px}
+    .why-k{font-size:11.5px}
+    .why-t{font-size:12.5px}
+    .why-more{font-size:11.5px}
+    .why.open .why-btn{padding:12px 14px 12px}
+    .why.open .why-t{font-size:13px; line-height:1.55}
+    .controls{grid-area:controls; border-radius:20px; padding:14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:4px}
+    .ctl{padding:4px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:44px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+
+  /* ---------- site nav: 핸드북 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  .topbar .topbar-t{flex:1 1 auto}
+  .topbar h1{flex:1 1 auto}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  /* 좁은 화면에서도 ← 랩 목록·제목·수식·해설이 한 줄에 다 들어오게 */
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="핸드북 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🌾 10장 작물 생육 모델</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="작물 생육 지표">
+        <div class="m">
+          <span class="m-l">누적 GDD</span>
+          <span class="m-v"><b id="mGdd">1800</b><i>°C·d</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">최대 LAI</span>
+          <span class="m-v"><b id="mLai">4.74</b><i>m²/m²</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">총 건물중</span>
+          <span class="m-v"><b id="mW">11.6</b><i>t/ha</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">예상 수량</span>
+          <span class="m-v"><b id="mY">7.04</b><i>t/ha</i></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneGrowth">
+        <div class="chart-head">
+          <h2>생육 곡선 · LAI·건물중</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-lai)"></span><span class="lg-short">LAI</span><span class="lg-full">LAI (좌축)</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-tot)"></span><span class="lg-short">건물</span><span class="lg-full">총 건물중 (우축)</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-org)"></span><span class="lg-short">기관</span><span class="lg-full">수확기관 (우축)</span></span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="생육일수 0에서 120일까지 엽면적지수, 지상부 총 건물중, 수확기관 건물중의 동적 성장 곡선."></canvas>
+        <p class="cap">
+          <span id="cap1a">DAT 0~120 · 좌 LAI · 우 t/ha</span>
+          <span id="cap1b">최대 LAI 4.74 · 건물중 11.6 t/ha</span>
+          <span id="cap1c">개화 D60 · 성숙 D114</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneAssim">
+        <div class="chart-head">
+          <h2>일별 동화량 ΔW</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-pot)"></span><span class="lg-short">잠재</span><span class="lg-full">잠재 ΔW</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-dw)"></span><span class="lg-short">실제</span><span class="lg-full">실제 ΔW (×f<sub>T</sub>·f<sub>W</sub>)</span></span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="생육일수 0에서 120일까지 기온·수분 스트레스를 반영한 일별 실제 동화량과 잠재 동화량 곡선."></canvas>
+        <p class="cap">
+          <span id="cap2a">g/m²/d · 최대 18.3</span>
+          <span id="cap2b">f_T 1.00 · f_W 1.00</span>
+          <span id="cap2c">RUE 2.20 · PAR 9.0 MJ</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="std" aria-pressed="true"><span class="chip-i" aria-hidden="true">☀️</span><span>표준 최적</span></button>
+        <button type="button" class="chip" data-preset="heat" aria-pressed="false"><span class="chip-i" aria-hidden="true">🔥</span><span>고온 조기성숙</span></button>
+        <button type="button" class="chip" data-preset="drought" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌵</span><span>생식생장 가뭄</span></button>
+        <button type="button" class="chip" data-preset="low" aria-pressed="false"><span class="chip-i" aria-hidden="true">☁️</span><span>저일조·약광</span></button>
+        <button type="button" class="chip" data-preset="dense" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌱</span><span>밀식·고LAI</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">10장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="rs">평균 일사량 R<sub>s</sub></label>
+            <output id="rsOut" for="rs"></output>
+          </div>
+          <input class="rng" id="rs" type="range" min="8" max="28" step="0.5" value="18" aria-label="평균 일사량, 메가줄 매 제곱미터 매 일">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="temp">평균 기온 T</label>
+            <output id="tempOut" for="temp"></output>
+          </div>
+          <input class="rng" id="temp" type="range" min="16" max="34" step="0.5" value="25" aria-label="평균 기온, 섭씨">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="rue">광이용효율 RUE</label>
+            <output id="rueOut" for="rue"></output>
+          </div>
+          <input class="rng" id="rue" type="range" min="1" max="3.5" step="0.05" value="2.2" aria-label="복사이용효율, 그램 매 메가줄">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="k">소광계수 k</label>
+            <output id="kOut" for="k"></output>
+          </div>
+          <input class="rng" id="k" type="range" min="0.3" max="0.9" step="0.05" value="0.55" aria-label="소광계수">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="fw">수분 계수 f<sub>W</sub></label>
+            <output id="fwOut" for="fw"></output>
+          </div>
+          <input class="rng" id="fw" type="range" min="0.3" max="1" step="0.05" value="1" aria-label="토양수분 스트레스 감소 계수, 1이면 수분 충분">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">수식·모델·해설</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">스마트농업 핸드북 10장 · 10.1.4절 발육(GDD·DVS)·건물분배, 10.2.1절 RUE, 10.2.3절 Beer–Lambert 광차단, 10.2.4절 건물 생산, 10.5.1·10.5.3절 민감도·평가 지표 — 120일 작물 생육 모델을 슬라이더로 손조종합니다.</p>
+
+        <h3>1. 적산온도(GDD)와 발육단계(DVS) (10.1.4절 ① · 그림 10-4 · 심화 10-A)</h3>
+        <div class="formula" role="img" aria-label="GDD day = max(0, T average - T base)">
+          <span class="t">GDD<sub>day</sub> = max( 0, <i>T</i><sub>avg</sub> − <i>T</i><sub>base</sub> )</span>
+        </div>
+        <div class="formula" role="img" aria-label="dDVS/dt = max(0, T - Tbase)/TSUM1 when DVS<1, and /TSUM2 when 1<=DVS<2">
+          <span class="t"><span class="frac"><span class="num"><i>d</i>DVS</span><span class="den"><i>dt</i></span></span> =</span>
+          <span class="t"><span class="frac"><span class="num">max(0, <i>T</i> − <i>T</i><sub>base</sub>)</span><span class="den">TSUM<sub>1</sub></span></span>, DVS &lt; 1</span>
+          <span class="t">=<span class="frac"><span class="num">max(0, <i>T</i> − <i>T</i><sub>base</sub>)</span><span class="den">TSUM<sub>2</sub></span></span>, 1 ≤ DVS &lt; 2</span>
+        </div>
+        <p class="note">WOFOST형은 출아 DVS 0, 개화 DVS 1, 성숙 DVS 2로 두고 열시간으로 발육을 진행시킨다(10.1.4절 ①·심화 10-A). <i>T</i><sub>avg</sub> = (<i>T</i><sub>max</sub>+<i>T</i><sub>min</sub>)/2이며, 이 실습은 일평균기온 하나만 쓴다. <b>TSUM<sub>1</sub> = 900 °C·d(출아~개화), TSUM<sub>2</sub> = 800 °C·d(개화~성숙)</b>으로 그림 10-4 개념 예시의 TSUM<sub>1</sub> 900 · 합계 1,700 °C·d를 그대로 쓴다. <b>T<sub>base</sub> = 10 °C</b>. 누적 GDD 배지는 120일 동안의 적산온도다.</p>
+
+        <h3>2. 기온 반응계수 f<sub>T</sub> — 카디널 온도 (10.1.4절 ① · 심화 10-A)</h3>
+        <p class="equation">f<sub>T</sub>(T) = 0 &nbsp;(T ≤ T<sub>base</sub>, T ≥ T<sub>max</sub>)<br>
+        = (T − T<sub>base</sub>) / (T<sub>opt1</sub> − T<sub>base</sub>) &nbsp;(T<sub>base</sub> &lt; T &lt; T<sub>opt1</sub>)<br>
+        = 1 &nbsp;(T<sub>opt1</sub> ≤ T ≤ T<sub>opt2</sub>)<br>
+        = (T<sub>max</sub> − T) / (T<sub>max</sub> − T<sub>opt2</sub>) &nbsp;(T<sub>opt2</sub> &lt; T &lt; T<sub>max</sub>)</p>
+        <p class="note">DSSAT-CERES가 최저·최적·최고 카디널 온도로 발육 반응을 사다리꼴로 쓰는 방식을 본떴다(심화 10-A (2)). 이 실습은 <b>T<sub>opt1</sub> = 20 °C, T<sub>opt2</sub> = 28 °C, T<sub>max</sub> = 40 °C</b>로 둔다(실습용 가정). 고온에서는 f<sub>T</sub>가 1보다 작아져 동화량이 줄고, 동시에 GDD가 하루에 더 많이 쌓여 DVS가 빨리 2에 닿아 생육기간을 줄인다 — “고온 조기성숙” 시나리오의 두 경로다.</p>
+
+        <h3>3. Beer–Lambert 광차단과 PAR (10.2.3절 · 그림 10-14)</h3>
+        <div class="formula" role="img" aria-label="I(L) = I0 exp(-kL), f_int = 1 - exp(-k LAI)">
+          <span class="t"><i>I</i>(<i>L</i>) = <i>I</i><sub>0</sub> <i>e</i><sup>−<i>kL</i></sup></span>
+          <span class="t">f<sub>int</sub> = 1 − <i>e</i><sup>−<i>k</i>·LAI</sup></span>
+        </div>
+        <p class="note">몬시·사에키의 지수 감쇠(Monsi &amp; Saeki, 1953/2005)로, <i>k</i>가 크면 잎이 수평에 가까워 빛을 빨리 가로채고 포화가 빨리 온다. 그림 10-14는 f<sub>int</sub>가 LAI 1에서 약 0.4, LAI 3 이상에서 0.85~0.9에 이르는 측정 포화 곡선을 보여 준다(Alam et al., 2021). <b>PAR = 0.5 × R<sub>s</sub></b>(전일사량의 약 절반이 광합성유효복사, 교과서 관행)로 두고 APAR = PAR × f<sub>int</sub>다. k 기본값 0.55에서 f<sub>int</sub>는 LAI 1 → 0.42, LAI 3 → 0.81, LAI 5 → 0.94다.</p>
+
+        <h3>4. RUE 건물 생산과 스트레스 계수 (10.2.1절 · 10.2.4절 · Monteith, 1977)</h3>
+        <div class="formula" role="img" aria-label="Delta W = RUE times PAR times f_int times f_T times f_W">
+          <span class="t">Δ<i>W</i> = RUE × PAR × f<sub>int</sub> × f<sub>T</sub> × f<sub>W</sub></span>
+        </div>
+        <div class="formula" role="img" aria-label="Delta W potential = RUE times PAR times f_int">
+          <span class="t">Δ<i>W</i><sub>pot</sub> = RUE × PAR × f<sub>int</sub></span>
+        </div>
+        <p class="note">교과서의 Δ<i>W</i> = RUE × APAR × f<sub>stress</sub>에서 APAR = PAR × f<sub>int</sub>, f<sub>stress</sub> = f<sub>T</sub> × f<sub>W</sub>로 둔 것이다(10.2.1절). 질소 스트레스 f<sub>N</sub>은 1(표준 시비)로 고정했다. 단위는 g m⁻² d⁻¹이며 <b>1 g/m² = 0.01 t/ha</b>(100 g/m² = 1 t/ha)다. RUE 접근은 호흡(유지·성장)을 RUE 계수 안에 함축하므로(표 10-8: CERES·WOFOST·APSIM·LINTUL·SAFY), 이 실습은 10.2.4절의 유지호흡 항을 따로 계산하지 않는다. <b>f<sub>W</sub></b>는 토양수분 감소계수로 1이면 수분 충분, 낮을수록 가뭄이다(FAO-56의 K<sub>s</sub>≥ 감소 원리, 10.4.1절). 이 실습에서는 시즌 평균 계수 하나로 단순화했다 — 실제 FAO-56은 생육단계별 감수계수 K<sub>y</sub>와 토양수분 고갈 정도로 나눈다.</p>
+
+        <h3>5. 건물분배·LAI·잎 노화 (10.1.4절 ④ · 심화 10-A (4))</h3>
+        <div class="formula" role="img" aria-label="W_i(t+1) = W_i(t) + pc_i Delta W, LAI = W_l times SLA">
+          <span class="t"><i>W</i><sub>i</sub>(<i>t</i>+1) = <i>W</i><sub>i</sub>(<i>t</i>) + pc<sub>i</sub>·Δ<i>W</i></span>
+          <span class="t">LAI = <i>W</i><sub>l</sub> × SLA</span>
+        </div>
+        <p class="note">WOFOST은 분배계수를 DVS의 함수 표(FRTB·FLTB·FSTB·FOTB)로 주고, 잎 건물량에 비엽면적(SLA)을 곱해 LAI를 갱신한다(심화 10-A (4)). 이 실습의 단순화 분배표(합 = 1):</p>
+        <ul class="params">
+          <li><b>DVS 0→1</b>: 잎 0.45→0.25, 줄기 0.30→0.45, 뿌리 0.25→0.10, 수확기관 0→0.10 (선형)</li>
+          <li><b>DVS 1→1.55</b>: 수확기관 0.10→1.00, 잎·줄기·뿌리는 비율 0.25:0.45:0.10 그대로 0으로 감소</li>
+          <li><b>DVS ≥ 2</b>: 성숙, 건물 증가 정지</li>
+          <li><b>잎 노화</b>: W<sub>l</sub> ← W<sub>l</sub>·(1 − r), r = 0.04·max(0, DVS−1) + 0.03·max(0, LAI−4) (일일 상대사망률, 실습 가정) — 개화 후 노화와 LAI 4 이상 그늘잎 노화를 반영한다(10.1.4절 ④, 10.2.3절).</li>
+          <li><b>초기값</b>: LAI₀ 0.15 → W<sub>l</sub> = 0.15/0.025 = 6 g/m², W<sub>s</sub> = W<sub>r</sub> = 3 g/m², W<sub>o</sub> = 0. <b>SLA = 0.025 m²/g</b>(실습 가정).</li>
+        </ul>
+
+        <h3>6. 수량과 수확지수 HI (10.1.4절 ⑤ · 표 10-5 · 10.2.4절)</h3>
+        <div class="formula" role="img" aria-label="Y = HI times W aboveground; HI = W_o / W aboveground">
+          <span class="t"><i>Y</i> = HI × <i>W</i><sub>지상부</sub></span>
+          <span class="t">HI = <span class="frac"><span class="num"><i>W</i><sub>o</sub></span><span class="den"><i>W</i><sub>지상부</sub></span></span></span>
+        </div>
+        <p class="note">지상부 건물중 = 잎 + 줄기 + 수확기관(뿌리 제외). 이 실습은 분배표로 수확기관 건물량 <i>W</i><sub>o</sub>를 직접 쌓고, 마지막 날의 <i>W</i><sub>o</sub>를 예상 수량으로, <i>W</i><sub>o</sub>/<i>W</i><sub>지상부</sub>를 실현 수확지수로 읽는다(표준 시나리오 약 0.61). 교과서의 <i>Y</i> = HI × <i>W</i><sub>지상부</sub>(표 10-5)와 같은 식이며, 10.2.4절의 계산 예는 HI 0.45를 가정값으로 썼다. Fig. 10-4의 120일 창 안에서 표준 T 25 °C는 D60 개화·D114 성숙한다.</p>
+
+        <h3>7. 민감도와 평가 지표 (10.5.1절 · 10.5.3절 · 표 10-27·10-28)</h3>
+        <p class="note">펼친 해설의 민감도는 <b>국소(OAT) 민감도</b>로, 현재 설정에서 한 매개변수만 +10%(기온은 +2 °C) 바꿔 수량 변화율을 유한차분으로 계산한 것이다(Morris·Sobol 이전의 1차 점검, 10.5.1절). 매개변수 상호작용은 보지 못한다.</p>
+        <p class="equation">RMSE = √( (1/n) Σ (<i>S</i><sub>i</sub> − <i>O</i><sub>i</sub>)² )<br>
+        RRMSE = RMSE / <i>Ō</i> × 100 (%)<br>
+        NSE = 1 − Σ (<i>S</i><sub>i</sub> − <i>O</i><sub>i</sub>)² / Σ (<i>O</i><sub>i</sub> − <i>Ō</i>)²</p>
+        <p class="note"><i>S</i><sub>i</sub> 모의, <i>O</i><sub>i</sub> 관측. RRMSE 10% 미만이면 양호한 편이고(표 10-28 계산 예 7.90%), NSE는 1이면 완벽·0이면 평균 예측과 같다. 결정계수 R²는 관측–모의 상관의 제곱으로 선형 관계의 강도를 주지만 편향·스케일 오류는 반영하지 않는다(표 10-27). 보정은 관측으로 매개변수를 맞추는 일, 검증은 보정에 쓰지 않은 독립 자료로 확인하는 일이다(10.5.3절).</p>
+
+        <h3>8. 실습 모델 가정과 한계</h3>
+        <ul class="params">
+          <li><b>일 간격 120일 연간 작물</b> — 기상(일사·기온)은 생육기 내내 일정한 평균값, 강수·관개·토양수지·질소 수지는 계산하지 않는다.</li>
+          <li><b>실습용 상수</b>: T<sub>base</sub> 10, T<sub>opt</sub> 20~28, T<sub>max</sub> 40 °C, TSUM<sub>1</sub> 900 · TSUM<sub>2</sub> 800 °C·d, SLA 0.025 m²/g, LAI₀ 0.15, 분배표·노화율·초기 건물량은 위와 같이 단순화한 값이다. 특정 작물·품종의 실측 계수가 아니다.</li>
+          <li><b>RUE 방식만 사용</b> — FvCB 생화학 광합성·기공전도도·Penman–Monteith 증산·Richards 토양수분은 이 화면에서 계산하지 않는다(10.2절·10.4절의 개념 설명은 해당 절 참조).</li>
+          <li><b>f<sub>W</sub>는 시즌 평균 계수</b> — 물 스트레스의 시기(생식생장기 등) 구분이나 비선형 상호작용은 넣지 않았다. “생식생장 가뭄” 칩은 f<sub>W</sub> = 0.55로 가뭄의 수량 타격을 대표하는 시나리오다.</li>
+          <li><b>사망·분배·수확</b>: DVS 2 이후 건물 증가 없음, 수확은 D120. 수분·질소·온도 스트레스가 분배 비율에 미치는 영향은 생략했다(10.1.4절 ④의 정성 설명 참조).</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 핸드북 10장 — 10.1.4절 ①~⑤·그림 10-4·표 10-5, 10.2.1절·표 10-8, 10.2.3절·그림 10-14, 10.2.4절·표 10-12, 10.4.1절, 10.5.1절·10.5.3절·표 10-27·10-28, 심화 10-A. 원논문: Monteith (1977); Monsi &amp; Saeki (1953/2005); de Wit et al. (2019); Alam, Lamb &amp; Warwick (2021); Steduto et al. (2009); Wallach et al. (2023). 모델 상수와 분배표·노화율은 실습용 단순화 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 모델 상수 (실습용 가정 — 수식·해설 시트 1·2·5·8절) ---------- */
+  var DAYS = 120;
+  var TB = 10, TO1 = 20, TO2 = 28, TX = 40;     /* 카디널 온도 °C (실습 가정) */
+  var TSUM1 = 900, TSUM2 = 800;                 /* °C·d (그림 10-4 개념 예시) */
+  var SLA = 0.025;                              /* m²/g */
+  var LAI0 = 0.15, W_INIT = 3.0;                /* g/m² */
+  var PARS = 0.5;                               /* PAR ≈ 0.5 · Rs */
+  var R_AGE = 0.04, AGE_ON = 1.0, R_SHADE = 0.03, LAI_CRIT = 4.0;
+  var F_N = 1.0;                                /* 질소 스트레스 없음(표준 시비) */
+
+  function fT(T){
+    if (T <= TB || T >= TX) return 0;
+    if (T < TO1) return (T - TB) / (TO1 - TB);
+    if (T <= TO2) return 1;
+    return (TX - T) / (TX - TO2);
+  }
+  /* WOFOST 분배표(FRTB·FLTB·FSTB·FOTB)를 단순화: [잎, 줄기, 뿌리, 수확기관] */
+  function parts(dvs){
+    if (dvs <= 1) return [0.45 - 0.20*dvs, 0.30 + 0.15*dvs, 0.25 - 0.15*dvs, 0.10*dvs];
+    if (dvs >= 2) return [0, 0, 0, 1];
+    var t = Math.min(1, (dvs - 1) / 0.55);
+    return [0.25*(1 - t), 0.45*(1 - t), 0.10*(1 - t), 0.10 + 0.90*t];
+  }
+
+  /* P = {rs, temp, rue, k, fw} */
+  function simulate(P){
+    var Wl = LAI0 / SLA, Ws = W_INIT, Wr = W_INIT, Wo = 0;
+    var dvs = 0, lai = LAI0;
+    var gdd = 0, laiMax = lai, d1 = null, d2 = null, dwMax = 0, dwPotMax = 0;
+    var laiArr = [lai], wArr = [0], woArr = [0], dwArr = [0], dwpArr = [0], dvsArr = [0];
+    for (var d = 1; d <= DAYS; d++){
+      var gd = Math.max(0, P.temp - TB);
+      gdd += gd;
+      var dw = 0, dwp = 0;
+      if (dvs < 2){
+        var fint = 1 - Math.exp(-P.k * lai);
+        var par = PARS * P.rs;
+        dwp = P.rue * par * fint;
+        dw = dwp * fT(P.temp) * P.fw * F_N;
+        var nd = Math.min(2, dvs + gd / (dvs < 1 ? TSUM1 : TSUM2));
+        if (dvs < 1 && nd >= 1 && d1 === null) d1 = d;
+        if (dvs < 2 && nd >= 2 && d2 === null) d2 = d;
+        dvs = nd;
+        var pc = parts(dvs);
+        Wl += pc[0] * dw; Ws += pc[1] * dw; Wr += pc[2] * dw; Wo += pc[3] * dw;
+        var r = Math.min(0.5, R_AGE * Math.max(0, dvs - AGE_ON) + R_SHADE * Math.max(0, lai - LAI_CRIT));
+        Wl *= (1 - r);
+        lai = Wl * SLA;
+        if (lai > laiMax) laiMax = lai;
+        if (dw > dwMax) dwMax = dw;
+        if (dwp > dwPotMax) dwPotMax = dwp;
+      }
+      laiArr.push(lai); wArr.push(Wl + Ws + Wo); woArr.push(Wo); dwArr.push(dw); dwpArr.push(dwp); dvsArr.push(dvs);
+    }
+    var Wab = Wl + Ws + Wo;
+    return {
+      gdd: gdd, laiMax: laiMax, laiEnd: lai, W: Wab, Y: Wo, HI: Wab > 0 ? Wo / Wab : 0,
+      d1: d1, d2: d2, dvs: dvs, dwMax: dwMax, dwPotMax: dwPotMax, fT: fT(P.temp),
+      lai: laiArr, w: wArr, wo: woArr, dw: dwArr, dwp: dwpArr
+    };
+  }
+
+  var LIMITS = { rs:{min:8,max:28}, temp:{min:16,max:34}, rue:{min:1,max:3.5}, k:{min:0.3,max:0.9}, fw:{min:0.3,max:1} };
+  var PRESETS = {
+    std:     { rs:18, temp:25, rue:2.20, k:0.55, fw:1.00 },
+    heat:    { rs:18, temp:30, rue:2.20, k:0.55, fw:1.00 },
+    drought: { rs:18, temp:25, rue:2.20, k:0.55, fw:0.55 },
+    low:     { rs:9,  temp:25, rue:2.20, k:0.55, fw:1.00 },
+    dense:   { rs:20, temp:25, rue:2.20, k:0.90, fw:1.00 }
+  };
+  var state = { preset:'std', rs:18, temp:25, rue:2.20, k:0.55, fw:1.00 };
+  var STD = simulate(PRESETS.std);
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function f1(v){ return v.toFixed(1); }
+  function f2(v){ return v.toFixed(2); }
+  function sgn(v){ return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1); }
+  function tHa(gm2){ return gm2 / 100; }   /* 1 g/m² = 0.01 t/ha */
+
+  /* ---------- 민감도 (국소 OAT, 10.5.1절) ---------- */
+  function relYield(key, nv, baseY){
+    var q = { rs:state.rs, temp:state.temp, rue:state.rue, k:state.k, fw:state.fw };
+    q[key] = nv;
+    var y = simulate(q).Y;
+    return (y / baseY - 1) * 100;
+  }
+  function sensItem(label, key, frac, abs, baseY){
+    var cur = state[key], lim = LIMITS[key], nv, used;
+    if (abs != null){
+      nv = cur + abs; used = '+' + abs + '°C';
+      if (nv > lim.max){ nv = cur - abs; used = '−' + abs + '°C'; }
+      if (nv < lim.min){ nv = cur + abs; used = '+' + abs + '°C'; }
+    } else {
+      nv = cur * (1 + frac); used = '+' + Math.round(frac * 100) + '%';
+      if (nv > lim.max){ nv = cur * (1 - frac); used = '−' + Math.round(frac * 100) + '%'; }
+      if (nv < lim.min){ nv = cur * (1 + frac); used = '+' + Math.round(frac * 100) + '%'; }
+    }
+    if (Math.abs(nv - cur) < 1e-9) return label + ' ' + used + ' → 0.0%';
+    return label + ' ' + used + ' → ' + sgn(relYield(key, nv, baseY)) + '%';
+  }
+  function sensText(r){
+    if (r.Y / 100 < 0.05) return '예상 수량이 0.05 t/ha 미만이라 민감도(%)를 계산하지 않습니다.';
+    var by = r.Y;
+    return '민감도(수량, 국소 OAT) — ' + [
+      sensItem('RUE', 'rue', 0.10, null, by),
+      sensItem('R_s', 'rs', 0.10, null, by),
+      sensItem('k', 'k', 0.10, null, by),
+      sensItem('f_W', 'fw', 0.10, null, by),
+      sensItem('T', 'temp', 0, 2, by)
+    ].join(' · ') + ' (10.5.1절).';
+  }
+
+  /* ---------- 해설 ---------- */
+  function dLabel(v){ return v == null ? '—' : 'D' + v; }
+  function whyPreset(r, P, key){
+    var y = f2(r.Y / 100), w = f1(r.W / 100), lm = f2(r.laiMax), hi = f2(r.HI);
+    if (key === 'std'){
+      return '표준 최적 — GDD ' + Math.round(r.gdd) + ' °C·d로 ' + dLabel(r.d1) + ' 개화·' + dLabel(r.d2) + ' 성숙, LAI 최대 ' + lm +
+        '·지상부 건물중 ' + w + ' t/ha, HI ' + hi + ' → 수량 ' + y + ' t/ha (f_T ' + f2(r.fT) + '·f_W ' + f2(P.fw) + ').';
+    }
+    if (key === 'heat'){
+      var saved = (STD.d2 != null && r.d2 != null) ? (STD.d2 - r.d2) : null;
+      return '고온 조기성숙 — T ' + f1(P.temp) + ' °C에서 GDD가 하루 ' + f1(P.temp - TB) + ' °C·d로 빨라져 ' + dLabel(r.d2) + ' 성숙' +
+        (saved != null ? '(' + dLabel(STD.d2) + '보다 ' + saved + '일 빠름)' : '') + ', f_T ' + f2(r.fT) + '이 동화량을 ' +
+        Math.round((1 - r.fT) * 100) + '% 줄여 수량 ' + y + ' t/ha(표준 ' + f2(STD.Y / 100) + '의 ' + Math.round(r.Y / STD.Y * 100) + '%)입니다.';
+    }
+    if (key === 'drought'){
+      return '생식생장 가뭄 — 수분 계수 f_W ' + f2(P.fw) + '가 매일 ΔW에 곱해져 잠재 동화량의 ' + Math.round(P.fw * 100) +
+        '%만 들어옵니다. LAI 최대 ' + lm + '·건물중 ' + w + ' t/ha·수량 ' + y + ' t/ha — RUE 식의 f_stress = f_T × f_W 항이 줄어든 결과입니다(10.2.1절).';
+    }
+    if (key === 'low'){
+      return '저일조·약광 — R_s ' + f1(P.rs) + ' MJ/m²/d이면 PAR ' + f1(PARS * P.rs) + ' MJ/m²/d로 표준(PAR ' + f1(PARS * PRESETS.std.rs) +
+        ')의 절반입니다. 초기 LAI가 작을 때 f_int = 1−e^(−' + f2(P.k) + '·LAI)도 작아 ΔW 최대가 ' + f1(r.dwMax) +
+        ' g/m²/d에 머물고 LAI 최대 ' + lm + '·수량 ' + y + ' t/ha입니다(10.2.3절).';
+    }
+    if (key === 'dense'){
+      var ratio = Math.round((r.Y / STD.Y - 1) * 100);
+      var fi3 = 1 - Math.exp(-P.k * 3), fi5 = 1 - Math.exp(-P.k * 5);
+      return '밀식·고LAI — k ' + f2(P.k) + '·R_s ' + f1(P.rs) + ' MJ/m²/d에서 빛 차단이 빨라 LAI 최대 ' + lm +
+        '까지 오르지만 f_int는 LAI 3에서 이미 ' + f2(fi3) + ', LAI 5에서 ' + f2(fi5) +
+        '로 포화되고 LAI>' + LAI_CRIT + ' 그늘잎 노화가 커져, 수량 ' + y + ' t/ha(표준 ' + f2(STD.Y / 100) + ' 대비 ' + sgn(ratio) + '%)에 그칩니다.';
+    }
+    return '';
+  }
+  function autoWhy(r, P){
+    var s = '직접 설정 — GDD ' + Math.round(r.gdd) + ' °C·d, LAI 최대 ' + f2(r.laiMax) + ', 지상부 건물중 ' + f1(r.W / 100) +
+      ' t/ha, HI ' + f2(r.HI) + ' → 수량 ' + f2(r.Y / 100) + ' t/ha. ';
+    var notes = [];
+    if (r.fT < 0.999) notes.push('f_T ' + f2(r.fT) + ' (T ' + f1(P.temp) + ' °C)');
+    if (P.fw < 0.999) notes.push('f_W ' + f2(P.fw));
+    if (P.temp <= TO2) notes.push('개화 ' + dLabel(r.d1) + '·성숙 ' + dLabel(r.d2));
+    if (notes.length) s += notes.join(' · ') + ' — ΔW = RUE×PAR×f_int×f_T×f_W에 그대로 반영됩니다.';
+    return s;
+  }
+  function whyFull(r){
+    var base = state.preset ? whyPreset(r, state, state.preset) : autoWhy(r, state);
+    return base + ' ' + sensText(r);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mGdd').textContent = String(Math.round(r.gdd));
+    el('mLai').textContent = f2(r.laiMax);
+    el('mW').textContent = f1(tHa(r.W));
+    el('mY').textContent = f2(tHa(r.Y));
+  }
+  function paintCaps(r){
+    el('cap1a').textContent = 'DAT 0~120 · 좌 LAI 0–' + niceLai(r.laiMax) + ' · 우 ' + niceW(tHa(r.W)) + ' t/ha';
+    el('cap1b').textContent = '최대 LAI ' + f2(r.laiMax) + ' · 건물중 ' + f1(tHa(r.W)) + ' t/ha';
+    el('cap1c').textContent = '개화 ' + dLabel(r.d1) + ' · 성숙 ' + dLabel(r.d2) + ' · HI ' + f2(r.HI);
+    el('cap2a').textContent = 'g/m²/d · 최대 ' + f1(r.dwMax) + (r.dwPotMax - r.dwMax > 0.05 ? ' (잠재 ' + f1(r.dwPotMax) + ')' : '');
+    el('cap2b').textContent = 'f_T ' + f2(r.fT) + ' · f_W ' + f2(state.fw);
+    el('cap2c').textContent = 'RUE ' + f2(state.rue) + ' · PAR ' + f1(PARS * state.rs) + ' MJ';
+  }
+  function paintWhy(r){
+    el('whyText').textContent = whyFull(r);
+  }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function fwWord(v){ return v >= 0.98 ? '충분' : (v >= 0.75 ? '경미' : (v >= 0.5 ? '중간' : '심함')); }
+  function syncInputs(){
+    el('rs').value = state.rs;
+    el('temp').value = state.temp;
+    el('rue').value = state.rue;
+    el('k').value = state.k;
+    el('fw').value = state.fw;
+    ['rs', 'temp', 'rue', 'k', 'fw'].forEach(function(id){ setFill(el(id)); });
+    el('rsOut').innerHTML = f1(state.rs) + ' <i>MJ/m²/d</i>';
+    el('tempOut').innerHTML = f1(state.temp) + ' <i>°C</i>';
+    el('rueOut').innerHTML = f2(state.rue) + ' <i>g/MJ</i>';
+    el('kOut').innerHTML = f2(state.k);
+    el('fwOut').innerHTML = f2(state.fw) + ' <i>· ' + fwWord(state.fw) + '</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 눈금 ---------- */
+  function niceLai(v){
+    var c = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+    for (var i = 0; i < c.length; i++) if (v <= c[i] * 0.98) return c[i];
+    return 14;
+  }
+  function niceW(v){
+    var c = [1, 2, 5, 10, 15, 20, 25, 30, 35, 40];
+    for (var i = 0; i < c.length; i++) if (v <= c[i] * 0.98) return c[i];
+    return 45;
+  }
+  function niceDw(v){
+    var c = [2, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80];
+    for (var i = 0; i < c.length; i++) if (v <= c[i] * 0.98) return c[i];
+    return 90;
+  }
+  function tickNum(v){
+    if (Math.abs(v - Math.round(v)) < 1e-6) return String(Math.round(v));
+    return v.toFixed(1);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['lai', 'tot', 'org', 'dw', 'pot', 'grid', 'ann', 'axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    C.text = cs.getPropertyValue('--text').trim();
+    C.quiet = cs.getPropertyValue('--quiet').trim();
+    C.card = cs.getPropertyValue('--card').trim();
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+
+  function drawXAxis(ctx, C, X, L, pw, H, B, nar, fs){
+    var xt = [0, 30, 60, 90, 120];
+    ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    for (var i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : (i === xt.length - 1 ? 'right' : 'center');
+      ctx.fillText(String(xt[i]), X(xt[i]), H - B + (nar ? 3 : 6));
+    }
+  }
+
+  function drawGrowth(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;
+    var L = nar ? 21 : 36, R = nar ? 19 : 32, Tp = nar ? 5 : 10, B = nar ? 14 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    var fs = nar ? 8 : 10.5;
+    var yl = niceLai(res.laiMax), yw = niceW(tHa(res.W));
+    var X = function(d){ return L + d / DAYS * pw; };
+    var YL = function(v){ return Tp + (1 - v / yl) * ph; };
+    var YW = function(v){ return Tp + (1 - v / yw) * ph; };
+
+    /* 생식생장기(개화~성숙) 음영 */
+    if (res.d1 != null){
+      var xa = X(res.d1), xb = X(res.d2 != null ? res.d2 : DAYS);
+      ctx.save(); ctx.globalAlpha = 0.055; ctx.fillStyle = C.text;
+      ctx.fillRect(xa, Tp, Math.max(1, xb - xa), ph);
+      ctx.restore();
+    }
+
+    /* 가로 격자 + 좌(LAI)·우(t/ha) 눈금 */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textBaseline = 'middle';
+    var fr = [0, 0.5, 1];
+    for (i = 0; i < fr.length; i++){
+      var yy = Tp + (1 - fr[i]) * ph;
+      ctx.strokeStyle = fr[i] === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet; ctx.textAlign = 'right';
+      ctx.fillText(tickNum(yl * fr[i]), L - (nar ? 3 : 6), yy);
+      ctx.textAlign = 'left';
+      ctx.fillText(tickNum(yw * fr[i]), L + pw + (nar ? 3 : 6), yy);
+    }
+    drawXAxis(ctx, C, X, L, pw, H, B, nar, fs);
+
+    /* 곡선 */
+    function curve(arr, Y, color, lw, x1){
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var d = 0; d <= DAYS; d++){
+        if (x1 != null && d > x1) break;
+        var x = X(d), y = Y(arr[d]);
+        if (d === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp - 1, pw, ph + 2); ctx.clip();
+    curve(res.wo, function(v){ return YW(tHa(v)); }, C.org, nar ? 1.5 : 2.0, null);
+    curve(res.w, function(v){ return YW(tHa(v)); }, C.tot, nar ? 1.8 : 2.3, null);
+    curve(res.lai, YL, C.lai, nar ? 1.7 : 2.2, null);
+    ctx.restore();
+
+    /* 개화 세로선 */
+    if (res.d1 != null){
+      var fx = X(res.d1);
+      ctx.save();
+      ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.moveTo(fx, Tp); ctx.lineTo(fx, Tp + ph); ctx.stroke();
+      ctx.restore();
+      if (!nar){
+        ctx.font = '600 9px ' + FONT; ctx.fillStyle = C.ann; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText('개화', Math.min(fx + 3, L + pw - 20), Tp + 1);
+      }
+    }
+  }
+
+  function drawAssim(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;
+    var L = nar ? 21 : 36, R = nar ? 5 : 10, Tp = nar ? 5 : 10, B = nar ? 14 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    var fs = nar ? 8 : 10.5;
+    var yd = niceDw(res.dwPotMax);
+    var X = function(d){ return L + d / DAYS * pw; };
+    var Y = function(v){ return Tp + (1 - v / yd) * ph; };
+
+    /* 격자 + y 눈금 */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    var fr = [0, 0.5, 1];
+    for (i = 0; i < fr.length; i++){
+      var yy = Y(yd * fr[i]);
+      ctx.strokeStyle = fr[i] === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      ctx.fillText(tickNum(yd * fr[i]), L - (nar ? 3 : 6), yy);
+    }
+    drawXAxis(ctx, C, X, L, pw, H, B, nar, fs);
+
+    /* 곡선은 성숙(DVS 2)일까지만 — 성숙 후 ΔW는 0이므로 낙하선을 그리지 않는다 */
+    var dEnd = (res.d2 != null && res.d2 > 0) ? res.d2 : DAYS;
+
+    /* 실제 ΔW 면적 */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp - 1, pw, ph + 2); ctx.clip();
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    for (var d = 0; d <= dEnd; d++) ctx.lineTo(X(d), Y(res.dw[d]));
+    ctx.lineTo(X(dEnd), Y(0)); ctx.closePath();
+    ctx.globalAlpha = 0.14; ctx.fillStyle = C.dw; ctx.fill();
+    ctx.globalAlpha = 1;
+
+    /* 잠재 ΔW (점선) */
+    ctx.strokeStyle = C.pot; ctx.lineWidth = nar ? 1.1 : 1.4; ctx.setLineDash([3, 2.5]);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (d = 0; d <= dEnd; d++){
+      var px = X(d), py = Y(res.dwp[d]);
+      if (d === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* 실제 ΔW (실선) */
+    ctx.strokeStyle = C.dw; ctx.lineWidth = nar ? 1.7 : 2.1;
+    ctx.beginPath();
+    for (d = 0; d <= dEnd; d++){
+      var ax = X(d), ay = Y(res.dw[d]);
+      if (d === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* 성숙 세로선 */
+    if (res.d2 != null && res.d2 < DAYS){
+      ctx.save();
+      ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.moveTo(X(res.d2), Tp); ctx.lineTo(X(res.d2), Tp + ph); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 스트레스 표시 */
+    if (res.fT < 0.999 || state.fw < 0.999){
+      ctx.font = '600 ' + (nar ? 7.5 : 9.5) + 'px ' + FONT;
+      ctx.fillStyle = C.ann; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+      ctx.fillText('×f_T·f_W', L + pw - 2, Tp + 1);
+    }
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawGrowth(C);
+    if (c2._ctx) drawAssim(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = simulate(state);
+    paintMetrics(res);
+    paintCaps(res);
+    paintWhy(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  ['rs', 'temp', 'rue', 'k', 'fw'].forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      var p = PRESETS[key];
+      if (!p) return;
+      state.preset = key;
+      state.rs = p.rs; state.temp = p.temp; state.rue = p.rue; state.k = p.k; state.fw = p.fw;
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyBtn = el('whyToggle'), whyMore = el('whyMore');
+  whyBtn.addEventListener('click', function(){
+    var open = whyBox.classList.toggle('open');
+    whyBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>
