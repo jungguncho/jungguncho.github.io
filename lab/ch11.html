@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 11장 혼동행렬·임계값</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-lai:#0F7B3E; --c-tot:#161A20; --c-org:#D9481F; --c-dw:#2563EB; --c-pot:#8B919A;
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-lai:#5FD98A; --c-tot:#EEF1F5; --c-org:#FF8E6E; --c-dw:#7AA9FF; --c-pot:#9AA1AC;
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .chart-head h2 .t-full{display:none}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .sw.dot{border-top-style:dotted}
+  .lg-full{display:none}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:6px 12px 7px; row-gap:2px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty; line-height:1.4}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 6px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl label sub{font-size:.72em}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:17px;
+    line-height:2.05; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:13.5px; line-height:1.75; text-align:center}
+  .cm{border-collapse:collapse; width:100%; max-width:340px; margin:6px auto 2px; font-size:12.5px; line-height:1.4; text-align:center}
+  .cm th,.cm td{border:1px solid var(--c-grid); padding:5px 4px}
+  .cm thead th{font-weight:600; color:var(--quiet); font-size:11.5px}
+  .cm tbody th{font-weight:600; color:var(--quiet); font-size:11.5px; white-space:nowrap}
+  .cm td b{font-weight:700; margin-right:2px}
+  .roles{display:flex; flex-direction:column; gap:8px}
+  .roles dt{font-size:13px; font-weight:700}
+  .roles dd{font-size:13px; line-height:1.58; color:var(--text)}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:12px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .chart-head h2 .t-mini{display:none}
+    .chart-head h2 .t-full{display:inline}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .lg-full{display:inline}
+    .lg-short{display:none}
+    canvas{height:250px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:12px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{min-height:0; padding:10px 14px; gap:0 10px}
+    .why-k{font-size:11.5px}
+    .why-t{font-size:12.5px}
+    .why-more{font-size:11.5px}
+    .why.open .why-btn{padding:12px 14px 12px}
+    .why.open .why-t{font-size:13px; line-height:1.55}
+    .controls{grid-area:controls; border-radius:20px; padding:14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:4px}
+    .ctl{padding:4px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:44px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🎯 11장 혼동행렬·임계값</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="분류·비용 지표">
+        <div class="m">
+          <span class="m-l">민감도(재현율)</span>
+          <span class="m-v"><b id="mSe">0.84</b><i>Recall</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">정밀도</span>
+          <span class="m-v"><b id="mPpv">0.37</b><i>PPV</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">F1 점수</span>
+          <span class="m-v"><b id="mF1">0.51</b></span>
+        </div>
+        <div class="m">
+          <span class="m-l">손실 /1,000건</span>
+          <span class="m-v"><b id="mCost">571</b><i id="mCostU">만원</i></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneDist">
+        <div class="chart-head">
+          <h2><span class="t-mini">점수 분포·임계값</span><span class="t-full">점수 분포 &amp; 임계값 컷라인 — 양성 N(d′,1) · 음성 N(0,1)</span></h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-org)"></span><span class="lg-short">양성</span><span class="lg-full">양성(병해) N(d′,1)</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-dw)"></span><span class="lg-short">음성</span><span class="lg-full">음성(건강) N(0,1)</span></span>
+            <span class="lg"><span class="sw dot" style="border-top-color:var(--c-pot)"></span><span class="lg-short">최적τ*</span><span class="lg-full">비용 최적 τ*</span></span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="표준화 점수 축에서 음성 분포 N(0,1)과 양성 분포 N(d′,1) 곡선, 임계값 수직선, 놓친 양성(FN)과 잘못 경보한 음성(FP) 음영을 보여 주는 점수 분포 차트."></canvas>
+        <p class="cap">
+          <span id="cap1a">음성 N(0,1) · 양성 N(2.0,1)</span>
+          <span id="cap1b">TP 84 · FP 143 · FN 16 · TN 757</span>
+          <span id="cap1c">특이도 0.84 · 정확도 0.84</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneCurve">
+        <div class="chart-head">
+          <h2><span class="t-mini">τ별 지표·손실</span><span class="t-full">임계값 τ에 따른 민감도·정밀도·F1과 총 손실비용(우축, 1,000건당 만원)</span></h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-lai)"></span><span class="lg-short">민감</span><span class="lg-full">민감도(재현율)</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-dw)"></span><span class="lg-short">정밀</span><span class="lg-full">정밀도(PPV)</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-tot)"></span><span>F1</span></span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-org)"></span><span class="lg-short">손실</span><span class="lg-full">손실비용(우축, 만원)</span></span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="임계값을 −2에서 5까지 바꿀 때 민감도, 정밀도, F1과 1,000건당 총 손실비용 곡선을 보여 주는 차트."></canvas>
+        <p class="cap">
+          <span id="cap2a">τ −2~5 · 우축 만원</span>
+          <span id="cap2b">τ* 1.00 · 최소 571만원</span>
+          <span id="cap2c">p* 0.10 · AUROC 0.92</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="bal" aria-pressed="true"><span class="chip-i" aria-hidden="true">⚖️</span><span>균형</span></button>
+        <button type="button" class="chip" data-preset="scout" aria-pressed="false"><span class="chip-i" aria-hidden="true">🔍</span><span>예찰 우선</span></button>
+        <button type="button" class="chip" data-preset="save" aria-pressed="false"><span class="chip-i" aria-hidden="true">💰</span><span>방제비 절감</span></button>
+        <button type="button" class="chip" data-preset="rare" aria-pressed="false"><span class="chip-i" aria-hidden="true">🦠</span><span>희귀병 불균형</span></button>
+        <button type="button" class="chip" data-preset="fa" aria-pressed="false"><span class="chip-i" aria-hidden="true">🚨</span><span>고비용 오경보</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">11장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="tau">임계값 τ</label>
+            <output id="tauOut" for="tau"></output>
+          </div>
+          <input class="rng" id="tau" type="range" min="-2" max="5" step="0.05" value="1" aria-label="경보 임계값, 표준화 점수">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="pi">유병률 π</label>
+            <output id="piOut" for="pi"></output>
+          </div>
+          <input class="rng" id="pi" type="range" min="1" max="50" step="1" value="10" aria-label="실제 양성 유병률, 퍼센트">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="d">분리도 d′</label>
+            <output id="dOut" for="d"></output>
+          </div>
+          <input class="rng" id="d" type="range" min="0.5" max="4" step="0.1" value="2" aria-label="양성과 음성 점수 분포 평균의 거리, 표준편차 단위">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="cfn">미탐 비용 C<sub>FN</sub></label>
+            <output id="cfnOut" for="cfn"></output>
+          </div>
+          <input class="rng" id="cfn" type="range" min="2" max="60" step="1" value="18" aria-label="미탐 비용, 건당 만원">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="cfp">오경보 비용 C<sub>FP</sub></label>
+            <output id="cfpOut" for="cfp"></output>
+          </div>
+          <input class="rng" id="cfp" type="range" min="0.5" max="30" step="0.5" value="2" aria-label="오경보 비용, 건당 만원">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">수식·근거·해설</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">스마트농업 아틀라스 11장 · 11.1.6절 혼동행렬·클래스 불균형, 11.4.5절 비용 기반 임계값, 심화 11-D (6) — 점수 분포와 임계값을 슬라이더로 손조종합니다.</p>
+
+        <h3>1. 혼동행렬과 분류 지표 (11.1.6절 · 그림 11-6 · 표 11-4)</h3>
+        <table class="cm" aria-label="이진 분류 혼동행렬">
+          <thead><tr><th></th><th>예측 양성(경보)</th><th>예측 음성(보류)</th></tr></thead>
+          <tbody>
+            <tr><th>실제 양성(병해)</th><td><b>TP</b> 참양성</td><td><b>FN</b> 거짓음성(미탐)</td></tr>
+            <tr><th>실제 음성(건강)</th><td><b>FP</b> 거짓양성(오경보)</td><td><b>TN</b> 참음성</td></tr>
+          </tbody>
+        </table>
+        <div class="formula" role="img" aria-label="정밀도 P = TP/(TP+FP), 재현율 R = TP/(TP+FN), 특이도 Sp = TN/(TN+FP), F1 = 2PR/(P+R)">
+          <span class="t">정밀도 <i>P</i> = <span class="frac"><span class="num">TP</span><span class="den">TP+FP</span></span></span>
+          <span class="t">재현율 <i>R</i> = <span class="frac"><span class="num">TP</span><span class="den">TP+FN</span></span></span>
+          <span class="t">특이도 Sp = <span class="frac"><span class="num">TN</span><span class="den">TN+FP</span></span></span>
+          <span class="t"><i>F</i><sub>1</sub> = <span class="frac"><span class="num">2<i>PR</i></span><span class="den"><i>P</i>+<i>R</i></span></span></span>
+        </div>
+        <p class="equation">정확도 = (TP+TN) / N &nbsp;·&nbsp; 균형정확도 = (<i>R</i> + Sp) / 2</p>
+        <div class="formula" role="img" aria-label="MCC = (TP TN - FP FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN))" style="font-size:14.5px">
+          <span class="t">MCC = <span class="frac"><span class="num">TP·TN − FP·FN</span><span class="den">√((TP+FP)(TP+FN)(TN+FP)(TN+FN))</span></span></span>
+        </div>
+        <p class="note">재현율(recall)은 민감도(sensitivity)와 같은 값이고, 정밀도는 양성예측도(PPV)입니다. 이 실습의 TP·FP·FN·TN은 모두 <b>1,000건당 기대 건수</b>입니다. 11.1.6절 예시: 온실 10만 장의 잎 사진 중 병든 잎이 1%(1,000장)일 때 “모두 건강”이라 답하면 정확도는 99%지만 재현율은 0%입니다. 그래서 불균형 자료에서는 정확도 대신 <b>혼동행렬·클래스별 재현율·정밀도·F1·AUPRC·MCC</b>를 함께 봅니다(표 11-4).</p>
+
+        <h3>2. 이 실습의 점수 분포 모형 (실습 가정)</h3>
+        <p class="note">모형 점수를 표준화 점수 <i>s</i>로 두고, 음성(건강)은 <b>N(0, 1)</b>, 양성(병해)은 <b>N(d′, 1)</b>을 따른다고 둡니다(등분산 정규). <b>d′</b>는 두 분포 평균의 거리(분리도, (μ<sub>+</sub> − μ<sub>−</sub>)/σ)로 클수록 잘 구분하는 모형입니다.</p>
+        <div class="formula" role="img" aria-label="Se(tau) = Phi(d' - tau), Sp(tau) = Phi(tau), AUROC = Phi(d'/sqrt(2))">
+          <span class="t">Se(τ) = Φ(d′ − τ)</span>
+          <span class="t">Sp(τ) = Φ(τ)</span>
+          <span class="t">AUROC = Φ(d′/√2)</span>
+        </div>
+        <p class="note">Φ는 표준정규 누적분포입니다. 점수가 임계값 τ 이상이면 “경보”로 할 때, 실제 양성 중 놓친 비율은 1 − Se(τ), 실제 음성 중 오경보 비율은 1 − Sp(τ)입니다. 1,000건당 기대 건수는</p>
+        <p class="equation">TP = 1000·π·Se &nbsp; FN = 1000·π·(1−Se)<br>
+        FP = 1000·(1−π)·(1−Sp) &nbsp; TN = 1000·(1−π)·Sp</p>
+        <p class="note">π는 유병률(실제 양성 비율)입니다. 등분산 정규 모형에서 AUROC는 <b>임계값과 무관하게 d′에만</b> 달려 있습니다. 실제로는 검증셋의 양·음 클래스 점수 분포에서 d′와 Se·Sp를 경험적으로 추정하며, 등분산 정규는 실습용 가정입니다.</p>
+
+        <h3>3. 유병률과 양성예측도 — 베이즈 정리</h3>
+        <div class="formula" role="img" aria-label="PPV = Se pi / (Se pi + (1-Sp)(1-pi))">
+          <span class="t">PPV = <span class="frac"><span class="num">Se·π</span><span class="den">Se·π + (1−Sp)(1−π)</span></span></span>
+        </div>
+        <p class="note">계산 예: π 1%·Se 0.90·Sp 0.95이면 PPV = 0.009 / (0.009 + 0.0495) ≈ <b>0.154(15.4%)</b>입니다. 같은 민감도·특이도라도 유병률이 낮으면 경보 중 진짜 비율이 급락합니다. “희귀병 불균형” 칩과 유병률 π 슬라이더로 확인하세요.</p>
+
+        <h3>4. 임계값과 오분류 비용 (11.4.5절 · 심화 11-D (6))</h3>
+        <div class="formula" role="img" aria-label="E[C(tau)] = C_FP (1-pi) (1-Sp(tau)) + C_FN pi (1-Se(tau))">
+          <span class="t">E[C(τ)] = <i>C</i><sub>FP</sub>(1−π)(1−Sp(τ)) + <i>C</i><sub>FN</sub>π(1−Se(τ))</span>
+        </div>
+        <p class="note">심화 11-D (6)의 기대 비용 식에서 사람 검토 비용 항(<i>C</i><sub>rev</sub>·Pr(검토))은 0으로 두었습니다. 화면의 “손실” 배지와 우축 비용 곡선은 이 값을 1,000건 기준(만원)으로 환산한 것입니다.</p>
+        <div class="formula" role="img" aria-label="p* = C_FP/(C_FP+C_FN), tau* = d'/2 + (1/d') ln(C_FP(1-pi)/(C_FN pi))">
+          <span class="t"><i>p</i>* = <span class="frac"><span class="num"><i>C</i><sub>FP</sub></span><span class="den"><i>C</i><sub>FP</sub>+<i>C</i><sub>FN</sub></span></span></span>
+          <span class="t">τ* = <span class="frac"><span class="num">d′</span><span class="den">2</span></span> + <span class="frac"><span class="num">1</span><span class="den">d′</span></span> ln <span class="frac"><span class="num"><i>C</i><sub>FP</sub>(1−π)</span><span class="den"><i>C</i><sub>FN</sub>π</span></span></span>
+        </div>
+        <p class="note">11.4.5절의 <i>p</i>* = <i>C</i><sub>FP</sub>/(<i>C</i><sub>FP</sub>+<i>C</i><sub>FN</sub>)는 <b>보정된 확률</b>에 대한 최적 임계값입니다(경보 기대손실 <i>C</i><sub>FP</sub>(1−p)와 보류 기대손실 <i>C</i><sub>FN</sub>·p가 같아지는 점). 이 실습처럼 점수 분포가 등분산 정규이면 로그우도비가 점수에 대해 선형이어서 같은 베이즈 결정 규칙이 점수 눈금에서 τ* 식으로 나타납니다. <b>미탐 비용 <i>C</i><sub>FN</sub>이 커지면 τ*가 낮아져 재현율을 우선</b>하고, <b>오경보 비용 <i>C</i><sub>FP</sub>가 커지면 τ*가 높아져 정밀도를 우선</b>합니다. 한 임계값을 모든 작물·계절에 쓰지 말고 작물·생육단계·계절별로 조정합니다(11.4.5절).</p>
+
+        <h3>5. 원고 예제 검산 (11.6 심화 연습문제)</h3>
+        <ul class="params">
+          <li><b>33번</b> TP 120·FP 30·FN 15·TN 1835 → 정밀도 120/150 = 0.800, 재현율 120/135 = 0.889, F1 = 0.842, 정확도 1955/2000 = 0.9775, 균형정확도 (0.889+0.984)/2 = 0.936.</li>
+          <li><b>40번</b> <i>C</i><sub>FP</sub> 2·<i>C</i><sub>FN</sub> 18 → <i>p</i>* = 2/20 = 0.10. 임계값 0.10: 2×80 + 18×5 = 250, 0.20: 2×30 + 18×10 = 240 → 0.20의 기대 비용이 낮음.</li>
+          <li><b>50번</b> TP 40·FP 10·FN 20·TN 930 → MCC = 37,000/51,759 ≈ 0.715, 정밀도 0.80, 재현율 0.667.</li>
+        </ul>
+
+        <h3>6. 실습 모형 가정과 한계</h3>
+        <ul class="params">
+          <li><b>점수 분포</b>: 등분산 정규 N(0,1)·N(d′,1), 1,000건당 기대 건수. 실제 점수 분포는 비대칭·꼬리·이중봉일 수 있고 d′는 검증셋에서 경험적으로 추정합니다.</li>
+          <li><b>비용</b>: 미탐 <i>C</i><sub>FN</sub>(놓친 병의 확산·수확 손실)과 오경보 <i>C</i><sub>FP</sub>(헛방제·시간·신뢰)를 1건당 평균값(만원)으로 단순화했습니다. 사람 검토·불확실성 게이팅 비용은 넣지 않았습니다(11.4.5절의 게이팅·중복 억제와 별개).</li>
+          <li><b>보정</b>: <i>p</i>*는 모형이 내는 확률이 보정되어 있다는 전제의 식입니다. 확률 보정(온도 스케일링 등)이 어긋나면 <i>p</i>*를 그대로 쓸 수 없습니다(11.3절).</li>
+          <li><b>평가</b>: AUPRC·클래스별 재현율·현장 검증은 이 화면에서 계산하지 않습니다(표 11-4). 슬라이더를 직접 움직이면 시나리오 선택이 “직접 설정”으로 바뀝니다.</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 아틀라스 11장 — 11.1.6절·그림 11-6·표 11-4, 11.4.5절·표 11-19, 심화 11-D (6), 연습문제 33·40·50·97. 그림 11-6 원출처: Benos et al. (2021), Sensors 21(11), 3758. 점수 분포(등분산 정규)·비용 수치·유병률 시나리오는 실습용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 통계 모형 상수 (실습용 가정 — 수식·해설 시트 2·6절) ---------- */
+  var TAUMIN = -2.0, TAUMAX = 5.0;      /* 임계값 슬라이더·오른쪽 그래프 범위 */
+  var XMIN = -3.0, XMAX = 7.0;          /* 왼쪽 점수 분포 그래프 가로축 */
+  var NGRID = 140;
+  var FONT = 'Pretendard, system-ui, sans-serif';
+
+  function erf(x){
+    var s = x < 0 ? -1 : 1;
+    x = Math.abs(x);
+    var t = 1 / (1 + 0.3275911 * x);
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return s * y;
+  }
+  function normCdf(z){ return 0.5 * (1 + erf(z / Math.SQRT2)); }
+  function dens(z){ return Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI); }
+
+  /* 임계값별 지표(1건 기준 확률 + 1,000건당 비용) */
+  function at(tau, P){
+    var pi = P.pi / 100;
+    var se = normCdf(P.d - tau), sp = normCdf(tau);
+    var tp = pi * se, fp = (1 - pi) * (1 - sp);
+    var ppv = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+    var f1 = (ppv + se) > 0 ? 2 * ppv * se / (ppv + se) : 0;
+    var cost = 1000 * (P.cfp * (1 - pi) * (1 - sp) + P.cfn * pi * (1 - se));   /* 만원 /1,000건 */
+    return { se: se, sp: sp, ppv: ppv, f1: f1, cost: cost };
+  }
+  function costAt(tau, P){ return at(tau, P).cost; }
+
+  function counts(P){
+    var pi = P.pi / 100;
+    var se = normCdf(P.d - P.tau), sp = normCdf(P.tau);
+    var tp = 1000 * pi * se, fn = 1000 * pi * (1 - se);
+    var fp = 1000 * (1 - pi) * (1 - sp), tn = 1000 * (1 - pi) * sp;
+    var ppv = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+    var f1 = (ppv + se) > 0 ? 2 * ppv * se / (ppv + se) : 0;
+    var cost = P.cfp * fp + P.cfn * fn;
+    var tstar = P.d / 2 + Math.log(P.cfp * (1 - pi) / (P.cfn * pi)) / P.d;
+    var tc = Math.min(TAUMAX, Math.max(TAUMIN, tstar));
+    var minCost = costAt(tc, P);
+    var pstar = P.cfp / (P.cfp + P.cfn);
+    var auroc = normCdf(P.d / Math.SQRT2);
+    var acc = (tp + tn) / 1000, bacc = (se + sp) / 2;
+    var num = tp * tn - fp * fn;
+    var den = Math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn));
+    var mcc = den > 0 ? num / den : 0;
+    return { se: se, sp: sp, tp: tp, fn: fn, fp: fp, tn: tn, ppv: ppv, f1: f1, cost: cost,
+      tstar: tstar, pstar: pstar, minCost: minCost, auroc: auroc, acc: acc, bacc: bacc, mcc: mcc };
+  }
+
+  var LIMITS = { tau:{min:-2,max:5}, pi:{min:1,max:50}, d:{min:0.5,max:4}, cfn:{min:2,max:60}, cfp:{min:0.5,max:30} };
+  var PRESETS = {
+    bal:   { tau:1.00, pi:10, d:2.0, cfp:2,  cfn:18 },   /* τ* = 1.00 */
+    scout: { tau:0.60, pi:10, d:2.0, cfp:2,  cfn:40 },   /* τ* = 0.60 */
+    save:  { tau:1.90, pi:10, d:2.0, cfp:12, cfn:18 },   /* τ* = 1.90 */
+    rare:  { tau:2.20, pi:1,  d:2.0, cfp:2,  cfn:18 },   /* τ* = 2.20 */
+    fa:    { tau:2.81, pi:5,  d:2.4, cfp:25, cfn:10 }    /* τ* = 2.81 */
+  };
+  var state = { preset:'bal', tau:1.00, pi:10, d:2.0, cfp:2, cfn:18 };
+  var STD = counts(PRESETS.bal);
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function f1(v){ return v.toFixed(1); }
+  function f2(v){ return v.toFixed(2); }
+  function nfmt(v){ return Math.round(v).toLocaleString('en-US'); }
+  function fmtC(v){ return String(Math.round(v * 10) / 10); }
+  function px(v){ var q = v * 100; return (q >= 10 ? q.toFixed(0) : q.toFixed(1)) + '%'; }
+  function costMain(v){
+    if (v >= 10000) return { b:(v / 10000).toFixed(1), i:'억원' };
+    return { b:nfmt(v), i:'만원' };
+  }
+  function niceCeil(v){
+    if (v <= 0) return 1;
+    var e = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    var f = v / e;
+    var m = f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10;
+    return m * e;
+  }
+
+  /* ---------- 해설 ---------- */
+  function whyPreset(r, P, key){
+    var t = f2(P.tau), ts = f2(r.tstar), se = f2(r.se), pp = f2(r.ppv), f1s = f2(r.f1), c = nfmt(r.cost);
+    if (key === 'bal'){
+      return '균형 — τ ' + t + '(최적 τ* ' + ts + ')에서 민감도 ' + se + '·정밀도 ' + pp + '·F1 ' + f1s + ', 1,000건당 손실 ' + c +
+        '만원(TP ' + nfmt(r.tp) + '·FP ' + nfmt(r.fp) + '·FN ' + nfmt(r.fn) + '). 유병률 10%에서는 경보 중 진짜(PPV)가 ' + Math.round(r.ppv * 100) + '%뿐입니다.';
+    }
+    if (key === 'scout'){
+      return '예찰 우선 — 미탐 비용 40만원이 커 최적 임계값이 ' + ts + '으로 낮아져 민감도 ' + se + '·정밀도 ' + pp + '·F1 ' + f1s +
+        ', 손실 ' + c + '만원입니다(미탐 ' + nfmt(r.fn) + '건·오경보 ' + nfmt(r.fp) + '건/1,000건). 놓침을 줄이는 대신 오경보가 늘어난 결과입니다.';
+    }
+    if (key === 'save'){
+      return '방제비 절감 — 오경보 비용이 12만원으로 커져 최적 임계값은 ' + ts + ', 정밀도 ' + pp + '·민감도 ' + se +
+        '·F1 ' + f1s + ', 손실 ' + c + '만원입니다(오경보 ' + nfmt(r.fp) + '건·미탐 ' + nfmt(r.fn) + '건/1,000건).';
+    }
+    if (key === 'rare'){
+      return '희귀병 불균형 — 유병률 1%에서는 최적 임계값 ' + ts + '에서도 정밀도가 ' + pp + '에 그칩니다(TP ' + nfmt(r.tp) + '·FP ' + nfmt(r.fp) +
+        '건/1,000건). ‘모두 건강’으로 답하면 정확도 99%·재현율 0%입니다(11.1.6절).';
+    }
+    if (key === 'fa'){
+      return '고비용 오경보 — 오경보 25만원·유병률 5%·d′ 2.4에서 최적 임계값은 ' + ts + ', 정밀도 ' + pp + '·민감도 ' + se + '·F1 ' + f1s +
+        ', 손실 ' + c + '만원입니다(오경보 ' + nfmt(r.fp) + '건·미탐 ' + nfmt(r.fn) + '건/1,000건).';
+    }
+    return '';
+  }
+  function whyAuto(r, P){
+    var outRange = r.tstar < TAUMIN || r.tstar > TAUMAX;
+    var starTxt = outRange ? ('최적 τ* ' + f2(r.tstar) + '는 조절 범위 밖')
+      : ('최적 τ* ' + f2(r.tstar) + '·최소 ' + nfmt(r.minCost) + '만원');
+    return '직접 설정 — τ ' + f2(P.tau) + ', 유병률 ' + P.pi + '%, d′ ' + f1(P.d) + ', 미탐 ' + P.cfn + '만·오경보 ' + fmtC(P.cfp) +
+      '만 → 민감도 ' + f2(r.se) + '·정밀도 ' + f2(r.ppv) + '·F1 ' + f2(r.f1) + ', 손실 ' + nfmt(r.cost) + '만원(' + starTxt + ').';
+  }
+  function whyFull(r){
+    return state.preset ? whyPreset(r, state, state.preset) : whyAuto(r, state);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mSe').textContent = f2(r.se);
+    el('mPpv').textContent = f2(r.ppv);
+    el('mF1').textContent = f2(r.f1);
+    var cm = costMain(r.cost);
+    el('mCost').textContent = cm.b;
+    el('mCostU').textContent = cm.i;
+  }
+  function paintCaps(r, P){
+    el('cap1a').textContent = '음성 N(0,1) · 양성 N(' + f1(P.d) + ',1)';
+    el('cap1b').textContent = 'TP ' + Math.round(r.tp) + ' · FP ' + Math.round(r.fp) + ' · FN ' + Math.round(r.fn) + ' · TN ' + Math.round(r.tn);
+    el('cap1c').textContent = '특이도 ' + f2(r.sp) + ' · 정확도 ' + f2(r.acc);
+    el('cap2a').textContent = 'τ −2~5 · 우축 만원';
+    el('cap2b').textContent = 'τ* ' + f2(r.tstar) + ' · 최소 ' + nfmt(r.minCost) + '만원';
+    el('cap2c').textContent = 'p* ' + f2(r.pstar) + ' · AUROC ' + f2(r.auroc);
+  }
+  function paintWhy(r){
+    el('whyText').textContent = whyFull(r);
+  }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function syncInputs(){
+    el('tau').value = state.tau;
+    el('pi').value = state.pi;
+    el('d').value = state.d;
+    el('cfn').value = state.cfn;
+    el('cfp').value = state.cfp;
+    ['tau', 'pi', 'd', 'cfn', 'cfp'].forEach(function(id){ setFill(el(id)); });
+    el('tauOut').innerHTML = f2(state.tau);
+    el('piOut').innerHTML = state.pi + ' <i>%</i>';
+    el('dOut').innerHTML = f1(state.d);
+    el('cfnOut').innerHTML = state.cfn + ' <i>만원</i>';
+    el('cfpOut').innerHTML = fmtC(state.cfp) + ' <i>만원</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['lai', 'tot', 'org', 'dw', 'pot', 'grid', 'ann', 'axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    C.text = cs.getPropertyValue('--text').trim();
+    C.quiet = cs.getPropertyValue('--quiet').trim();
+    C.card = cs.getPropertyValue('--card').trim();
+    return C;
+  }
+
+  function halo(ctx, txt, x, y, color, align, font, bg){
+    ctx.save();
+    ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'bottom';
+    ctx.lineJoin = 'round'; ctx.strokeStyle = bg; ctx.lineWidth = 3.2;
+    ctx.strokeText(txt, x, y);
+    ctx.fillStyle = color; ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
+  function drawTag(ctx, txt, anchorRight, xLine, yb, color, font, bg, L, Rr, rowH){
+    ctx.font = font;
+    var w = ctx.measureText(txt).width;
+    var gap = 3;
+    if (anchorRight){
+      if (xLine - gap - w < L + 1) halo(ctx, txt, L + 1, yb - rowH, color, 'left', font, bg);
+      else halo(ctx, txt, xLine - gap, yb, color, 'right', font, bg);
+    } else {
+      if (xLine + gap + w > L + Rr - 1) halo(ctx, txt, L + Rr - 1, yb - rowH, color, 'right', font, bg);
+      else halo(ctx, txt, xLine + gap, yb, color, 'left', font, bg);
+    }
+  }
+
+  /* 곡선 경로: cont=true면 moveTo 없이 이어 그린다 */
+  function curvePath(ctx, X, Y, mu, x0, x1, cont){
+    for (var i = 0; i <= 120; i++){
+      var s = x0 + (x1 - x0) * i / 120;
+      var x = X(s), y = Y(dens(s - mu));
+      if (i === 0 && !cont) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+  }
+  function areaFill(ctx, X, Y, mu, x0, x1, color, alpha){
+    if (x1 <= x0) return;
+    ctx.beginPath();
+    ctx.moveTo(X(x0), Y(0));
+    curvePath(ctx, X, Y, mu, x0, x1, true);
+    ctx.lineTo(X(x1), Y(0));
+    ctx.closePath();
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fill(); ctx.restore();
+  }
+
+  function drawDist(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;
+    var L = nar ? 8 : 30, R = nar ? 6 : 12, Tp = nar ? 5 : 10, B = nar ? 13 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    var fs = nar ? 8 : 10.5;
+    var P = res.P, tau = P.tau, d = P.d;
+    var X = function(s){ return L + (s - XMIN) / (XMAX - XMIN) * pw; };
+    var ymax = 0.39894 * 1.12;
+    var Y = function(v){ return Tp + (1 - v / ymax) * ph; };
+    var tx = X(tau);
+
+    /* 가로축 */
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, Tp + ph); ctx.lineTo(L + pw, Tp + ph); ctx.stroke();
+    ctx.font = '500 ' + fs + 'px ' + FONT; ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+    var xt = [-2, 0, 2, 4, 6];
+    for (i = 0; i < xt.length; i++){
+      var xx = X(xt[i]);
+      ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(xx, Tp + ph); ctx.lineTo(xx, Tp + ph + 3); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = C.quiet; ctx.fillText(String(xt[i]), xx, Tp + ph + (nar ? 2 : 5));
+    }
+
+    /* 분포 몸체와 오분류 음영 */
+    areaFill(ctx, X, Y, 0, XMIN, XMAX, C.dw, 0.10);
+    areaFill(ctx, X, Y, d, XMIN, XMAX, C.org, 0.10);
+    if (tau > XMIN) areaFill(ctx, X, Y, d, XMIN, Math.min(tau, XMAX), C.org, 0.34);      /* FN: 놓친 양성 */
+    if (tau < XMAX) areaFill(ctx, X, Y, 0, Math.max(tau, XMIN), XMAX, C.dw, 0.26);       /* FP: 오경보 */
+
+    /* 분포 곡선 */
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = C.dw; ctx.lineWidth = nar ? 1.6 : 2.1;
+    ctx.beginPath(); curvePath(ctx, X, Y, 0, XMIN, XMAX, false); ctx.stroke();
+    ctx.strokeStyle = C.org; ctx.lineWidth = nar ? 1.6 : 2.1;
+    ctx.beginPath(); curvePath(ctx, X, Y, d, XMIN, XMAX, false); ctx.stroke();
+
+    /* 비용 최적 τ* (점선) */
+    if (res.tstar >= XMIN && res.tstar <= XMAX){
+      var sx = X(res.tstar);
+      ctx.save(); ctx.setLineDash([1.5, 2.5]); ctx.strokeStyle = C.pot; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx, Tp); ctx.lineTo(sx, Tp + ph); ctx.stroke(); ctx.restore();
+    }
+    /* 현재 임계값 컷라인 */
+    ctx.save(); ctx.setLineDash([3.5, 2.5]); ctx.strokeStyle = C.ann; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(tx, Tp); ctx.lineTo(tx, Tp + ph); ctx.stroke(); ctx.restore();
+
+    /* FN·FP 오분류율 라벨 */
+    var fnt = '600 ' + (nar ? 8 : 11) + 'px ' + FONT;
+    var yb = Tp + ph - (nar ? 1 : 2), rowH = nar ? 9 : 13;
+    var fnr = 1 - res.se, fpr = 1 - res.sp;
+    if (fnr >= 0.0005) drawTag(ctx, 'FN ' + px(fnr), true, tx, yb, C.org, fnt, C.card, L, pw, rowH);
+    if (fpr >= 0.0005) drawTag(ctx, 'FP ' + px(fpr), false, tx, yb, C.dw, fnt, C.card, L, pw, rowH);
+  }
+
+  function drawCurves(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;
+    var L = nar ? 17 : 32, R = nar ? 21 : 34, Tp = nar ? 5 : 10, B = nar ? 13 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    var fs = nar ? 7.5 : 10.5;
+    var P = res.P;
+    var X = function(t){ return L + (t - TAUMIN) / (TAUMAX - TAUMIN) * pw; };
+    var Y = function(v){ return Tp + (1 - v) * ph; };
+    var costMax = niceCeil(Math.max(costAt(TAUMIN, P), costAt(TAUMAX, P)));
+    var YC = function(c){ return Tp + (1 - c / costMax) * ph; };
+
+    /* 가로 격자 + 좌(0~100%)·우(비용, 만원) 눈금 */
+    ctx.lineWidth = 1; ctx.font = '500 ' + fs + 'px ' + FONT; ctx.textBaseline = 'middle';
+    var fr = [0, 0.5, 1];
+    for (i = 0; i < fr.length; i++){
+      var yy = Y(fr[i]);
+      ctx.strokeStyle = fr[i] === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet; ctx.textAlign = 'right';
+      ctx.fillText(String(Math.round(fr[i] * 100)), L - (nar ? 2.5 : 6), yy);
+      ctx.textAlign = 'left';
+      ctx.fillText(String(Math.round(costMax * fr[i])), L + pw + (nar ? 2.5 : 6), yy);
+    }
+    /* 가로축 τ 눈금 */
+    var xt = [-2, 0, 2, 4];
+    ctx.textBaseline = 'top';
+    for (i = 0; i < xt.length; i++){
+      var xx = X(xt[i]);
+      ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(xx, Tp + ph); ctx.lineTo(xx, Tp + ph + 3); ctx.stroke();
+      ctx.fillStyle = C.quiet; ctx.textAlign = 'center';
+      ctx.fillText(String(xt[i]), xx, Tp + ph + (nar ? 2 : 5));
+    }
+
+    /* 곡선 (접지 않게 자르기) */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp - 0.5, pw, ph + 1); ctx.clip();
+    function plot(yfn, color, lw){
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var k = 0; k <= NGRID; k++){
+        var t = TAUMIN + (TAUMAX - TAUMIN) * k / NGRID;
+        var q = at(t, P);
+        var x = X(t), y = yfn(q);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    plot(function(q){ return YC(q.cost); }, C.org, nar ? 1.3 : 1.8);
+    plot(function(q){ return Y(q.se); }, C.lai, nar ? 1.5 : 2.0);
+    plot(function(q){ return Y(q.ppv); }, C.dw, nar ? 1.5 : 2.0);
+    plot(function(q){ return Y(q.f1); }, C.tot, nar ? 1.6 : 2.2);
+    ctx.restore();
+
+    /* 비용 최적 τ* (점선) */
+    if (res.tstar >= TAUMIN && res.tstar <= TAUMAX){
+      var sx = X(res.tstar);
+      ctx.save(); ctx.setLineDash([1.5, 2.5]); ctx.strokeStyle = C.pot; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx, Tp); ctx.lineTo(sx, Tp + ph); ctx.stroke(); ctx.restore();
+    }
+    /* 현재 임계값 수직선 */
+    var cx = X(P.tau);
+    ctx.save(); ctx.setLineDash([3.5, 2.5]); ctx.strokeStyle = C.ann; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(cx, Tp); ctx.lineTo(cx, Tp + ph); ctx.stroke(); ctx.restore();
+
+    /* 현재 임계값의 점 표시 */
+    var cur = at(P.tau, P);
+    function dot(x, y, color){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, nar ? 2.4 : 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = C.card; ctx.stroke();
+      ctx.restore();
+    }
+    dot(cx, YC(cur.cost), C.org);
+    dot(cx, Y(cur.se), C.lai);
+    dot(cx, Y(cur.ppv), C.dw);
+    dot(cx, Y(cur.f1), C.tot);
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawDist(C);
+    if (c2._ctx) drawCurves(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = counts(state);
+    res.P = state;
+    paintMetrics(res);
+    paintCaps(res, state);
+    paintWhy(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  ['tau', 'pi', 'd', 'cfn', 'cfp'].forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      var p = PRESETS[key];
+      if (!p) return;
+      state.preset = key;
+      state.tau = p.tau; state.pi = p.pi; state.d = p.d; state.cfp = p.cfp; state.cfn = p.cfn;
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyBtn = el('whyToggle'), whyMore = el('whyMore');
+  whyBtn.addEventListener('click', function(){
+    var open = whyBox.classList.toggle('open');
+    whyBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 13장 온실 에너지수지</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-tr:#D9481F; --c-vent:#0E7C86; --c-sol:#0F7B3E; --c-net:#161A20; --c-marg:#2563EB;
+    --risk:rgba(179,38,30,.11);
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-tr:#FF8E6E; --c-vent:#5FC9D6; --c-sol:#5FD98A; --c-net:#EEF1F5; --c-marg:#7AA9FF;
+      --risk:rgba(255,138,128,.15);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-l sub{font-size:.75em; line-height:0}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v b.sur{color:var(--c-marg)}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-s{display:flex; align-items:center; gap:3px; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap}
+  .m-s .dot{width:6px; height:6px; border-radius:50%; background:currentColor; flex:none}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .legend sub{font-size:.72em; line-height:0}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .sq{display:inline-block; width:7px; height:7px; border-radius:2px; flex:none}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-t sub{font-size:.72em; line-height:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .controls .sec-note{font-weight:500}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl label sub{font-size:.72em}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:17px;
+    line-height:2.05; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:13px; line-height:1.85; text-align:left; overflow-x:auto}
+  .roles{display:flex; flex-direction:column; gap:8px}
+  .roles dt{font-size:13px; font-weight:700}
+  .roles dd{font-size:13px; line-height:1.58; color:var(--text)}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .nw{white-space:nowrap}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+  }
+  @media (max-width: 339px){
+    .legend{font-size:8px; gap:1px 4px}
+    .sq{width:6px; height:6px}
+    .cap{font-size:8.5px}
+    .chart-head h2{font-size:11px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .sq{width:9px; height:9px}
+    canvas{height:235px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🌡️ 13장 온실 에너지수지</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="온실 열수지 핵심 지표">
+        <div class="m">
+          <span class="m-l">순 난방부하</span>
+          <span class="m-v"><b id="mNet">121</b><i>kW</i></span>
+          <span class="m-s" id="mNetSub">121 W/m²</span>
+        </div>
+        <div class="m">
+          <span class="m-l">일사 기여</span>
+          <span class="m-v"><b id="mSol">0</b><i>%</i></span>
+          <span class="m-s" id="mSolSub">일사 0 kW</span>
+        </div>
+        <div class="m">
+          <span class="m-l">피복 U값</span>
+          <span class="m-v"><b id="mU">4.0</b><i>W/m²·K</i></span>
+          <span class="m-s" id="mUSub">중간 단열</span>
+        </div>
+        <div class="m">
+          <span class="m-l">결로 여유</span>
+          <span class="m-v"><b id="mMarg">−7.9</b><i>K</i></span>
+          <span class="m-s bad" id="mMargSub">결로 위험</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneBalance">
+        <div class="chart-head">
+          <h2>열수지 분해 · kW</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sq" style="background:var(--c-tr)"></span>전도</span>
+            <span class="lg"><span class="sq" style="background:var(--c-vent)"></span>환기</span>
+            <span class="lg"><span class="sq" style="background:var(--c-sol)"></span>일사</span>
+            <span class="lg"><span class="sq" style="background:var(--c-net)"></span>순부하</span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="열수지 분해 가로 막대 차트. 전도·대류, 환기·침입, 일사 취득, 순 난방부하를 kW 단위로 비교합니다."></canvas>
+        <p class="cap">
+          <span id="cap1a">전도 114.4 + 환기 7.0 − 일사 0.0 kW</span>
+          <span id="cap1b">순 121.4 kW · 121 W/m²</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneOutdoor">
+        <div class="chart-head">
+          <h2>외기온별 부하·결로</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-net)"></span>순부하 kW</span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-marg)"></span>결로 여유 K</span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="외기온 -20도에서 35도 사이의 순 난방부하(kW) 곡선과 피복 표면-노점 온도차인 결로 여유(K) 곡선. 현재 외기온을 표시합니다."></canvas>
+        <p class="cap">
+          <span id="cap2a">노점 12.5 · 표면 4.6°C</span>
+          <span id="cap2b">결로 &lt;10.2°C · 난방 &lt;15.0°C</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="winter" aria-pressed="true"><span class="chip-i" aria-hidden="true">❄️</span><span>한겨울 야간</span></button>
+        <button type="button" class="chip" data-preset="spring" aria-pressed="false"><span class="chip-i" aria-hidden="true">☀️</span><span>봄철 맑은 낮</span></button>
+        <button type="button" class="chip" data-preset="curtain" aria-pressed="false"><span class="chip-i" aria-hidden="true">🧣</span><span>보온커튼 닫음</span></button>
+        <button type="button" class="chip" data-preset="vent" aria-pressed="false"><span class="chip-i" aria-hidden="true">💨</span><span>환기 과다</span></button>
+        <button type="button" class="chip" data-preset="double" aria-pressed="false"><span class="chip-i" aria-hidden="true">🪟</span><span>이중유리+커튼</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">13장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="tout">외기온 T<sub>out</sub></label>
+            <output id="toutOut" for="tout"></output>
+          </div>
+          <input class="rng" id="tout" type="range" min="-20" max="35" step="0.5" value="-5" aria-label="외기 온도, 섭씨">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sol">일사량 I</label>
+            <output id="solOut" for="sol"></output>
+          </div>
+          <input class="rng" id="sol" type="range" min="0" max="900" step="10" value="0" aria-label="지붕 위 일사량, 와트 매 제곱미터">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="tin">설정온도 T<sub>in</sub></label>
+            <output id="tinOut" for="tin"></output>
+          </div>
+          <input class="rng" id="tin" type="range" min="5" max="30" step="0.5" value="15" aria-label="실내 설정 온도, 섭씨">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="u">피복 U값</label>
+            <output id="uOut" for="u"></output>
+          </div>
+          <input class="rng" id="u" type="range" min="1.5" max="6.5" step="0.1" value="4.0" aria-label="피복 종합 열관류율, 와트 매 제곱미터 켈빈">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="n">환기횟수 n</label>
+            <output id="nOut" for="n"></output>
+          </div>
+          <input class="rng" id="n" type="range" min="0" max="10" step="0.1" value="0.3" aria-label="환기·침기 횟수, 시간당 공기 교환 횟수">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="rh">실내습도 RH</label>
+            <output id="rhOut" for="rh"></output>
+          </div>
+          <input class="rng" id="rh" type="range" min="40" max="95" step="1" value="85" aria-label="실내 상대습도, 퍼센트">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">아틀라스 랩 · 수식·근거</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">아틀라스 랩 13장 — 스마트농업 아틀라스 13장 13.1~13.3절의 온실 열수지·피복 U-value·일사 취득·결로(노점)·LED 광공학 수식을 슬라이더로 손조종합니다. 모든 숫자는 아래 식과 슬라이더 값으로 계산한 값이며 실측이 아닙니다.</p>
+
+        <h3>1. 온실 에너지수지 — 들어온 열과 나간 열 (13.2.1절)</h3>
+        <div class="formula" role="img" aria-label="Q sub s + Q = Q sub c + Q sub v">
+          <span class="t"><i>Q</i><sub>s</sub> + <i>Q</i> = <i>Q</i><sub>c</sub> + <i>Q</i><sub>v</sub></span>
+        </div>
+        <p class="note">Dimitropoulou et al.(2023)은 <i>Q</i><sub>s</sub> 태양복사 열이득, <i>Q</i> 기계적 난방·냉방, <i>Q</i><sub>c</sub> 피복재의 복사·전도·대류 손실, <i>Q</i><sub>v</sub> 환기 손실로 단순화했다. Sogbaike et al.(2026)은 공기 체적 수지를 <i>C</i><sub>air</sub> d<i>T</i><sub>air</sub>/d<i>t</i> = <i>Q</i><sub>solar</sub> + <i>Q</i><sub>heat</sub> − <i>Q</i><sub>trans</sub> − <i>Q</i><sub>vent</sub> − <i>Q</i><sub>rad</sub> − <i>Q</i><sub>lat</sub>로 세분화한다. 겨울 밤은 <i>Q</i><sub>solar</sub>≈0이므로 난방이 피복 손실(국내 연구 84.7~95.4%)과 침기를 메우고, 여름 낮은 일사 이득이 지배한다(표 13-8).</p>
+        <div class="formula" role="img" aria-label="Q trans = U A (Tin - Tout), Q vent = rho c p V (n/3600)(Tin - Tout), Q solar = tau I A f, Q net = Q trans + Q vent - Q solar">
+          <span class="t"><i>Q</i><sub>trans</sub> = <i>U</i> · <i>A</i> · (<i>T</i><sub>in</sub> − <i>T</i><sub>out</sub>)</span><br>
+          <span class="t"><i>Q</i><sub>vent</sub> = ρ<i>c</i><sub>p</sub><i>V</i> · <span class="frac"><span class="num"><i>n</i></span><span class="den">3600</span></span> · (<i>T</i><sub>in</sub> − <i>T</i><sub>out</sub>)</span><br>
+          <span class="t"><i>Q</i><sub>solar</sub> = τ · <i>I</i> · <i>A</i><sub>f</sub></span><br>
+          <span class="t"><i>Q</i><sub>net</sub> = <i>Q</i><sub>trans</sub> + <i>Q</i><sub>vent</sub> − <i>Q</i><sub>solar</sub></span>
+        </div>
+        <p class="note">단위는 W(화면은 kW). <b><i>Q</i><sub>net</sub> &gt; 0이면 난방 필요, &lt; 0이면 잉여</b>로 환기·냉각이 필요하다. 이 랩은 13.2.3절 <i>Q</i><sub>max</sub> 식과 같은 꼴의 현열 수지만 계산하며, 장파복사(<i>Q</i><sub>rad</sub>)·증발산 잠열(<i>Q</i><sub>lat</sub>)·기타 부하(<i>Q</i><sub>기타</sub>)는 생략한다. 기하·상수는 13.2.3절 계산 예 그대로다: 바닥 <i>A</i><sub>f</sub> = 1,000 m², 피복면적 <i>A</i> = 1,430 m²(측벽 126 m×3 m ≈ 378 + 지붕 ≈ 1,050), 체적 <i>V</i> = 3,500 m³, ρ = 1.2 kg m⁻³, <i>c</i><sub>p</sub> = 1.005 kJ kg⁻¹ K⁻¹(ρ<i>c</i><sub>p</sub> = 1.206 kJ m⁻³ K⁻¹).</p>
+
+        <h3>2. 피복 열관류율 U (13.1.3·13.2.2절 · 표 13-3)</h3>
+        <div class="formula" role="img" aria-label="U = 0.586 w + 2.955, R squared = 0.578">
+          <span class="t"><i>U</i> = 0.586 <i>w</i> + 2.955 &nbsp;(<i>R</i>² = 0.578)</span>
+        </div>
+        <p class="note">Kim et al.(2021)의 2겹 PE 필름 온실 회귀식(평균 U 3.69 W m⁻² K⁻¹). 풍속 <i>w</i> = 0.5 m s⁻¹ → 3.25, 2.0 m s⁻¹ → 4.13으로 바람이 세면 더 빨리 식는다. 표 13-3 값: 단층 유리 5.62 · PE 5.88 · PO 6.03 · PC 2겹 3.70 · 2겹 PE 온실 3.69 W m⁻² K⁻¹. <b>보온커튼은 3.63 → 2.87(−21%)</b>(Boyacı et al., 2023), Sogbaike et al.(2026)은 커튼으로 유효 U가 50~60% 낮아질 수 있다고 정리한다. 젖은 피복재는 U가 평균 16%(단층)·12%(2겹) 커진다(Stanghellini et al., 2012). 화면의 U는 복사·전도·대류·풍속·젖음을 모두 포함한 <b>종합 U</b>로 가정한다.</p>
+
+        <h3>3. 최대 난방부하 계산 예 (13.2.3절) — '한겨울 야간' 시나리오</h3>
+        <ul class="params">
+          <li><b>전도·대류·복사</b>: <i>Q</i><sub>trans</sub> = 4.0 × 1,430 × 20 = 114,400 W ≈ <b>114.4 kW</b></li>
+          <li><b>침기 현열</b>: <i>Q</i><sub>vent</sub> = 1.2 × 1.005 × 3,500 × (0.3/3600) × 20 ≈ <b>7.0 kW</b></li>
+          <li><b>합계</b>: <i>Q</i><sub>max</sub> ≈ <b>121.4 kW</b> → 단위면적당 <b>0.121 kW m⁻²</b></li>
+          <li><b>U를 6.0으로</b>(커튼 개방·필름 단층): 6.0 × 1,430 × 20 = 171.6 kW, 합계 178.6 kW → <b>+57.2 kW(+47%)</b></li>
+          <li>비교(13.2.2절): <i>V</i> 3,000 m³ · <i>n</i> 0.5 h⁻¹ · Δ<i>T</i> 15 K → 약 7.5 kW</li>
+        </ul>
+
+        <h3>4. 환기·침입 열손실 (13.2.2절)</h3>
+        <p class="note">환기율 <i>n</i>은 시간당 공기 교환 횟수(ACH, h⁻¹)다. 이 랩의 3,500 m³ 온실에서 1 ACH·1 K당 1.17 kW다. <b>0.3 h⁻¹ → 7.0 kW, 5.0 h⁻¹ → 117.3 kW</b>(Δ<i>T</i> 20 K). 자연환기는 부력(굴뚝)·풍력으로 일어나며, Akrami et al.(2020)은 측면 환기창이 없으면 단동 온실 온도가 거의 10 K까지 오른다고 보고했다.</p>
+
+        <h3>5. 일사 취득과 일사 기여 (13.1.2·13.2.1절)</h3>
+        <div class="formula" role="img" aria-label="일사 기여 퍼센트 = Q solar 나누기 (Q trans + Q vent) 곱하기 100">
+          <span class="t">일사 기여 = <span class="frac"><span class="num"><i>Q</i><sub>solar</sub></span><span class="den"><i>Q</i><sub>trans</sub> + <i>Q</i><sub>vent</sub></span></span> × 100%</span>
+        </div>
+        <p class="note"><b>τ = 0.65</b>는 표 13-2의 일사투과율(유리 82.5%, PE 89.6%, PO 89.4%)과 SHGC(유리 0.86, PE·PO 0.90, ETFE 0.93, PC 2겹 0.54), Kempkes et al.(2018)의 벤로형 겨울 PAR 투과율 72.9~75.6%·골조 차단 약 10%포인트를 참고한 실습 대표값이다. 일사 기여가 100%를 넘으면 <i>Q</i><sub>net</sub> &lt; 0(잉여)으로 환기·차광이 필요하다. Park et al.(2021)에서 내부 차광 40·50·60%는 여름 냉방부하를 27.4·29.3·31.5% 줄였고, 30℃ 24시간 설정은 −26.1%였다.</p>
+
+        <h3>6. 노점온도와 결로 여유 (13.1.5절 · 13.5.2절)</h3>
+        <div class="formula" role="img" aria-label="e s(T) = 0.6108 exp(17.27 T / (T + 237.3)) kPa; e a = e s(T in) × RH/100; T d = 237.3 ln(e a/0.6108) / (17.27 − ln(e a/0.6108))">
+          <span class="t"><i>e</i><sub>s</sub>(<i>T</i>) = 0.6108 exp( <span class="frac"><span class="num">17.27 <i>T</i></span><span class="den"><i>T</i> + 237.3</span></span> ) [kPa]</span><br>
+          <span class="t"><i>e</i><sub>a</sub> = <i>e</i><sub>s</sub>(<i>T</i><sub>in</sub>) · RH/100</span><br>
+          <span class="t"><i>T</i><sub>d</sub> = <span class="frac"><span class="num">237.3 · ln(<i>e</i><sub>a</sub>/0.6108)</span><span class="den">17.27 − ln(<i>e</i><sub>a</sub>/0.6108)</span></span></span>
+        </div>
+        <div class="formula" role="img" aria-label="T si = T in − (U / h i)(T in − T out), 결로 여유 = T si − T d">
+          <span class="t"><i>T</i><sub>si</sub> = <i>T</i><sub>in</sub> − <span class="frac"><span class="num"><i>U</i></span><span class="den"><i>h</i><sub>i</sub></span></span>(<i>T</i><sub>in</sub> − <i>T</i><sub>out</sub>)</span><br>
+          <span class="t">결로 여유 = <i>T</i><sub>si</sub> − <i>T</i><sub>d</sub></span>
+        </div>
+        <p class="note"><i>e</i><sub>s</sub>는 Tetens식(13.5.2절 VPD 식과 같은 식)이고, <i>T</i><sub>d</sub>는 수증기압 <i>e</i><sub>a</sub>가 포화수증기압과 같아지는 온도다. <i>T</i><sub>si</sub>는 피복재 <b>안쪽 표면온도</b>로, 표면 열저항 <i>R</i><sub>si</sub> = 0.13 m² K W⁻¹(ISO 6946) → <i>h</i><sub>i</sub> = 7.7 W m⁻² K⁻¹을 쓴다. <b>결로 여유 ≤ 0이면 표면온도가 노점 아래라 결로가 생긴다.</b> 예: 15℃·RH 85% → <i>e</i><sub>s</sub> 1.705, <i>e</i><sub>a</sub> 1.450 kPa → <i>T</i><sub>d</sub> 12.5℃; U 4.0·Δ<i>T</i> 20 K → <i>T</i><sub>si</sub> = 15 − (4.0/7.7)×20 = 4.6℃ → 여유 −7.9 K. 15℃에서 RH 60·70·80·85·90%의 노점은 7.3·9.6·11.6·12.5·13.4℃다.</p>
+        <p class="note"><b>결로의 정량 효과(13.1.5절)</b>: 젖지 않는 필름의 반구형 물방울은 투과율을 최대 40% 떨어뜨리고(Jaffrin &amp; Makhlouf, 1990), 방적제 없는 LDPE는 결로 시 총투과율이 최대 25% 줄며(Pollet &amp; Pieters, 2002), 평균 투과율 9% 감소·젖은 U 12~16% 증가(Stanghellini et al., 2012)가 보고됐다. Low-E 코팅은 결로 시 성능이 떨어지고(Zhang et al., 2026), 결로수는 잿빛곰팡이 같은 병원균을 옮긴다. 관리: 환기·난방·공기 순환 팬·커튼 아래 틈·제습 열펌프·거터 배수·방적(AD)/방습(AF) 필름.</p>
+
+        <h3>7. (참고) 13.3절 LED 광공학 — 수식과 확인한 수치</h3>
+        <div class="formula" role="img" aria-label="DLI sun = (J/cm2)/100 × 2.15 × tau, DLI lamp = 시간 × PPFD × 3600 / 1e6, PPE = PPF / P">
+          <span class="t">DLI<sub>sun</sub> = <span class="frac"><span class="num">J cm⁻²</span><span class="den">100</span></span> × 2.15 × τ<sub>cover</sub></span><br>
+          <span class="t">DLI<sub>lamp</sub> = <span class="frac"><span class="num">광주기(h) × PPFD × 3600</span><span class="den">10⁶</span></span></span><br>
+          <span class="t">PPE = <span class="frac"><span class="num">PPF</span><span class="den"><i>P</i><sub>elec</sub></span></span> [μmol J⁻¹]</span>
+        </div>
+        <p class="note"><b>예</b>: PPFD 200 μmol m⁻² s⁻¹ × 16 h = 11.52 mol m⁻² d⁻¹(13.3.1절). PPF 1,000 μmol s⁻¹ ÷ 400 W = 2.5 μmol J⁻¹(13.3.2절). <b>이론 상한</b>: 660 nm 광자 1 mol ≈ 181 kJ → 5.5 μmol J⁻¹; 450 nm ≈ 266 kJ → 3.8. Kusuma et al.(2020): LED 이론 효율 청색 93%·백색 76%·적색 81%, 네 손실(전류·열·구동기·광학)을 곱한 등기구 실질 상한 <b>3.4(백색+적색)~4.1(청색+적색)</b>, 방수·방습 커버 시 약 10%↓. 시장 등기구 70%가 2.0~3.0 μmol J⁻¹(Paucek et al., 2020), HPS 1.52~1.59(Shelford &amp; Both, 2021).</p>
+        <p class="note"><b>방열·수명</b>: <i>T</i><sub>j</sub> = <i>T</i><sub>a</sub> + <i>P</i><sub>heat</sub>·<i>R</i><sub>j−a</sub>, <i>P</i><sub>heat</sub> = <i>P</i><sub>elec</sub>(1 − η<sub>rad</sub>) → 30 W·광 50%면 열 15 W, <i>R</i><sub>j−a</sub> 4 K W⁻¹·주위 30℃에서 <i>T</i><sub>j</sub> = 90℃(13.3.4절). Paucek et al.(2020): <b>L90 ≈ 45,000 h · L70 ≈ 60,000 h</b>(10%·30% 광출력 감소), 수명 데이터 공개 제조사의 45%가 기준 미표기. 원적색 비율 FR/(R+FR)은 총 광자의 20% 미만 권고(Zhen et al., 2021); 협대역 R:FR은 HPS 2.8~3.0, 백색 LED 12.6(Shelford &amp; Both, 2021).</p>
+
+        <h3>8. 이 랩의 실습 가정과 한계</h3>
+        <ul class="params">
+          <li><b>정상상태(열용량·축열 없음)</b> — 공기·구조물의 <i>C</i><sub>air</sub> d<i>T</i>/d<i>t</i> 항은 계산하지 않는다. 장파복사·증발산 잠열·문 개방·설비 부하·기타 부하(<i>Q</i><sub>기타</sub>)·보일러 효율은 제외한 현열 수지이며 단일 구역 평균으로 본다.</li>
+          <li><b>고정 상수</b>: <i>A</i><sub>f</sub> 1,000 m² · <i>A</i> 1,430 m² · <i>V</i> 3,500 m³ · ρ<i>c</i><sub>p</sub> 1.206 kJ m⁻³ K⁻¹ · τ 0.65 · <i>h</i><sub>i</sub> 7.7 W m⁻² K⁻¹ — 13.2.3절 계산 예와 문헌값을 바탕으로 정한 실습용 가정이다.</li>
+          <li><b>RH는 환기와 독립된 슬라이더</b> — 수증기 수지(발산·환기·응축) 모형을 넣지 않았다. 시나리오별 RH는 가정값(한겨울 85%, 봄철 65%, 보온커튼 85%, 환기 과다 60%, 이중유리+커튼 65%)이다.</li>
+          <li><b>시나리오</b>: '한겨울 야간'은 13.2.3절 계산 예(U 4.0·n 0.3·Δ<i>T</i> 20 K)를 그대로 재현한다(121.4 kW·0.121 kW m⁻²). '보온커튼 닫음'은 Boyacı et al.(2023)의 2.87을 슬라이더 눈금(0.1)에 맞춘 2.9, '이중유리+커튼'은 2겹 PC 4.8(Stanghellini 기준)에서 커튼 저감 50~60%(Sogbaike et al., 2026)를 적용한 U 2.0이다. 13.2.3절의 4.0은 '가정'이라 밝힌 값으로, 표 13-3의 보온커튼 쌍(2.87/3.63)과는 다른 조건이다.</li>
+          <li><b>검증</b>: 차트와 배지의 모든 숫자는 위 식으로 현재 슬라이더에서 계산한 값이며 실측 데이터가 아니다. 외기온별 곡선은 외기온만 −20~35℃로 바꾼 정상상태 결과다.</li>
+        </ul>
+
+        <h3>9. 원고 대조 메모 — 확인이 필요한 수치</h3>
+        <ul class="params">
+          <li>13.2.2절 “풍속 0.5 m s⁻¹에서 U 약 3.4” — 회귀식 <i>U</i> = 0.586<i>w</i> + 2.955로는 <b>3.25</b>(심화 13-A 연습 67 정답도 3.25)이며 3.4는 <i>w</i> ≈ 0.76 m s⁻¹의 값이다. 2.0 m s⁻¹는 4.13(원고 4.1)으로 맞다.</li>
+          <li>13.2.3절 “보온커튼 닫음 U 4.0 · 개방 6.0” — 표 13-3의 보온커튼 쌍은 2.87(닫힘)/3.63(없음)이고 6.0은 단층 필름(PE 5.88·PO 6.03) 값이다. 본문이 '가정'임은 밝혔으나 표 수치와 정렬되지 않는다.</li>
+          <li>13.2.3절 “1,000 m²(30 m × 33 m)” — 30 × 33 = 990 m²(둘레 126 m는 30 × 33 기준). 반올림 차이다.</li>
+          <li>13.3.4절 본문 “전기의 50~70%는 여전히 열” — 같은 절 원문 근거 상자는 “입력 전력의 50~70%를 빛으로”. Adhikari et al.(2020) 원문은 “LED chips convert about 50–70% of the input power into light, and the remaining power is dissipated as heat”이므로 본문 서술이 반대다.</li>
+          <li>13.3.4절 그림 13-22 판독 “660 nm 이론 최대 5.2, 25℃ 4.2 → 120℃ 3.5” — Kusuma et al.(2020) Fig. 3 표는 660 nm ≈3.8→3.3(120℃), 이론 최대 5.5(5.52); 4.2→3.6은 730 nm 원적색 곡선이다. 청색 3.0→2.7(원고 2.5), 백색 2.3→2.0(원고 1.9).</li>
+          <li>13.3.5절 “L80 기준 약 60,000시간” — Paucek et al.(2020)은 “10%·30% 광출력 감소가 45,000 h·60,000 h” → <b>L90 45,000 h · L70 60,000 h</b>다.</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 아틀라스 13장 — 13.1절(표 13-2·13-3·13-4), 13.2절(13.2.1~13.2.4절·표 13-8~13-10), 13.3절(13.3.1~13.3.5절·표 13-13~13-17), 13.5.2절(Tetens식), 심화 13-A·13-C·13-D. 원논문: Dimitropoulou et al.(2023); Sogbaike et al.(2026); Kim et al.(2021); Boyacı et al.(2023); Park et al.(2021); Kempkes et al.(2018); Rasheed et al.(2019); Stanghellini et al.(2012); Jaffrin &amp; Makhlouf(1990); Pollet &amp; Pieters(2002); Palmitessa et al.(2021); Kusuma et al.(2020); Paucek et al.(2020); Shelford &amp; Both(2021); Zhen et al.(2021); Adhikari et al.(2020). 아틀라스 랩의 기하·τ·<i>h</i><sub>i</sub>·RH 설정과 시나리오 값은 실습용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 상수 (13.2.3절 계산 예 · 실습 가정) ---------- */
+  var M = {
+    AF: 1000, AC: 1430, V: 3500,          /* 바닥 1,000 m² · 피복 1,430 m² · 체적 3,500 m³ */
+    RCP: 1.206,                           /* ρ c_p = 1.2 × 1.005 kJ m⁻³ K⁻¹ */
+    TAU: 0.65,                            /* 일사취득 실습 대표값 (13.1.2·Kempkes 2018) */
+    HIN: 7.7,                             /* 실내 표면 열전달계수 W m⁻² K⁻¹ (R_si 0.13) */
+    XLO: -20, XHI: 35                     /* 외기온 곡선 범위 ℃ */
+  };
+
+  /* ---------- 노점 (Tetens, 13.5.2절) ---------- */
+  function esKpa(t){ return 0.6108 * Math.exp(17.27 * t / (t + 237.3)); }
+  function dewPoint(t, rh){
+    var ea = esKpa(t) * rh / 100;
+    var l = Math.log(ea / 0.6108);
+    return 237.3 * l / (17.27 - l);
+  }
+
+  /* ---------- 계산 ---------- */
+  function compute(st){
+    var r = {};
+    r.dT = st.tin - st.tout;
+    r.qtr = st.u * M.AC * r.dT / 1000;                  /* kW */
+    r.qv  = M.RCP * M.V * (st.n / 3600) * r.dT;         /* kW */
+    r.qs  = M.TAU * st.sol * M.AF / 1000;               /* kW */
+    r.qloss = r.qtr + r.qv;
+    r.qnet = r.qloss - r.qs;                            /* kW */
+    r.qm = r.qnet / M.AF * 1000;                        /* W m⁻² */
+    r.fsol = r.qloss > 1 ? (r.qs / r.qloss * 100) : (r.qs > 0.05 ? 100 : 0);
+    r.td = dewPoint(st.tin, st.rh);
+    r.tsi = st.tin - (st.u / M.HIN) * r.dT;
+    r.marg = r.tsi - r.td;
+    return r;
+  }
+  /* 외기온 t에서의 순부하(kW)·결로 여유(K) — 다른 슬라이더 고정 */
+  function netAt(t){
+    var kLoss = state.u * M.AC / 1000 + M.RCP * M.V * state.n / 3600;
+    return kLoss * (state.tin - t) - M.TAU * state.sol * M.AF / 1000;
+  }
+  function margAt(t){
+    var td = dewPoint(state.tin, state.rh);
+    return (state.tin - td) - (state.u / M.HIN) * (state.tin - t);
+  }
+
+  /* ---------- 시나리오 ---------- */
+  var PRESETS = {
+    winter:  { tout: -5,  sol: 0,   tin: 15, u: 4.0, n: 0.3, rh: 85 },
+    spring:  { tout: 15,  sol: 500, tin: 20, u: 4.0, n: 8.0, rh: 65 },
+    curtain: { tout: -5,  sol: 0,   tin: 15, u: 2.9, n: 0.3, rh: 85 },
+    vent:    { tout: -5,  sol: 0,   tin: 15, u: 4.0, n: 5.0, rh: 60 },
+    double:  { tout: -5,  sol: 0,   tin: 15, u: 2.0, n: 0.3, rh: 65 }
+  };
+  var KEYS = ['tout', 'sol', 'tin', 'u', 'n', 'rh'];
+  function copyPreset(key){
+    var p = PRESETS[key], s = { preset: key };
+    for (var i = 0; i < KEYS.length; i++) s[KEYS[i]] = p[KEYS[i]];
+    return s;
+  }
+  var state = copyPreset('winter');
+  var STD = compute(PRESETS.winter);
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function minus(s){ return String(s).replace('-', '−'); }
+  function f1(v){ return minus((Math.round(v * 10) / 10).toFixed(1)); }
+  function f2(v){ return minus(v.toFixed(2)); }
+  function round0(v){ return (v < 0 ? -1 : 1) * Math.round(Math.abs(v)); }
+  function comma(v){
+    var s = String(Math.abs(round0(v)));
+    return (v < 0 ? '−' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function fmtKw(v){   /* 지표 배지용: 100 이상은 정수(+천단위), 미만은 1자리 */
+    if (Math.abs(v) < 0.05) return '0';
+    return Math.abs(v) >= 100 ? comma(v) : f1(v);
+  }
+  function fmtBar(v){  /* 막대 값 라벨 */
+    if (Math.abs(v) < 0.05) return '0';
+    return Math.abs(v) >= 100 ? comma(v) : f1(v);
+  }
+  function fmtArea(v){ return Math.abs(v) >= 100 ? comma(v) : f1(v); }
+  function axisTick(v){ /* 축 눈금 */
+    if (Math.abs(v) < 0.05) return '0';
+    if (Math.abs(v) >= 1000) return comma(v);
+    if (Math.abs(v) >= 10) return minus(String(Math.round(v)));
+    return f1(v);
+  }
+  function fmtPct(p){
+    if (p >= 1000) return '999+';
+    if (p >= 99.5 && p < 100.5) return '100';
+    return String(Math.round(p));
+  }
+  function fmtTick(v){
+    if (Math.abs(v) >= 10) return minus(String(Math.round(v)));
+    var s = (Math.round(v * 10) / 10).toString();
+    return minus(s);
+  }
+  function uWord(u){
+    if (u < 2.5) return '고단열';
+    if (u < 3.5) return '보온커튼급';
+    if (u < 4.5) return '중간 단열';
+    if (u < 5.5) return '다겹·PC급';
+    return '단층 필름급';
+  }
+  function margWord(m){
+    if (m <= 0) return { t: '결로 위험', cls: 'bad' };
+    if (m < 2) return { t: '결로 주의', cls: 'warn' };
+    return { t: '여유', cls: 'ok' };
+  }
+  function niceStep(x){
+    if (x <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(x)));
+    var n = x / p;
+    var c = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < c.length; i++) if (n <= c[i] + 1e-9) return c[i] * p;
+    return 10 * p;
+  }
+  function niceCeil(v){
+    if (v <= 0) return 0;
+    var s = niceStep(v / 3);
+    return Math.ceil(v / s - 1e-9) * s;
+  }
+  function niceFloor(v){
+    if (v >= 0) return 0;
+    var s = niceStep(-v / 3);
+    return -Math.ceil(-v / s - 1e-9) * s;
+  }
+
+  /* ---------- 해설 ---------- */
+  function whyPreset(r, st, key){
+    var src = ' 근거: 스마트농업 아틀라스 13장 ';
+    if (key === 'winter') {
+      return '한겨울 야간 — 전도·대류 ' + f1(r.qtr) + ' + 침기 ' + f1(r.qv) + ' − 일사 ' + f1(r.qs) + ' = 순 난방부하 ' +
+        f1(r.qnet) + ' kW(' + fmtArea(r.qm) + ' W/m²)로 13.2.3절 계산 예와 같습니다. U ' + f1(st.u) + '이면 피복 표면 ' + f1(r.tsi) +
+        '°C가 노점 ' + f1(r.td) + '°C보다 ' + f1(-r.marg) + ' K 낮아 결로 위험(RH ' + st.rh + '%).' + src +
+        '13.2.2~13.2.3절·13.1.5절 — Q_trans=U·A·ΔT, Q_vent=ρc_pV(n/3600)ΔT, Q_solar=τIA_f, T_si=T_in−(U/h_i)ΔT, Tetens 노점식.';
+    }
+    if (key === 'spring') {
+      var ratio = r.qloss > 0 ? r.qs / r.qloss : 0;
+      return '봄철 맑은 낮 — 일사 ' + f1(r.qs) + ' kW(τ 0.65·I ' + st.sol + '·A_f 1,000)가 손실 ' + f1(r.qloss) + ' kW(전도 ' + f1(r.qtr) +
+        ' + 환기 ' + f1(r.qv) + ')의 ' + f1(ratio) + '배라 순부하 ' + f1(r.qnet) + ' kW(잉여 ' + fmtArea(-r.qm) + ' W/m²) — 난방 대신 환기·차광이 필요합니다. RH ' +
+        st.rh + '%면 노점 ' + f1(r.td) + '°C < 표면 ' + f1(r.tsi) + '°C로 결로 여유 +' + f1(r.marg) + ' K.' + src +
+        '13.2.1절(Q_s=τIS)·13.1.2절(SHGC)·13.2.4절(차광 40~60%로 냉방부하 27.4~31.5%↓).';
+    }
+    if (key === 'curtain') {
+      var cut = (1 - r.qnet / STD.qnet) * 100;
+      return '보온커튼 닫음 — U 4.0 → ' + f1(st.u) + ' W/m²·K(Boyacı et al., 2023: 3.63 → 2.87, −21%)로 피복 손실 ' + f1(r.qtr) +
+        ' kW, 순부하 ' + f1(r.qnet) + ' kW(−' + f1(cut) + '%). 그래도 표면 ' + f1(r.tsi) + '°C < 노점 ' + f1(r.td) + '°C(−' + f1(-r.marg) +
+        ' K)라 결로 위험은 남습니다.' + src + '13.1.4절·13.2.2절·표 13-3.';
+    }
+    if (key === 'vent') {
+      var share = r.qloss > 0 ? r.qv / r.qloss * 100 : 0;
+      return '환기 과다 — 침기 0.3 → ' + f1(st.n) + ' h⁻¹로 환기 손실 ' + f1(r.qv) + ' kW(전체 손실의 ' + f1(share) + '%), 순부하 ' + f1(r.qnet) +
+        ' kW(한겨울의 ' + f1(r.qnet / STD.qnet) + '배)입니다. 시나리오의 RH ' + st.rh + '%(환기로 건조해진 가정)에서 노점 ' + f1(r.td) +
+        '°C·표면 ' + f1(r.tsi) + '°C로 결로 여유는 −' + f1(-r.marg) + ' K로 줄지만 열손실이 크게 늘어납니다.' + src +
+        '13.2.2절·13.1.5절(환기는 말리고 다시 데우는 맞교환).';
+    }
+    if (key === 'double') {
+      return '이중유리+커튼 — 2겹 PC U 4.8에서 보온커튼을 더한 U ' + f1(st.u) + ' W/m²·K(커튼으로 유효 U 50~60%↓, Sogbaike et al., 2026)이면 피복 손실 ' +
+        f1(r.qtr) + ' kW·순부하 ' + f1(r.qnet) + ' kW(' + fmtArea(r.qm) + ' W/m²)이고, 노점 ' + f1(r.td) + '°C < 표면 ' + f1(r.tsi) +
+        '°C로 결로 여유 +' + f1(r.marg) + ' K — 처음으로 결로를 피합니다.' + src + '13.1.3~13.1.5절·13.2.3절·표 13-3.';
+    }
+    return '';
+  }
+  function autoWhy(r, st){
+    var s = '직접 설정 — 전도·대류 ' + f1(r.qtr) + ' + 환기 ' + f1(r.qv) + ' − 일사 ' + f1(r.qs) + ' = 순 난방부하 ' + f1(r.qnet) +
+      ' kW(' + fmtArea(r.qm) + ' W/m²), 일사 기여 ' + fmtPct(r.fsol) + '%, U ' + f1(st.u) + ' W/m²·K, 표면 ' + f1(r.tsi) + '°C vs 노점 ' + f1(r.td) +
+      '°C → 결로 여유 ' + f1(r.marg) + ' K.';
+    if (r.qnet < -0.05) s += ' 일사가 손실보다 커 잉여(환기·냉각 필요).';
+    if (st.n >= 3) s += ' 환기 ' + f1(st.n) + ' h⁻¹로 열손실이 큽니다.';
+    s += ' 근거: 스마트농업 아틀라스 13장 13.2.1~13.2.3절·13.1.5절 — Q_net=UAΔT+ρc_pV(n/3600)ΔT−τIA_f, T_si=T_in−(U/h_i)ΔT, Tetens 노점식.';
+    return s;
+  }
+  function whyFull(r){
+    return (state.preset && PRESETS[state.preset]) ? whyPreset(r, state, state.preset) : autoWhy(r, state);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    var netTxt = f1(r.qnet);
+    if (Math.abs(r.qnet) >= 100) netTxt = comma(r.qnet);
+    el('mNet').textContent = netTxt;
+    el('mNet').className = r.qnet < -0.05 ? 'sur' : '';
+    el('mNetSub').textContent = r.qnet < -0.05 ? ('잉여 ' + fmtArea(-r.qm) + ' W/m²') : (fmtArea(r.qm) + ' W/m²');
+
+    el('mSol').textContent = fmtPct(r.fsol);
+    el('mSolSub').textContent = '일사 ' + fmtKw(r.qs) + ' kW';
+
+    el('mU').textContent = f1(state.u);
+    el('mUSub').textContent = uWord(state.u);
+
+    el('mMarg').textContent = f1(r.marg);
+    var mw = margWord(r.marg);
+    el('mMargSub').textContent = mw.t;
+    el('mMargSub').className = 'm-s ' + mw.cls;
+  }
+  function paintCaps(r){
+    el('cap1a').textContent = '전도 ' + f1(r.qtr) + ' + 환기 ' + f1(r.qv) + ' − 일사 ' + f1(r.qs) + ' kW';
+    el('cap1b').textContent = '순 ' + fmtKw(r.qnet) + ' kW · ' + fmtArea(r.qm) + ' W/m²';
+    el('cap2a').textContent = '노점 ' + f1(r.td) + ' · 표면 ' + f1(r.tsi) + '°C';
+    var kLoss = state.u * M.AC / 1000 + M.RCP * M.V * state.n / 3600;
+    var parts = [];
+    var xCond = state.tin - (state.tin - r.td) * M.HIN / state.u;
+    if (xCond <= M.XLO) parts.push('결로 없음');
+    else if (xCond >= M.XHI) parts.push('항상 결로 위험');
+    else parts.push('결로 <' + f1(xCond) + '°C');
+    if (kLoss > 1e-6) {
+      var xZero = state.tin - r.qs / kLoss;
+      if (xZero <= M.XLO) parts.push('난방 불필요');
+      else if (xZero >= M.XHI) parts.push('항상 난방');
+      else parts.push('난방 <' + f1(xZero) + '°C');
+    }
+    el('cap2b').textContent = parts.join(' · ');
+  }
+  function paintWhy(r){
+    el('whyText').textContent = whyFull(r);
+  }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function syncInputs(){
+    el('tout').value = state.tout;
+    el('sol').value = state.sol;
+    el('tin').value = state.tin;
+    el('u').value = state.u;
+    el('n').value = state.n;
+    el('rh').value = state.rh;
+    KEYS.forEach(function(id){ setFill(el(id)); });
+    el('toutOut').innerHTML = f1(state.tout) + ' <i>°C</i>';
+    el('solOut').innerHTML = comma(state.sol) + ' <i>W/m²</i>';
+    el('tinOut').innerHTML = f1(state.tin) + ' <i>°C</i>';
+    el('uOut').innerHTML = f1(state.u) + ' <i>W/m²·K</i>';
+    el('nOut').innerHTML = f1(state.n) + ' <i>h⁻¹</i>';
+    el('rhOut').innerHTML = state.rh + ' <i>%</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['tr', 'vent', 'sol', 'net', 'marg', 'grid', 'ann', 'axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    ['text', 'quiet', 'card', 'ok', 'warn', 'bad', 'risk'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* 왼쪽 차트: 열수지 분해 — 가로 막대 4개 (전도 · 환기 · 일사 · 순부하) */
+  function drawBalance(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 8.5 : 10.5;
+    var L = nar ? 30 : 46, R = nar ? 38 : 56, Tp = nar ? 5 : 10, B = nar ? 14 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var rows = [
+      { lab: '전도',  v: Math.abs(res.qtr),  sgn: '',  col: C.tr },
+      { lab: '환기',  v: Math.abs(res.qv),   sgn: '',  col: C.vent },
+      { lab: '일사',  v: res.qs,             sgn: res.qs > 0.05 ? '−' : '', col: C.sol },
+      { lab: '순부하', v: Math.abs(res.qnet), sgn: res.qnet < -0.05 ? '−' : '', col: C.net }
+    ];
+    var vmax = 0;
+    for (i = 0; i < rows.length; i++) if (rows[i].v > vmax) vmax = rows[i].v;
+    var top = niceCeil(vmax * 1.02);
+    if (top <= 0) top = 1;
+    var X = function(v){ return L + Math.min(v, top) / top * pw; };
+
+    /* 세로 격자 + x 눈금 */
+    var ticks = [0, top / 2, top];
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.lineWidth = 1;
+    for (i = 0; i < ticks.length; i++){
+      var tv = ticks[i], tx = X(tv);
+      if (tv > 0){
+        ctx.strokeStyle = C.grid;
+        ctx.beginPath(); ctx.moveTo(tx, Tp); ctx.lineTo(tx, Tp + ph); ctx.stroke();
+      }
+      ctx.fillStyle = C.quiet;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = tv === 0 ? 'left' : (tv >= top ? 'right' : 'center');
+      ctx.fillText(axisTick(tv), tx, H - B + (nar ? 3 : 5));
+    }
+    /* x=0 축 */
+    ctx.strokeStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(L, Tp); ctx.lineTo(L, Tp + ph); ctx.stroke();
+
+    var n = rows.length, rh = ph / n, bh = nar ? 11 : 26;
+    for (i = 0; i < n; i++){
+      var row = rows[i];
+      var cy = Tp + rh * (i + 0.5);
+      var bw = row.v > 0.05 ? Math.max(1.5, X(row.v) - L) : 0;
+      if (bw > 0){
+        ctx.fillStyle = row.col;
+        roundRectPath(ctx, L, cy - bh / 2, bw, bh, nar ? 2.5 : 5);
+        ctx.fill();
+      }
+      /* 행 이름 */
+      ctx.fillStyle = C.quiet;
+      ctx.font = '700 ' + fs + 'px ' + FONT;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(row.lab, L - (nar ? 4 : 6), cy + 0.5);
+      /* 값 */
+      var val = row.sgn + fmtBar(row.v);
+      ctx.font = '600 ' + fs + 'px ' + FONT;
+      var tw = ctx.measureText(val).width;
+      if (L + bw + 3 + tw <= W - 1){
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'left';
+        ctx.fillText(val, L + bw + 3, cy + 0.5);
+      } else {
+        ctx.fillStyle = C.card;
+        ctx.textAlign = 'right';
+        ctx.fillText(val, L + bw - 3, cy + 0.5);
+      }
+    }
+  }
+
+  /* 오른쪽 차트: 외기온에 따른 순 난방부하(kW)와 결로 여유(K) */
+  function drawOutdoor(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 8 : 10.5;
+    var L = nar ? 27 : 42, R = nar ? 22 : 36, Tp = nar ? 5 : 10, B = nar ? 15 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var X0 = M.XLO, X1 = M.XHI;
+    var X = function(t){ return L + (Math.min(Math.max(t, X0), X1) - X0) / (X1 - X0) * pw; };
+
+    var qA = netAt(X0), qB = netAt(X1);
+    var qhi = niceCeil(Math.max(qA, qB, 0)), qlo = niceFloor(Math.min(qA, qB, 0));
+    if (qhi - qlo < 1e-6){ qhi = 1; qlo = 0; }
+    var mA = margAt(X0), mB = margAt(X1);
+    var mhi = niceCeil(Math.max(mA, mB, 0)), mlo = niceFloor(Math.min(mA, mB, 0));
+    if (mhi - mlo < 1e-6){ mhi = 1; mlo = 0; }
+    var YQ = function(v){ return Tp + (qhi - v) / (qhi - qlo) * ph; };
+    var YM = function(v){ return Tp + (mhi - v) / (mhi - mlo) * ph; };
+
+    /* 결로 위험 음영: 결로 여유 < 0 → 외기온 < T* */
+    var xCond = state.tin - (state.tin - res.td) * M.HIN / state.u;
+    if (xCond > X0){
+      var xr = X(Math.min(xCond, X1));
+      ctx.fillStyle = C.risk;
+      ctx.fillRect(L, Tp, Math.max(0, xr - L), ph);
+      if (xr - L > 26){
+        ctx.font = '700 ' + (nar ? 7.5 : 9.5) + 'px ' + FONT;
+        var rtxt = '결로 위험';
+        var rtw = ctx.measureText(rtxt).width;
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        ctx.fillStyle = C.card;
+        roundRectPath(ctx, L + 1, Tp + 1, rtw + 4, nar ? 11 : 13, 3);
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = C.bad;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(rtxt, L + 3, Tp + 2);
+      }
+    }
+
+    /* 가로 격자 + 좌(Q) 눈금 */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textBaseline = 'middle';
+    var qt = (qhi > 0 && qlo < 0) ? [qhi, 0, qlo] : (qhi > 0 ? [qhi, 0] : [0, qlo]);
+    for (i = 0; i < qt.length; i++){
+      var qv = qt[i], qy = YQ(qv);
+      ctx.strokeStyle = qv === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, qy); ctx.lineTo(L + pw, qy); ctx.stroke();
+      ctx.fillStyle = C.quiet; ctx.textAlign = 'right';
+      ctx.fillText(fmtTick(qv), L - (nar ? 3 : 6), qy);
+    }
+    /* 우측(결로 여유) 눈금 + 0선 */
+    var mt = (mhi > 0 && mlo < 0) ? [mhi, 0, mlo] : (mhi > 0 ? [mhi, 0] : [0, mlo]);
+    for (i = 0; i < mt.length; i++){
+      var mv = mt[i], my = YM(mv);
+      if (mv !== 0){
+        ctx.save(); ctx.strokeStyle = C.marg; ctx.globalAlpha = 0.22; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(L, my); ctx.lineTo(L + pw, my); ctx.stroke(); ctx.restore();
+      } else {
+        ctx.save(); ctx.strokeStyle = C.marg; ctx.globalAlpha = 0.55; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(L, my); ctx.lineTo(L + pw, my); ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = C.marg; ctx.textAlign = 'left';
+      ctx.fillText(fmtTick(mv), L + pw + (nar ? 3 : 6), my);
+    }
+    /* x 눈금 */
+    ctx.fillStyle = C.quiet;
+    ctx.textBaseline = 'top';
+    var xt = [X0, 0, 20];
+    for (i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : 'center';
+      ctx.fillText(minus(String(xt[i])), X(xt[i]), H - B + (nar ? 3 : 5));
+    }
+
+    /* 곡선 (클립) */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+
+    /* 순부하 kW */
+    ctx.strokeStyle = C.net; ctx.lineWidth = nar ? 1.9 : 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (i = 0; i <= 55; i++){
+      var t = X0 + (X1 - X0) * i / 55;
+      var qx = X(t), qy2 = YQ(netAt(t));
+      if (i === 0) ctx.moveTo(qx, qy2); else ctx.lineTo(qx, qy2);
+    }
+    ctx.stroke();
+
+    /* 결로 여유 K */
+    ctx.strokeStyle = C.marg; ctx.lineWidth = nar ? 1.9 : 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (i = 0; i <= 55; i++){
+      var t2 = X0 + (X1 - X0) * i / 55;
+      var mx = X(t2), my2 = YM(margAt(t2));
+      if (i === 0) ctx.moveTo(mx, my2); else ctx.lineTo(mx, my2);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* 현재 외기온 세로선 + 두 곡선 점 */
+    var xc = X(state.tout);
+    var ycQ = YQ(res.qnet), ycM = YM(res.marg);
+    ctx.save();
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); ctx.moveTo(xc, Tp); ctx.lineTo(xc, Tp + ph); ctx.stroke();
+    ctx.restore();
+
+    function dot(x, y, col){
+      ctx.fillStyle = C.card;
+      ctx.beginPath(); ctx.arc(x, y, nar ? 4.2 : 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y, nar ? 2.7 : 4, 0, Math.PI * 2); ctx.fill();
+    }
+    dot(xc, ycQ, C.net);
+    dot(xc, ycM, C.marg);
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawBalance(C);
+    if (c2._ctx) drawOutdoor(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute(state);
+    paintMetrics(res);
+    paintCaps(res);
+    paintWhy(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  KEYS.forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    var open = whyBox.classList.toggle('open');
+    whyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>
