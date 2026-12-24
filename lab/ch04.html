@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>아틀라스 랩 · 4장 ISO 5계층 진단</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --ok-ink:#0B5D2E; --warn-ink:#6E4500; --bad-ink:#8F1D16;
+    --ok-bg:#E3F2E8; --warn-bg:#F9EEDA; --bad-bg:#FAE5E3;
+    --c-grid:#E4E7EB;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --ok-ink:#93ECB0; --warn-ink:#FFD28E; --bad-ink:#FFABA3;
+      --ok-bg:rgba(95,217,138,.16); --warn-bg:rgba(255,196,107,.16); --bad-bg:rgba(255,138,128,.18);
+      --c-grid:rgba(255,255,255,.10);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,ul,li{margin:0; padding:0}
+  ul{list-style:none}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(6px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{flex:1 1 auto; font-size:16.5px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+  .help-btn:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  .lab{display:block}
+  .lab > * + *{margin-top:4px}
+
+  /* ---------- summary metrics (facts only) ---------- */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:6px 10px 7px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:17px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-v.txt{font-size:13.5px; line-height:1.25; white-space:normal; word-break:keep-all}
+  .m-v.sm{font-size:15px}
+  .m-v.sm i{font-size:10.5px}
+  .m-s{display:block; margin-top:1px; font-size:9.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .t-ok{color:var(--ok)} .t-warn{color:var(--warn)} .t-bad{color:var(--bad)}
+
+  /* ---------- 5-layer flow ---------- */
+  .flow{padding:6px 6px 5px; min-width:0}
+  .flow-chain{display:flex; align-items:stretch; min-width:0}
+  .node{
+    flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    padding:4px 1px; border-radius:10px; background:var(--fill); border:1.5px solid var(--bd,var(--c-grid)); text-align:center; min-height:56px;
+  }
+  .node[data-s="ok"]{--bd:var(--ok)}
+  .node[data-s="part"]{--bd:var(--warn)}
+  .node[data-s="no"]{--bd:var(--bad)}
+  .node-k{display:flex; align-items:baseline; gap:2px; font-size:8.5px; line-height:1.1; color:var(--quiet); white-space:nowrap}
+  .node-k b{font-size:9.5px; font-weight:700; color:var(--text)}
+  .node-n{font-size:9.5px; font-weight:700; line-height:1.15; letter-spacing:-.03em; text-align:center; overflow-wrap:anywhere; word-break:normal}
+  .node-d{display:none}
+  .n-full{display:none}
+  .node-s{display:inline-flex; align-items:center; justify-content:center; gap:1px; font-size:9.5px; line-height:1; font-weight:700}
+  .node-s i{font-style:normal}
+  .node-s i[data-s="ok"]{color:var(--ok)}
+  .node-s i[data-s="part"]{color:var(--warn)}
+  .node-s i[data-s="no"]{color:var(--bad)}
+  .node-sw{display:none; font-style:normal; font-size:10px; font-weight:600; color:var(--quiet); margin-left:1px}
+
+  .con{flex:none; width:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--quiet)}
+  .con[data-s="ok"]{color:var(--ok)}
+  .con[data-s="part"]{color:var(--warn)}
+  .con[data-s="no"]{color:var(--bad)}
+  .con-a{position:relative; display:flex; align-items:center; justify-content:center; width:100%; height:12px}
+  .con-a::before{content:""; position:absolute; left:1px; right:4px; top:50%; border-top:2px solid currentColor; transform:translateY(-50%)}
+  .con[data-s="part"] .con-a::before{border-top-style:dashed}
+  .con-a::after{content:""; position:absolute; right:1px; top:50%; width:5px; height:5px; border-top:2px solid currentColor; border-right:2px solid currentColor; transform:translateY(-50%) rotate(45deg)}
+  .con[data-s="no"] .con-a::before,.con[data-s="no"] .con-a::after{display:none}
+  .con-g{display:none; font-size:12px; font-weight:700; line-height:1}
+  .con[data-s="no"] .con-g{display:block}
+  .con-t{display:none}
+
+  .flow-cap{margin-top:4px; padding:0 2px; font-size:9.5px; line-height:1.35; color:var(--quiet); text-align:center}
+  .bc{white-space:nowrap}
+  .bc + .bc::before{content:"·"; margin:0 3px; color:var(--faint)}
+  .bc[data-s="ok"]{color:var(--ok)}
+  .bc[data-s="part"]{color:var(--warn)}
+  .bc[data-s="no"]{color:var(--bad); font-weight:700}
+  .bc-n{display:none}
+
+  /* ---------- scenario presets ---------- */
+  .scenario{display:flex; flex-direction:column; gap:3px; padding:5px 10px 6px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:13px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:5px 5px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:30px; padding:4px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* ---------- checklist ---------- */
+  .list{padding:6px 8px 5px; min-width:0}
+  .list-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:0 2px 3px}
+  .list-head h2{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .list-hint{font-size:9.5px; color:var(--faint); white-space:nowrap}
+  .items{display:grid; grid-template-columns:minmax(0,1fr); gap:2px}
+  .item{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px;
+    width:100%; min-height:44px; padding:3px 4px; border-radius:10px; text-align:left;
+    transition:background .12s ease-out;
+  }
+  .item:active{background:var(--fill)}
+  .item:active .it-s{transform:scale(.94)}
+  .item:focus-visible{outline:2px solid var(--key); outline-offset:-2px}
+  .it-k{font-size:9.5px; font-weight:700; color:var(--faint); line-height:1.2; white-space:nowrap; width:26px; flex:none}
+  .it-c{display:flex; flex-direction:column; min-width:0}
+  .it-n{font-size:12.5px; font-weight:600; line-height:1.25; letter-spacing:-.02em; overflow-wrap:anywhere}
+  .it-d{font-size:9.5px; line-height:1.3; color:var(--quiet); overflow-wrap:anywhere}
+  .it-s{
+    display:inline-flex; align-items:center; justify-content:center; gap:2px;
+    min-width:58px; height:27px; padding:0 7px; border-radius:999px;
+    font-size:11px; font-weight:700; line-height:1; white-space:nowrap;
+    transition:transform .1s ease-out;
+  }
+  .it-s i{font-style:normal; font-size:11.5px}
+  .it-s[data-s="ok"]{background:var(--ok-bg); color:var(--ok-ink)}
+  .it-s[data-s="part"]{background:var(--warn-bg); color:var(--warn-ink)}
+  .it-s[data-s="no"]{background:var(--bad-bg); color:var(--bad-ink)}
+
+  /* ---------- 1-line diagnosis ---------- */
+  .diag{background:var(--card); border-radius:16px; min-width:0}
+  .diag-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .diag-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .diag-t{font-size:11.5px; line-height:1.4; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .diag-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .diag-btn:active .diag-more{opacity:.6}
+  .diag.open .diag-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 4px; row-gap:2px}
+  .diag.open .diag-k{grid-column:1; grid-row:1}
+  .diag.open .diag-more{grid-column:2; grid-row:1}
+  .diag.open .diag-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip}
+  .diag-body{padding:2px 12px 10px; font-size:12px; line-height:1.5; min-width:0}
+  .diag-body[hidden]{display:none}
+  .dx-note{margin:0 0 6px; font-size:11px; color:var(--quiet); line-height:1.45}
+  .dx-list{display:flex; flex-direction:column; gap:5px}
+  .dx-b{border-radius:10px; background:var(--fill); padding:6px 8px; display:flex; flex-direction:column; gap:1px; min-width:0}
+  .dx-b b{font-size:11.5px; font-weight:700; line-height:1.35}
+  .dx-b[data-s="no"] b{color:var(--bad)}
+  .dx-b[data-s="part"] b{color:var(--warn)}
+  .dx-b[data-s="ok"] b{color:var(--ok)}
+  .dx-b span{font-size:11px; line-height:1.45; color:var(--text)}
+  .dx-b em{font-style:normal; font-size:10.5px; line-height:1.45; color:var(--quiet)}
+  .dx-h{margin:8px 0 3px; font-size:11px; font-weight:700; color:var(--quiet)}
+  .dx-miss{display:flex; flex-direction:column; gap:2px}
+  .dx-miss li{display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:baseline; gap:0 5px; font-size:11.5px; line-height:1.4}
+  .dx-miss li b{font-weight:700; flex:none; font-size:10.5px; color:var(--quiet)}
+  .dx-miss li[data-s="no"] span{color:var(--text)}
+  .dx-miss li em{font-style:normal; color:var(--quiet); font-size:10.5px}
+  .dx-miss li[data-s="no"]::before{content:"✕"; color:var(--bad); font-weight:700; font-size:10.5px}
+  .dx-miss li[data-s="part"]::before{content:"△"; color:var(--warn); font-weight:700; font-size:10.5px}
+  .dx-ok{font-size:11.5px; color:var(--ok); font-weight:600}
+  .dx-foot{margin-top:8px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:10.5px; color:var(--quiet)}
+  .mini-link{display:inline-flex; align-items:center; min-height:30px; padding:0 10px; border-radius:999px; background:var(--fill); font-size:11px; font-weight:600; color:var(--text)}
+
+  /* ---------- help sheet ---------- */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .rules{display:flex; flex-direction:column; gap:5px; margin:6px 0 2px}
+  .rules li{position:relative; padding-left:10px; font-size:12.5px; line-height:1.55; color:var(--quiet)}
+  .rules li::before{content:""; position:absolute; left:0; top:.62em; width:4px; height:4px; border-radius:50%; background:var(--faint)}
+  .rules b{color:var(--text); font-weight:600}
+  .ktbl{width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:12px; line-height:1.5; table-layout:fixed}
+  .ktbl th,.ktbl td{padding:5px 4px; border-bottom:1px solid var(--c-grid); text-align:left; vertical-align:top; overflow-wrap:anywhere; word-break:keep-all}
+  .ktbl th{width:31%; font-weight:700; color:var(--text); font-size:11.5px}
+  .ktbl td{color:var(--quiet)}
+  .ktbl td b{color:var(--text); font-weight:600}
+  .crit{display:flex; flex-direction:column; gap:2px; padding:8px 0 9px; border-bottom:1px solid var(--c-grid)}
+  .crit:last-child{border-bottom:0}
+  .crit-h{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px}
+  .crit-k{font-size:10.5px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .crit-h b{font-size:12.5px; font-weight:700}
+  .crit-sub{font-size:10.5px; color:var(--quiet)}
+  .crit-q{font-size:12px; line-height:1.55; color:var(--quiet)}
+  .crit-s{display:flex; flex-direction:column; gap:2px; margin:2px 0}
+  .crit-s li{display:flex; gap:5px; align-items:baseline; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .crit-s li b{flex:none; font-weight:700; width:38px; white-space:nowrap}
+  .crit-s li i{font-style:normal; flex:none; width:12px; font-weight:700; text-align:center}
+  .crit-s li[data-s="ok"] i,.crit-s li[data-s="ok"] b{color:var(--ok)}
+  .crit-s li[data-s="part"] i,.crit-s li[data-s="part"] b{color:var(--warn)}
+  .crit-s li[data-s="no"] i,.crit-s li[data-s="no"] b{color:var(--bad)}
+  .crit-r{font-size:11px; line-height:1.5; color:var(--faint)}
+  .sheet-body .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---------- narrow tweaks ---------- */
+  @media (max-width: 379px){
+    .node-n{font-size:9px}
+  }
+  @media (max-width: 339px){
+    .m-l{font-size:9.5px}
+    .m-v{font-size:15px}
+    .m-v.txt{font-size:12px}
+    .chip{font-size:11px; padding:4px 8px}
+    .it-n{font-size:12px}
+    .it-k{width:23px; font-size:9px}
+  }
+  /* ---------- short screens (e.g. 360x640) ---------- */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:34px; padding:2px 2px 1px}
+    .topbar h1{font-size:15.5px}
+    .help-btn{height:30px; padding:0 10px; font-size:11.5px}
+    .lab > * + *{margin-top:3px}
+    .metrics{padding:4px 10px 4px}
+    .m-l{font-size:10px}
+    .m-v{font-size:15.5px}
+    .m-v.txt{font-size:12px}
+    .m-v.sm{font-size:14px}
+    .m-s{font-size:9px}
+    .flow{padding:4px 6px 3px}
+    .node{min-height:44px; padding:2px 1px}
+    .node-n{font-size:9.5px}
+    .node-k{font-size:8px}
+    .node-k b{font-size:9px}
+    .node-s{font-size:8.5px}
+    .flow-cap{font-size:9px; margin-top:2px}
+    .scenario{padding:4px 10px 4px; gap:2px}
+    .scenario-label{font-size:10.5px}
+    .chips{gap:3px 4px}
+    .chip{min-height:24px; padding:2px 8px; font-size:11px; gap:3px}
+    .chip-i{font-size:12px}
+    .list{padding:4px 8px 3px}
+    .list-head{padding:0 2px 2px}
+    .list-head h2{font-size:10.5px}
+    .list-hint{font-size:9px}
+    .items{gap:1px}
+    .item{min-height:32px; padding:1px 4px; border-radius:8px}
+    .it-n{font-size:11.5px}
+    .it-k{font-size:9px}
+    .it-d{display:none}
+    .it-s{height:23px; min-width:52px; font-size:10px; padding:0 6px}
+    .it-s i{font-size:10.5px}
+    .diag-btn{min-height:34px}
+    .diag-t{font-size:11px}
+  }
+
+  /* ---------- desktop / wide (tablet landscape, computer) ---------- */
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 22px}
+    .topbar{position:static; min-height:0; padding:13px 2px 8px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 380px; grid-template-areas:"metrics metrics" "flow flow" "list scenario" "list diag"; gap:12px 20px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:8px 16px; border-radius:20px; gap:5px 12px}
+    .m-l{font-size:12.5px}
+    .m-v{font-size:26px}
+    .m-v.txt{font-size:19px}
+    .m-v.sm{font-size:22px}
+    .m-v i{font-size:13px}
+    .m-v.sm i{font-size:13px}
+    .m-s{font-size:12px; margin-top:2px}
+    .flow{grid-area:flow; padding:12px 14px 10px; border-radius:20px}
+    .node{min-height:86px; padding:8px 8px; gap:2px; border-radius:12px; border-width:2px}
+    .node-k{font-size:11px}
+    .node-k b{font-size:12px}
+    .node-n{font-size:14px; line-height:1.2; letter-spacing:-.02em}
+    .node-d{display:block; font-size:11px; line-height:1.35; color:var(--quiet); text-align:center}
+    .node-s{font-size:12px}
+    .node-sw{display:inline; font-size:12px}
+    .n-short{display:none}
+    .n-full{display:inline}
+    .con{width:56px; gap:3px}
+    .con-a{height:14px}
+    .con-g{font-size:13px}
+    .con-t{display:flex; flex-direction:column; align-items:center; gap:0; font-size:10.5px; line-height:1.25; text-align:center; color:var(--quiet); font-weight:600}
+    .con-t b{font-size:10.5px; font-weight:700; color:var(--text)}
+    .con-t span{color:inherit}
+    .flow-cap{margin-top:8px; font-size:11.5px}
+    .bc-n{display:inline}
+    .scenario{grid-area:scenario; border-radius:20px; padding:9px 14px 11px; gap:6px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:6px}
+    .chip{min-height:34px; padding:5px 11px; font-size:12.5px}
+    .chip-i{font-size:14px}
+    .list{grid-area:list; border-radius:20px; padding:10px 14px 8px}
+    .list-head{padding:0 2px 5px}
+    .list-head h2{font-size:12.5px}
+    .list-hint{font-size:11px}
+    .items{gap:2px}
+    .item{min-height:46px; padding:4px 8px; border-radius:12px; gap:10px}
+    .it-k{font-size:11px; width:34px}
+    .it-n{font-size:13.5px}
+    .it-d{font-size:11px}
+    .it-s{min-width:70px; height:28px; font-size:12px; padding:0 10px}
+    .diag{grid-area:diag; border-radius:20px}
+    .diag-btn{min-height:0; padding:9px 14px 4px}
+    .diag-k{font-size:11.5px}
+    .diag-t{display:block; margin-top:3px; font-size:13px; white-space:normal; overflow:visible; text-overflow:clip}
+    .diag-more{display:none}
+    .diag.open .diag-btn{display:block; padding:9px 14px 4px}
+    .diag-body{padding:2px 14px 11px; font-size:12.5px}
+    .dx-note{font-size:10.5px; margin-bottom:5px}
+    .dx-list{display:grid; grid-template-columns:minmax(0,1fr); gap:4px}
+    .dx-b{padding:4px 8px; gap:0}
+    .dx-b b{font-size:11.5px}
+    .dx-b span{font-size:11px; line-height:1.4}
+    .dx-b em{font-size:10.5px; line-height:1.35}
+    .dx-h{margin:5px 0 1px; font-size:10.5px}
+    .dx-miss{display:flex; flex-wrap:wrap; gap:2px 14px}
+    .dx-miss li{font-size:11px}
+    .dx-miss li em{display:none}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🧩 4장 ISO 5계층 진단</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 기준·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="진단 요약 (사실 집계)">
+        <div class="m">
+          <span class="m-l">연결 상태</span>
+          <span class="m-v txt" id="bConn"></span>
+          <span class="m-s" id="bConnSub"></span>
+        </div>
+        <div class="m">
+          <span class="m-l">최우선 병목</span>
+          <span class="m-v sm" id="bNeck"></span>
+          <span class="m-s" id="bNeckSub"></span>
+        </div>
+        <div class="m">
+          <span class="m-l">표준 충족</span>
+          <span class="m-v" id="bOk"></span>
+          <span class="m-s" id="bOkSub"></span>
+        </div>
+        <div class="m">
+          <span class="m-l">보안·안전</span>
+          <span class="m-v txt" id="bSec"></span>
+          <span class="m-s" id="bSecSub"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="flow card" aria-label="5계층 연결 흐름도">
+      <div class="flow-chain" id="flowChain" role="img"></div>
+      <p class="flow-cap" id="flowCap"></p>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오 프리셋">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오 프리셋</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="legacy" aria-pressed="false"><span class="chip-i" aria-hidden="true">🏚️</span><span>레거시 온실</span></button>
+        <button type="button" class="chip" data-preset="ara" aria-pressed="false"><span class="chip-i" aria-hidden="true">🔌</span><span>아라온실 연동</span></button>
+        <button type="button" class="chip" data-preset="weak" aria-pressed="false"><span class="chip-i" aria-hidden="true">🛡️</span><span>보안 미흡형</span></button>
+        <button type="button" class="chip" data-preset="full" aria-pressed="false"><span class="chip-i" aria-hidden="true">✅</span><span>표준 완전형</span></button>
+      </div>
+    </section>
+
+    <section class="list card" aria-label="계층별 체크리스트 10항목">
+      <div class="list-head">
+        <h2>계층별 체크리스트</h2>
+        <span class="list-hint">탭 → ✓ → △ → ✕</span>
+      </div>
+      <div class="items" id="items"></div>
+    </section>
+
+    <section class="diag" id="diag" aria-label="1줄 진단 해설">
+      <button type="button" class="diag-btn" id="diagToggle" aria-expanded="false" aria-controls="diagBody">
+        <span class="diag-k">진단</span>
+        <span class="diag-t" id="diagLine" aria-live="polite">—</span>
+        <span class="diag-more" id="diagMore">펼치기 ▾</span>
+      </button>
+      <div class="diag-body" id="diagBody" hidden></div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">아틀라스 랩 · 기준·해설</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">근거: 스마트농업 아틀라스 4장(4.2 ISO 5계층 · 4.3 데이터 표준 · 4.4 국내 표준·인증·검정 · 4.5 보안·안전). 이 랩은 사용자가 확인한 사실만 집계하며 점수·가중치를 쓰지 않습니다.</p>
+
+        <h3>1. 이 진단의 집계 규칙</h3>
+        <ul class="rules">
+          <li><b>항목</b> — 5계층 × 2항목 = 10항목. 각 항목은 확인한 사실 하나를 <b>충족 ✓ · 부분 △ · 미충족 ✕</b> 중 하나로 기록합니다. 가중치·점수 환산은 없습니다(모든 항목 같은 1표).</li>
+          <li><b>계층 상태</b> — 두 항목 중 하나라도 ✕면 <b>미충족</b>, ✕ 없이 하나라도 △면 <b>부분</b>, 둘 다 ✓면 <b>충족</b>.</li>
+          <li><b>계층 간 연결(경계)</b> — 양쪽 계층이 모두 충족이면 <b>연결</b>, 어느 한쪽이라도 미충족이면 <b>단절</b>, 그 밖에는 <b>부분</b>.</li>
+          <li><b>최우선 병목</b> — L1→L2부터 위로 올라가며 처음 만나는 단절 경계. 단절이 없으면 처음 만나는 부분 경계, 모두 연결이면 <b>없음</b>.</li>
+          <li><b>표준 충족</b> — 10항목 중 ✓ 항목 수. <b>보안·안전</b> 배지는 L5 두 항목만 봅니다: 인터록 미충족 → 인터록 미비, 접근통제·동의·감사 미충족 → 인증 미비, 하나라도 부분 → 부분 보완, 둘 다 충족 → 충족.</li>
+          <li><b>시나리오 프리셋 4종</b> — 4장의 표준·제도를 기준으로 구성한 가상 사례입니다. 실제 특정 농가·제품의 적합성 판정이나 인증이 아닙니다.</li>
+        </ul>
+
+        <h3>2. ISO 5계층 참조 아키텍처 (4.2절)</h3>
+        <p class="note">ISO/TMB SAG-SF(2023년 2월 최종보고서)의 SG8(데이터)이 §7.8에서 제안한 “physical – base – service – analysis – application layer” 다섯 계층입니다. 보고서가 제시한 것은 계층의 <b>명칭과 프레임워크</b>이며, 계층별 세부 정의를 조문화한 표준은 아직 완성되지 않았습니다 — 세부 내용은 보고서의 역량 모델, ISO/IEC 30141:2024, 관련 문헌을 근거로 재구성한 것입니다. ISO는 2023년 10월 ISO/TC 347을 설립했습니다.</p>
+        <table class="ktbl">
+          <tbody>
+            <tr><th>① 물리 (Physical)</th><td>감지·구동. 센서(온도·습도·CO₂·일사·토양수분·EC·pH), 구동기(환기창·보온커튼·유동팬·펌프·밸브), 농기계·로봇, 작물·가축·토양. ISO 11783(ISOBUS), KS X 3265~3267, ISO 19156</td></tr>
+            <tr><th>② 기반 (Base)</th><td>저장·네트워크·데이터 코딩·식별자·단위·메타데이터·보안·프라이버시. ISO 19115-1, AGROVOC, ICASA, ISO/IEC 27001</td></tr>
+            <tr><th>③ 서비스 (Service)</th><td>데이터의 발견·교환·제공. API, 데이터 카탈로그, 표준 교환 형식, 동의와 접근 규칙, FAIR 구현. OGC API – Features, SensorThings API, ISO 19156</td></tr>
+            <tr><th>④ 분석 (Analysis)</th><td>상태 추정·예측·처방. AI 작물 진단, 생육·기후 모델, 시뮬레이션·최적화, 디지털 트윈. ISO/IEC 42001, ISO/IEC 23894, NIST AI RMF</td></tr>
+            <tr><th>⑤ 응용 (Application)</th><td>실행·결정. 자율제어·구동 명령, 영농 앱·농업용 앱스토어, 의사결정지원시스템(DSS). ISO 25119, ISO 18497, EU AI Act</td></tr>
+          </tbody>
+        </table>
+        <p class="note"><b>흐름도의 L1~L5 대응</b> — 이 랩의 5단 흐름도는 4.2절 ISO 5계층을 현장 장비 관점에서 다시 묶은 표시입니다. L1 물리·센서 = ① 물리, L2 게이트웨이·현장버스 = ② 기반, L3 데이터·표준(메타데이터·FAIR) = ③ 서비스, L4 플랫폼·제어·AI = ④ 분석 + ⑤ 응용, L5 보안·안전 인터록 = 4.5절의 보안·안전·신뢰 통제를 흐름의 마지막 관문으로 세운 것(ISO 5계층의 한 층이 아닌 횡단 통제)입니다.</p>
+        <p class="note"><b>데이터 공백 진단(SAG-SF SG8)</b> — ① 전 세계적으로 통용되는 농업 데이터 모델 부재(최대 공백) ② 참조 데이터 표준 부재(핵심 공백) ③ 데이터 코딩·보안·공유를 아우르는 완결된 표준 체계의 결여 ④ 기본 데이터 표준의 필요 ⑤ 농업–가공산업–상업을 잇는 표준의 필요.</p>
+
+        <h3>3. FAIR 원칙 (4.2.5절)</h3>
+        <p class="note">Wilkinson et al.(2016)이 제시한 좋은 데이터의 최소 기준입니다. <b>FAIR ≠ 전면 공개</b> — “가능한 한 개방적으로, 필요한 만큼 폐쇄적으로”. 농가의 수확량·생산비·관수 기록은 공개하지 않고도 풍부한 메타데이터와 분명한 접근 규칙이 있으면 높은 수준의 FAIR를 달성할 수 있습니다. SAG-SF 권고 3.4.1은 FAIR <b>적합성 평가</b>를 권고합니다.</p>
+        <table class="ktbl">
+          <tbody>
+            <tr><th>Findable<br>F1 영구 식별자</th><td>필지·시설 ID, Observation ID, DOI</td></tr>
+            <tr><th>F2~F4</th><td>풍부한 메타데이터·검색 가능한 등록 — ISO 19115-1, SensorThings 서술, 스마트팜코리아 OpenAPI 카탈로그</td></tr>
+            <tr><th>Accessible<br>A1·A1.1·A1.2</th><td>표준 프로토콜과 인증 — HTTPS·OAuth, SensorThings REST, 동의 기반 접근(인증·인가 절차 허용)</td></tr>
+            <tr><th>A2</th><td>메타데이터의 지속성 — 데이터 폐기 후에도 메타데이터·버전 보존</td></tr>
+            <tr><th>Interoperable<br>I1~I3</th><td>표준 어휘·정규화된 참조 — AGROVOC URI, ICASA 변수, UCUM 단위, ISO 19156 관측 모델</td></tr>
+            <tr><th>Reusable<br>R1·R1.1</th><td>속성과 이용 조건 — 데이터 계약·라이선스·목적 제한</td></tr>
+            <tr><th>R1.2~R1.3</th><td>출처(provenance)와 분야 표준 — 절차·장비·시각 기록, ISOXML·ADAPT 적합성</td></tr>
+          </tbody>
+        </table>
+
+        <h3>4. 상호운용성의 네 수준 (4.2.6절)</h3>
+        <table class="ktbl">
+          <tbody>
+            <tr><th>기술적</th><td>통신 규격·보안 채널·장치 인증 — RS-485 모드버스(KS X 3267), CAN 기반 ISOBUS, MQTT/TLS</td></tr>
+            <tr><th>구문적</th><td>스키마·교환 형식 — ISOXML, GeoJSON, JSON Schema</td></tr>
+            <tr><th>의미적</th><td>통제 어휘·온톨로지·단위 코드·관측 모델 — ISO 19156, AGROVOC, ICASA</td></tr>
+            <tr><th>조직적</th><td>데이터 주권·동의·감사·데이터 계약·거버넌스 (4.5절)</td></tr>
+          </tbody>
+        </table>
+
+        <h3>5. 표준 프로토콜·교환 형식 (4.3절)</h3>
+        <table class="ktbl">
+          <tbody>
+            <tr><th>ISO 11783 (ISOBUS)</th><td>Part 1~14, CAN(ISO 11898). ISO 11783-10 = ISOXML(TASKDATA.XML) 작업 파일, ISO 11783-11 = DDI(데이터 요소 식별자). AEF 적합성 시험</td></tr>
+            <tr><th>ADAPT Standard 2.0</th><td>AgGateway, 2025. JSON·GeoParquet·GeoTIFF·WKT(EPSG:4326), UTC ISO 8601</td></tr>
+            <tr><th>ISO 19156:2023<br>(O&M/OMS)</th><td>관측(Observation)·절차(Procedure)·관측 성질(ObservedProperty)·관심 대상(FeatureOfInterest)·현상 시각(phenomenonTime)·결과 시각(resultTime)·표본(Sample). 제2판(2023-04)에서 O&M → O&M/OMS</td></tr>
+            <tr><th>OGC SensorThings API</th><td>OGC 15-078r6(1.0, 2016)·18-088(1.1, 2021). REST·JSON·MQTT. 8개 개체: Thing, Location, HistoricalLocation, Datastream, Sensor, ObservedProperty, Observation, FeatureOfInterest</td></tr>
+            <tr><th>ETSI NGSI-LD</th><td>Entity–Property–Relationship(JSON-LD), 콘텍스트 브로커, observedAt</td></tr>
+            <tr><th>공간 형식·메타데이터</th><td>GeoTIFF 1.1(OGC 19-008r4) · GeoJSON(IETF RFC 7946, WGS 84) · GeoPackage(OGC 12-128r17) · GeoParquet · OGC API – Features · ISO 19115-1:2014(공간 메타데이터)</td></tr>
+            <tr><th>MQTT</th><td>OASIS 3.1.1(2014), ISO/IEC 20922:2016, 5.0(2019). QoS 0·1·2. 1883(비암호화) / 8883(TLS)</td></tr>
+            <tr><th>CoAP</th><td>RFC 7252(2014), Observe RFC 7641, OSCORE RFC 8613. UDP 5683/5684(DTLS)</td></tr>
+            <tr><th>LwM2M</th><td>OMA 1.0(2017)~1.2.1(2022). CoAP 기본, 1.2에 MQTT·HTTP 추가. 장치 관리·등록·관찰·펌웨어 업데이트</td></tr>
+            <tr><th>Modbus RTU/RS-485</th><td>KS X 3267 — 온실 센서·구동기 노드 ↔ 통합제어기(레지스터 맵, 상태 정보, 제어 명령 기록)</td></tr>
+            <tr><th>식별자</th><td>GS1(GTIN·GLN·SSCC), ISO 11783-11 DDI, AGROVOC URI(FAO, SKOS; 2024-08 개념 41,148·용어 1,168,492·최대 42개 언어), DOI, UUID(RFC 9562), URI</td></tr>
+            <tr><th>단위·사전</th><td>ISO 80000, UCUM(예: mg/L, dS/m, mmol/m2/d), ICASA Data Dictionary 2.0, W3C SSN/SOSA(2017), 데이터 사전·통제 어휘·온톨로지</td></tr>
+          </tbody>
+        </table>
+        <p class="note"><b>최소 상호운용 프로파일 8항목(4.3.7절)</b> — ① 식별자 ② 관측 대상·성질 코드 ③ 단위 ④ 시간(UTC·ISO 8601, 현상/결과 시각 구분) ⑤ 공간(좌표참조계·기하 형식) ⑥ 출처·절차 ⑦ 이용 조건·동의 ⑧ 버전·스키마.</p>
+
+        <h3>6. 국내 표준·인증·검정 제도 (4.4절)</h3>
+        <p class="note"><b>법</b> — 「스마트농업 육성 및 지원에 관한 법률」(2023-07-25 제정, 2024-07-26 시행) 제12조 표준화 사업, 시행령 제8조(표준 요소 발굴·제정·개정 등), 제9조(스마트농업데이터 플랫폼: 생육환경·생육상태·제어 데이터, 정보주체의 <b>사전 동의</b>). 「농업기계화 촉진법」 제9조: 농업기계 검정 의무(연구·개발·수출 목적 예외), 수행 기관 한국농업기술진흥원(KOAT).</p>
+        <table class="ktbl">
+          <tbody>
+            <tr><th>KS X 3265</th><td>스마트 온실 구동기 인터페이스 — 구동기 9종(천창·측창·보온 커튼·차광막 개폐기, 환풍기, 유동팬, 냉난방기, 양액공급펌프·밸브 등)의 기계·전기적 연결 규격과 작동 방식. 2018 제정, 2022-01-11 개정</td></tr>
+            <tr><th>KS X 3266</th><td>스마트 온실 센서 인터페이스 — 센서 13종(온도, 습도, CO₂, 일사, 풍향, 풍속, 감우, 광양자, 지온, 토양함수율, 토양수분장력, EC, pH)의 연결 규격·측정 범위. 2018 제정, 2022-01-11 개정</td></tr>
+            <tr><th>KS X 3267</th><td>센서·구동기 노드와 온실 통합제어기 간 RS-485 기반 모드버스 — 레지스터 맵, 상태 정보, 제어 명령 기록. 2018 제정, 2022-01-11 개정</td></tr>
+            <tr><th>KS X 3268·3269·3287</th><td>구동기·센서 메타데이터, 노드 메타데이터. KS X 3286 = 노드 디바이스 등록 절차, KS X 3288 = 통합제어기–양액기 노드 모드버스, KS X 3279 = 스마트축사 센서 19종(외부 7·내부 8·안전 4, 2020-11-11)</td></tr>
+            <tr><th>KS B 7952·7955·7958~7960</th><td>농업용 양액공급기 일반 요구사항(2022-11-21)·제어 정보와 데이터 수집 요구사항(2022-12-27), TCP 모드버스(온실), RS-485 모드버스(축사), 축산 데이터 모델</td></tr>
+            <tr><th>TTA PG426</th><td>2014년 신설, 2023년까지 약 80건. TTAK.KO-10.1164(용어 정의), TTAK.KO-10.1369(데이터 요구사항·참조 모델 — 제1부 스마트 온실 2022-12-07, 제2부 병해충 관리 2025-12-05), TTAK.KO-10.1370(온실 운영 시스템–AI 서버 인터페이스, 2022-12-07), TTAK.KO-10.1372(디지털 트윈 기반 스마트 돈사, 2022-12-07)</td></tr>
+            <tr><th>SPS-X KOAT-0009-7470</th><td>『시설원예 분야 스마트팜 수집 데이터 규격』 — 경영체·시설·영농·환경·제어 정보의 앨리먼트명·타입·단위. 2022-04-11 제정, 2025-04-30 최종확인(38쪽)</td></tr>
+            <tr><th>스마트팜코리아<br>(농정원)</th><td>2015~2026년 시설원예 환경·제어·생육·경영 데이터, 2,465호·3,627작기·7품목(토마토·방울토마토·딸기·오이·파프리카·국화·참외). SOAP·REST, XML·JSON, OpenAPI 2.0(2019-05-31 배포). 연계: 정보연계수집동의서 → facilityId → ICT정보연계확인서. 필드: facilityId, measDate, itemCode, fldCode·sectCode·fatrCode, senVal</td></tr>
+            <tr><th>아라온실<br>(농촌진흥청)</th><td>국립원예특작과학원 시설원예연구소가 2023년부터 개발한 개방형 온실 운영체제(OS): 엣지 컴퓨팅, IoT 통신 프로토콜, AI 모델용 표준 데이터 코드·데이터베이스, 농업용 앱스토어(JavaScript·Python 앱). 소스·기술문서 공개, 상용화 드림팀 27개사(방지웅, 2025). 생산성 +37.6%·노동력 −11.1%·소득 +46.3%는 농촌진흥청(2024-10-21)이 밝힌 <b>기대효과</b>(실측 아님)</td></tr>
+            <tr><th>농업기계 검정<br>(KOAT)</th><td>종합검정 45일(21개 기종), 안전검정 30일(22개 기종), 변경검정 20일, 국제규범검정 60일, 기술지도검정 30일(시행규칙 제4조·제6조). 공인시험기관 성적서로 일부 항목 인용 가능(시행규칙 제8조·제3조의2②)</td></tr>
+          </tbody>
+        </table>
+
+        <h3>7. 보안·안전 요건 (4.5절)</h3>
+        <table class="ktbl">
+          <tbody>
+            <tr><th>제로트러스트</th><td>NIST SP 800-207(2020-08): 네트워크 위치를 신뢰하지 않고 요청마다 신원·장치·정책을 확인. 정책 결정점(PDP, 정책 엔진·정책 관리자)과 정책 시행점(PEP). CISA 제로트러스트 성숙도 모델 2.0(2023-04)은 신원·장치·네트워크·응용·데이터 5기둥 + 가시성·자동화·거버넌스</td></tr>
+            <tr><th>RBAC·ABAC</th><td>RBAC: 역할을 매개로 권한 부여, INCITS 359-2012(RBAC1~3). ABAC: 주체·객체·작업·환경 속성으로 문맥 판정, NIST SP 800-162(2014). 표 4-21 역할–권한 매트릭스(농장주·관리자·작업자·컨설턴트·정비·연구자)</td></tr>
+            <tr><th>감사 추적</th><td>NIST SP 800-92(2006). 기록 항목: 누가(주체)·언제(UTC ISO 8601)·어디서·무엇을·왜(목적·동의 ID)·결과·무결성(해시 체인·서명·추가 전용 보관)</td></tr>
+            <tr><th>농가 데이터 주권</th><td>EU 농업 데이터 공유 행동강령(2018: 데이터 원천자, 명시적 동의, 접근·이동성, 투명성), GDPR(2016/679), EU 데이터법(2023/2854, 2025-09-12 적용), EU AI법(2024/1689, 제14조 인간 감독), 국내 개인정보 보호법, 스마트농업법 시행령 제9조②, ISO/IEC 27701:2019. Twin-Hub(Consent Manager·Access Manager·Logger), Gaia-X·IDSA·CEADS</td></tr>
+            <tr><th>AI 신뢰성</th><td>OECD AI 원칙(2019 채택, 2024 개정 — 투명성·설명가능성·책임성), NIST AI RMF 1.0(2023-01-26, Govern–Map–Measure–Manage), ISO/IEC 42001:2023·23894:2023, 설명가능 AI(XAI), 모델 카드</td></tr>
+            <tr><th>산업제어 보안</th><td>IEC 62443 — 영역(zone)·도관(conduit)·보안수준(SL 1~4), 기본 요구사항(식별·인증, 사용 통제, 데이터 무결성, 비밀유지, 가용성, 감시), 심층 방어(망 분리·화이트리스트·안전 정지). Purdue 모델(ISA-95) Level 0~5</td></tr>
+            <tr><th>안전</th><td>ISO 25119(Parts 1~4, AgPL a~e·QM, SRL B·1·2·3), ISO 18497-1~4:2024(자율 기계 안전), ISO 12100:2010, ISO/IEC 27001:2022·27002:2022, ISO/IEC 30141:2018의 신뢰성 특성(가용성·기밀성·무결성·개인식별정보 보호·신뢰성·복원성·안전성)</td></tr>
+            <tr><th>OTA·공급망</th><td>펌웨어 서명·보안 부팅, 롤백 방지·버전 고정, 소프트웨어 자재명세서(SBOM), A/B 슬롯(실패 시 이전 펌웨어 복귀)</td></tr>
+            <tr><th>계층별 통제<br>(4.5.10절)</th><td>물리: 장치 식별·상호 인증, 펌웨어 서명, 안전 정지 / 기반: TLS·DTLS, 감사 로그, ISO/IEC 27001·27701·IEC 62443 / 서비스: 제로트러스트 PDP·PEP, RBAC·ABAC, 동의·데이터 이동권 / 분석: 데이터 품질·편향, 모델 문서화·모니터링, ISO/IEC 42001·23894 / 응용: ISO 25119·ISO 18497 안전 인증, EU AI Act 제14조, XAI</td></tr>
+          </tbody>
+        </table>
+
+        <h3>8. 체크 항목별 판단 기준 (10항목)</h3>
+        <p class="note">L5의 ‘안전 인터록’은 조건이 안전 범위를 벗어나면 구동기를 자동으로 정지·차단하는 연동 논리(안전 정지)를 뜻하며, 4.5.7~4.5.8절의 심층 방어·안전 정지·인간 감독(EU AI Act 제14조)·ISO 25119·ISO 18497 요구와 연결됩니다. 각 항목은 문장을 그대로 적용해 <b>충족 / 부분 / 미충족</b> 중 하나를 고릅니다.</p>
+        <div id="critList"></div>
+
+        <h3>9. 한계와 근거</h3>
+        <p class="note">이 진단은 입력한 사실만을 집계합니다. 가중치·점수(0~100점)·등급 환산을 하지 않으며, 계측·시험·인증을 대신하지 않습니다. 실제 적합성 판정은 해당 표준의 시험·인증 절차(예: KOAT의 농업기계 검정, ICT융복합 농기자재 검·인증)를 따릅니다.</p>
+        <p class="foot">근거: 스마트농업 아틀라스 4장 「스마트농업 표준과 아키텍처」(완결 개정 v1.0, 2026-12-23) 4.2~4.5절 · 표 4-4~4-25.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  var el = function(id){ return document.getElementById(id); };
+
+  var STATES = {
+    ok:   { glyph:'✓', label:'충족',   next:'part' },
+    part: { glyph:'△', label:'부분',   next:'no'   },
+    no:   { glyph:'✕', label:'미충족', next:'ok'   }
+  };
+  var BSTATE = { ok:'연결', part:'부분', no:'단절' };
+
+  var LAYERS = {
+    1:{code:'L1', name:'물리·센서', short:'물리·센서', full:'물리·센서', isoShort:'①물리', iso:'① 물리', detail:'KS X 3265~3267'},
+    2:{code:'L2', name:'게이트웨이·현장버스', short:'게이트웨이', full:'게이트웨이·현장버스', isoShort:'②기반', iso:'② 기반', detail:'MQTT·TLS · 단위·시각'},
+    3:{code:'L3', name:'데이터·표준', short:'데이터·표준', full:'데이터·표준', isoShort:'③서비스', iso:'③ 서비스', detail:'ISO 19156 · SensorThings'},
+    4:{code:'L4', name:'플랫폼·제어·AI', short:'제어·AI', full:'플랫폼·제어·AI', isoShort:'④·⑤', iso:'④ 분석·⑤ 응용', detail:'공개 API · AI 신뢰성'},
+    5:{code:'L5', name:'보안·안전 인터록', short:'보안·인터록', full:'보안·안전 인터록', isoShort:'4.5절', iso:'4.5절', detail:'제로트러스트 · IEC 62443'}
+  };
+
+  var BOUNDS = [
+    {id:'b1', from:1, to:2, code:'L1→L2', name:'현장버스',
+     fixShort:'4.4.2절',
+     fix:'4.4.2절 KS X 3265·3266(센서·구동기 인터페이스)과 KS X 3267(RS-485 모드버스)·KS X 3286(노드 등록)부터 확인'},
+    {id:'b2', from:2, to:3, code:'L2→L3', name:'표준',
+     fixShort:'4.3절',
+     fix:'4.3.7절 최소 상호운용 프로파일 8항목(식별자·코드·단위·시간 등)과 4.3.4절 ISO 19156·SensorThings API, 4.2.5절 FAIR부터'},
+    {id:'b3', from:3, to:4, code:'L3→L4', name:'분석',
+     fixShort:'4.4.4~4.4.5절',
+     fix:'4.4.4~4.4.5절 스마트팜코리아 OpenAPI 2.0·아라온실의 표준 데이터 코드·앱스토어 연계와 4.5.6절 모델 문서·성능 모니터링부터'},
+    {id:'b4', from:4, to:5, code:'L4→L5', name:'보안',
+     fixShort:'4.5절',
+     fix:'4.5.2~4.5.3절 제로트러스트 PDP·PEP와 RBAC/ABAC, 4.5.4절 감사 추적, 4.5.7~4.5.8절 IEC 62443 영역·도관과 안전 정지부터'}
+  ];
+
+  var ITEMS = [
+    {id:'L1a', code:'L1-1', layer:1, name:'센서·구동기 인터페이스', sub:'KS X 3265·3266',
+     q:'온실 센서·구동기의 커넥터·전압·핀 배열이 국가표준 KS X 3265(구동기 9종)·KS X 3266(센서 13종) 또는 이와 동등한 규격을 따르는가?',
+     ok:'적용 장비의 사양서·시험 성적·제품 표시에서 KS X 3265·3266(또는 동등 규격) 적합이 확인됨.',
+     part:'일부 장비만 규격을 따르고 나머지는 제조사 전용 커넥터·전원(예: 5·12·24 V 혼재)을 써서 규격 확인이 불가능한 장비가 있음.',
+     no:'규격 적합 확인 자료가 없고 제조사 전용 커넥터·전원·배선만 사용함(4장 서두 현장 사례: 12 V·24 V 오인 연결로 정밀 센서 소손 위험).',
+     ref:'4.4.2절 · KS X 3265·3266 (2018 제정, 2022-01-11 개정)'},
+    {id:'L1b', code:'L1-2', layer:1, name:'노드 통신·등록', sub:'KS X 3267·3286',
+     q:'센서·구동기 노드가 통합제어기와 RS-485 기반 모드버스(KS X 3267)로 연결되고, 노드 등록 절차(KS X 3286)와 노드·센서·구동기 메타데이터(KS X 3268·3269·3287)를 갖추었는가?',
+     ok:'KS X 3267의 레지스터 맵·상태 정보·제어 명령 기록 문서가 있고, KS X 3286 노드 등록 결과와 메타데이터가 확인됨.',
+     part:'통신은 되지만 레지스터 맵·노드 등록·메타데이터 문서 중 일부가 없음.',
+     no:'제조사 전용 프로토콜만 사용하거나 노드 식별·등록 절차가 없음.',
+     ref:'4.4.2절 · KS X 3267(RS-485 모드버스), KS X 3286(노드 디바이스 등록 절차), KS X 3268·3269·3287'},
+    {id:'L2a', code:'L2-1', layer:2, name:'표준 전송·보안 채널', sub:'MQTT·CoAP · TLS/DTLS',
+     q:'게이트웨이–서버 구간이 MQTT·CoAP 같은 표준 프로토콜과 TLS/DTLS 보호 채널로 데이터를 보내는가?',
+     ok:'표준 프로토콜(MQTT 3.1.1/5.0, CoAP RFC 7252 등) 사용과 TLS/DTLS 보호 채널(예: MQTT 8883 포트) 설정이 확인됨.',
+     part:'표준 프로토콜은 쓰지만 일부 구간이 비암호화(예: 1883 포트)이거나 보호 채널 여부를 확인할 수 없음.',
+     no:'비암호화 전송이거나 제조사 전용 클라우드 포맷만 사용함.',
+     ref:'4.3.5절 표 4-12(MQTT ISO/IEC 20922:2016, 1883/8883 · CoAP RFC 7252, 5683/5684 DTLS), 4.5.10절 기반 계층 통제'},
+    {id:'L2b', code:'L2-2', layer:2, name:'식별자·단위·UTC 시각', sub:'F1 · ISO 80000·UCUM · ISO 8601',
+     q:'시설·장치·관측에 고유 식별자(시설 ID, URI·UUID 등)가 있고, 모든 값에 기계 판독 단위(ISO 80000·UCUM)와 UTC·ISO 8601 시각이 짝지어져 있는가?',
+     ok:'식별자·단위·UTC 시각 세 요소가 모든 관측값에 포함되어 있음이 표본 점검으로 확인됨.',
+     part:'세 요소 중 하나가 빠졌거나 일부 항목에만 붙음.',
+     no:'단위·시각 구분 없이 숫자만 전송되거나 식별자가 없음.',
+     ref:'4.3.6절 · 4.3.7절 최소 상호운용 프로파일 1·3·4항목(표 4-14) · ISO 80000·UCUM · ISO 19156 phenomenonTime/resultTime'},
+    {id:'L3a', code:'L3-1', layer:3, name:'관측 모델·교환 형식', sub:'ISO 19156 · SensorThings API',
+     q:'관측 데이터가 ISO 19156:2023(O&M/OMS)의 관측 개념(절차·관측 성질·관심 대상·현상 시각·결과 시각)을 따르는 OGC SensorThings API 같은 공개 표준 형식으로 교환되는가? 노지 기계 데이터는 ISO 11783-10(ISOXML)이나 ADAPT Standard를 쓰는가?',
+     ok:'SensorThings API(Thing–Datastream–Observation) 또는 ISOXML·ADAPT Standard 등 공개 표준 스키마로의 내보내기·조회가 확인됨.',
+     part:'자체 JSON이지만 관측 성질·관심 대상·현상 시각·결과 시각 등 ISO 19156의 핵심 필드를 갖춤(표준 API·스키마는 미구현).',
+     no:'자체 스키마·CSV만 있고 공개 표준 교환 형식이 없음.',
+     ref:'4.3.4절 · ISO 19156:2023, OGC SensorThings API(8개 개체), ISO 11783-10 ISOXML, ADAPT Standard 2.0 · 4.3.7절 2·4항목'},
+    {id:'L3b', code:'L3-2', layer:3, name:'메타데이터·FAIR', sub:'ISO 19115-1 · AGROVOC·ICASA',
+     q:'메타데이터(ISO 19115-1: 출처·절차·품질·좌표계·이용 조건), 영구 식별자(F1), 통제 어휘(AGROVOC·ICASA), 출처(R1.2), 이용 조건·동의(R1.1)가 기록되어 FAIR 지침(F1~R1.3)과 대조할 수 있는가?',
+     ok:'위 요소가 기록되어 있고 FAIR 지침별 충족 여부를 항목 단위로 대조할 수 있음(공개 여부는 무관 — FAIR ≠ 전면 공개).',
+     part:'메타데이터는 있으나 영구 식별자·출처·이용 조건·동의 중 일부가 없음.',
+     no:'메타데이터 자체가 없거나 출처·이용 조건이 기록되지 않음.',
+     ref:'4.2.5절 FAIR(표 4-6) · 4.3.6절 ISO 19115-1:2014·AGROVOC·ICASA · 4.3.7절 6·7항목'},
+    {id:'L4a', code:'L4-1', layer:4, name:'개방 API·플랫폼 연계', sub:'스마트팜코리아 OpenAPI 2.0 · 아라온실',
+     q:'플랫폼이 문서화된 공개 API나 표준 데이터 코드·앱 인터페이스로 외부 시스템과 데이터를 주고받는가? (스마트팜코리아 OpenAPI 2.0, 아라온실 표준 데이터 코드·농업용 앱스토어, TTAK.KO-10.1370)',
+     ok:'공개 API 문서와 실제 조회·연계가 확인됨(예: facilityId 기반 조회, 표준 데이터 코드로 앱 실행).',
+     part:'내부 API만 있고 외부 공개·문서화가 미흡하거나 일부 기능만 열려 있음.',
+     no:'폐쇄형 화면만 있고 데이터 내보내기·외부 연계 수단이 없음.',
+     ref:'4.4.4절 스마트팜코리아(SOAP·REST, XML·JSON, OpenAPI 2.0, 2019-05-31 배포) · 4.4.5절 아라온실 · 4.4.3절 TTAK.KO-10.1370'},
+    {id:'L4b', code:'L4-2', layer:4, name:'분석·AI 신뢰성', sub:'ISO/IEC 42001·23894 · NIST AI RMF',
+     q:'분석·AI 모델에 문서화(모델 카드·XAI), 성능 모니터링, 위험 관리(ISO/IEC 42001·23894, NIST AI RMF)가 붙어 있고, 분석 계층이 응용(제어·DSS)과 분리되어 재사용되는가?',
+     ok:'모델 문서·성능 기록·설명 근거가 있고, 같은 분석 결과를 여러 응용(제어·대시보드·DSS)에 재사용하도록 분리되어 있음.',
+     part:'분석·AI는 있으나 모델 문서·성능 모니터링·설명 근거 중 일부가 없음.',
+     no:'분석 계층이 없거나 모델의 근거·성능을 확인할 자료가 없음.',
+     ref:'4.2.2절(분석·응용 계층 분리) · 4.5.6절 AI 신뢰성·XAI·모델 카드 · ISO/IEC 42001:2023·23894:2023 · NIST AI RMF 1.0'},
+    {id:'L5a', code:'L5-1', layer:5, name:'접근통제·동의·감사', sub:'제로트러스트·RBAC/ABAC · 시행령 제9조②',
+     q:'제로트러스트(PDP/PEP)와 RBAC/ABAC로 최소 권한을 적용하고, 데이터 수집·공개에 농가 사전 동의(스마트농업법 시행령 제9조②)를 받으며, 접근·변경을 감사 로그로 남기는가?',
+     ok:'역할·속성 기반 권한 설정, 농가 사전 동의 기록, 감사 로그(누가·언제·어디서·무엇을·왜·결과)가 모두 확인됨.',
+     part:'계정 로그인은 있으나 역할 구분(ABAC 문맥), 동의 기록, 감사 로그 중 일부가 없음(예: 외부 API 접근 통제·감사 보완 필요).',
+     no:'권한 구분 없는 공용 접근이거나 동의·감사 기록이 없음.',
+     ref:'4.5.2~4.5.5절 · NIST SP 800-207(PDP·PEP), NIST SP 800-162(ABAC), INCITS 359-2012(RBAC), NIST SP 800-92(감사), 스마트농업법 시행령 제9조②'},
+    {id:'L5b', code:'L5-2', layer:5, name:'안전 인터록·비상정지', sub:'IEC 62443 · ISO 25119·18497 · AI Act 제14조',
+     q:'자동 제어·AI 출력을 사람이 중단·무효화할 수 있는 안전 인터록·비상정지(안전 정지)가 있고, 제어망이 IEC 62443의 영역·도관으로 분리되며, 펌웨어 OTA에 서명·롤백 방지·A/B 슬롯이 있는가?',
+     ok:'안전 정지·인간 감독 절차와 IEC 62443 영역·도관 분리, 서명된 OTA·실패 시 복귀 수단(A/B 슬롯)이 확인됨.',
+     part:'안전 정지는 있으나 영역 분리·OTA 서명·롤백 방지·복귀 수단 중 일부가 없음.',
+     no:'원격·자동 제어를 즉시 멈출 수단이 없거나 ISO 25119·ISO 18497 안전 요구를 검토한 기록이 없음.',
+     ref:'4.5.7절 IEC 62443 영역·도관·심층 방어(안전 정지) · 4.5.8절 ISO 25119·ISO 18497-1~4:2024·EU AI Act 제14조 · 4.5.9절 OTA 서명·SBOM·A/B 슬롯'}
+  ];
+  var ITEM_BY_ID = {};
+  ITEMS.forEach(function(it){ ITEM_BY_ID[it.id] = it; });
+
+  var PRESETS = {
+    legacy:{ map:{L1a:'ok',L1b:'ok',L2a:'ok',L2b:'ok',L3a:'no',L3b:'no',L4a:'no',L4b:'no',L5a:'no',L5b:'no'},
+      note:'🏚️ 레거시 온실 — L1~L2까지만 있고 L3 표준부터 비어 있는 가상 사례.' },
+    ara:{ map:{L1a:'ok',L1b:'ok',L2a:'ok',L2b:'ok',L3a:'ok',L3b:'ok',L4a:'ok',L4b:'ok',L5a:'part',L5b:'ok'},
+      note:'🔌 아라온실 연동 — L1~L4 연결, 외부 API 개방과 보안(L5-1) 일부 보완이 필요한 가상 사례.' },
+    weak:{ map:{L1a:'ok',L1b:'ok',L2a:'ok',L2b:'ok',L3a:'ok',L3b:'ok',L4a:'ok',L4b:'ok',L5a:'no',L5b:'no'},
+      note:'🛡️ 보안 미흡형 — L1~L4는 연결되지만 접근통제·인증(L5-1)과 안전 인터록(L5-2)이 단절된 가상 사례.' },
+    full:{ map:{L1a:'ok',L1b:'ok',L2a:'ok',L2b:'ok',L3a:'ok',L3b:'ok',L4a:'ok',L4b:'ok',L5a:'ok',L5b:'ok'},
+      note:'✅ 표준 완전형 — 10항목을 모두 충족한 가상 사례.' }
+  };
+  var PRESET_ORDER = ['legacy','ara','weak','full'];
+  var PREFIX = 'ch04v2.';
+
+  var state = {};
+  var activePreset = null;
+  var bounds = [];
+
+  /* ---------- persistence ---------- */
+  function loadState(){
+    ITEMS.forEach(function(it){
+      var v = null;
+      try { v = localStorage.getItem(PREFIX + it.id); } catch(e){}
+      state[it.id] = (v && STATES[v]) ? v : PRESETS.legacy.map[it.id];
+    });
+  }
+  function saveItem(id){
+    try { localStorage.setItem(PREFIX + id, state[id]); } catch(e){}
+  }
+
+  /* ---------- facts-only aggregation ---------- */
+  function layerItems(l){ return ITEMS.filter(function(x){ return x.layer === l; }); }
+  function layerState(l){
+    var s = layerItems(l).map(function(x){ return state[x.id]; });
+    if (s.indexOf('no') !== -1) return 'no';
+    if (s.indexOf('part') !== -1) return 'part';
+    return 'ok';
+  }
+  function computeBounds(){
+    bounds = BOUNDS.map(function(b){
+      var a = layerState(b.from), c = layerState(b.to), s;
+      if (a === 'ok' && c === 'ok') s = 'ok';
+      else if (a === 'no' || c === 'no') s = 'no';
+      else s = 'part';
+      return { id:b.id, from:b.from, to:b.to, code:b.code, name:b.name, fix:b.fix, fixShort:b.fixShort, s:s, a:a, c:c };
+    });
+  }
+  function computeSummary(){
+    var counts = { ok:0, part:0, no:0 };
+    ITEMS.forEach(function(it){ counts[state[it.id]]++; });
+    var linked = 0, partial = 0, broken = [];
+    bounds.forEach(function(b){
+      if (b.s === 'ok') linked++;
+      else if (b.s === 'part') partial++;
+      else broken.push(b);
+    });
+    var partialBounds = bounds.filter(function(b){ return b.s === 'part'; });
+    var neck = broken.length ? broken[0] : (partialBounds.length ? partialBounds[0] : null);
+    return { counts:counts, linked:linked, partial:partial, broken:broken, partialBounds:partialBounds, neck:neck };
+  }
+  function matchPreset(){
+    var sig = ITEMS.map(function(it){ return state[it.id]; }).join(',');
+    for (var i = 0; i < PRESET_ORDER.length; i++){
+      var p = PRESET_ORDER[i];
+      var ps = ITEMS.map(function(it){ return PRESETS[p].map[it.id]; }).join(',');
+      if (ps === sig) return p;
+    }
+    return null;
+  }
+
+  /* ---------- build static DOM ---------- */
+  function buildFlow(){
+    var chain = el('flowChain');
+    var html = '';
+    for (var l = 1; l <= 5; l++){
+      var L = LAYERS[l];
+      html += '<div class="node" id="node-' + l + '" data-s="ok">' +
+        '<span class="node-k"><b>' + L.code + '</b><em>' + L.isoShort + '</em></span>' +
+        '<span class="node-n"><span class="n-short">' + L.short + '</span><span class="n-full">' + L.full + '</span></span>' +
+        '<span class="node-d">' + L.detail + '</span>' +
+        '<span class="node-s"><i data-s="ok">✓</i><i data-s="ok">✓</i><em class="node-sw">충족</em></span>' +
+      '</div>';
+      if (l < 5){
+        var b = BOUNDS[l - 1];
+        html += '<div class="con" id="con-' + b.id + '" data-s="ok" aria-hidden="true">' +
+          '<span class="con-a"><span class="con-g">✕</span></span>' +
+          '<span class="con-t"><b>' + b.code + '</b><span class="con-s">연결</span></span>' +
+        '</div>';
+      }
+    }
+    chain.innerHTML = html;
+  }
+
+  function buildItems(){
+    var box = el('items');
+    var html = '';
+    ITEMS.forEach(function(it){
+      html += '<button type="button" class="item" id="item-' + it.id + '" data-id="' + it.id + '">' +
+        '<span class="it-k">' + it.code + '</span>' +
+        '<span class="it-c"><span class="it-n">' + it.name + '</span><span class="it-d">' + it.sub + '</span></span>' +
+        '<span class="it-s" data-s="ok"><i>✓</i><em>충족</em></span>' +
+      '</button>';
+    });
+    box.innerHTML = html;
+  }
+
+  function buildCriteria(){
+    var box = el('critList');
+    var html = '';
+    ITEMS.forEach(function(it){
+      html += '<div class="crit">' +
+        '<div class="crit-h"><span class="crit-k">' + it.code + '</span><b>' + it.name + '</b><span class="crit-sub">' + it.sub + '</span></div>' +
+        '<p class="crit-q">' + it.q + '</p>' +
+        '<ul class="crit-s">' +
+          '<li data-s="ok"><i>✓</i><b>충족</b><span>' + it.ok + '</span></li>' +
+          '<li data-s="part"><i>△</i><b>부분</b><span>' + it.part + '</span></li>' +
+          '<li data-s="no"><i>✕</i><b>미충족</b><span>' + it.no + '</span></li>' +
+        '</ul>' +
+        '<p class="crit-r">근거: ' + it.ref + '</p>' +
+      '</div>';
+    });
+    box.innerHTML = html;
+  }
+
+  /* ---------- render ---------- */
+  function renderMetrics(sm){
+    var bc = el('bConn'), bs = el('bConnSub');
+    if (sm.broken.length){
+      bc.innerHTML = '<b class="t-bad">단절 ' + sm.broken.length + '곳</b>';
+    } else if (sm.partialBounds.length){
+      bc.innerHTML = '<b class="t-warn">부분 ' + sm.partialBounds.length + '곳</b>';
+    } else {
+      bc.innerHTML = '<b class="t-ok">전 계층 연결</b>';
+    }
+    if (sm.broken.length) bs.textContent = '연결 ' + sm.linked + ' · 부분 ' + sm.partial;
+    else if (sm.partialBounds.length) bs.textContent = '연결 ' + sm.linked + ' · 단절 0';
+    else bs.textContent = '경계 4/4 연결';
+
+    var bn = el('bNeck'), bns = el('bNeckSub');
+    if (sm.neck){
+      bn.innerHTML = '<b>' + sm.neck.code + '</b><i>' + sm.neck.name + '</i>';
+      bn.style.color = sm.neck.s === 'no' ? 'var(--bad)' : 'var(--warn)';
+      bns.textContent = sm.neck.s === 'no' ? '아래 첫 단절' : '아래 첫 부분';
+    } else {
+      bn.innerHTML = '<b class="t-ok">없음</b>';
+      bn.style.color = '';
+      bns.textContent = '경계 모두 연결';
+    }
+
+    el('bOk').innerHTML = '<b>' + sm.counts.ok + '</b><i>/ 10 항목</i>';
+    el('bOkSub').textContent = '✓ ' + sm.counts.ok + ' · △ ' + sm.counts.part + ' · ✕ ' + sm.counts.no;
+
+    var l5a = state.L5a, l5b = state.L5b, bsec = el('bSec');
+    var txt, cls;
+    if (l5b === 'no'){ txt = '인터록 미비'; cls = 't-bad'; }
+    else if (l5a === 'no'){ txt = '인증 미비'; cls = 't-bad'; }
+    else if (l5a === 'part' || l5b === 'part'){ txt = '부분 보완'; cls = 't-warn'; }
+    else { txt = '충족'; cls = 't-ok'; }
+    bsec.innerHTML = '<b class="' + cls + '">' + txt + '</b>';
+    var l5ok = (l5a === 'ok' ? 1 : 0) + (l5b === 'ok' ? 1 : 0);
+    el('bSecSub').textContent = 'L5 ✓ ' + l5ok + '/2';
+  }
+
+  function renderFlow(){
+    for (var l = 1; l <= 5; l++){
+      var node = el('node-' + l);
+      var ls = layerState(l);
+      node.setAttribute('data-s', ls);
+      var its = layerItems(l);
+      var gs = node.querySelectorAll('.node-s i');
+      for (var i = 0; i < gs.length; i++){
+        gs[i].setAttribute('data-s', state[its[i].id]);
+        gs[i].textContent = STATES[state[its[i].id]].glyph;
+      }
+      node.querySelector('.node-sw').textContent = STATES[ls].label;
+    }
+    var cap = '';
+    bounds.forEach(function(b){
+      var con = el('con-' + b.id);
+      con.setAttribute('data-s', b.s);
+      con.querySelector('.con-s').textContent = BSTATE[b.s];
+      cap += '<span class="bc" data-s="' + b.s + '"><span class="bc-c">' + b.code + '</span><span class="bc-n"> ' + b.name + '</span> ' + BSTATE[b.s] + '</span>';
+    });
+    el('flowCap').innerHTML = cap;
+
+    var parts = [];
+    for (var k = 1; k <= 5; k++){
+      parts.push('L' + k + ' ' + LAYERS[k].name + ' ' + STATES[layerState(k)].label);
+      if (k < 5) parts.push(BSTATE[bounds[k - 1].s]);
+    }
+    el('flowChain').setAttribute('aria-label', '5계층 연결 흐름도: ' + parts.join(', '));
+  }
+
+  function renderItems(){
+    ITEMS.forEach(function(it){
+      var btn = el('item-' + it.id);
+      var s = state[it.id];
+      var pill = btn.querySelector('.it-s');
+      pill.setAttribute('data-s', s);
+      pill.querySelector('i').textContent = STATES[s].glyph;
+      pill.querySelector('em').textContent = STATES[s].label;
+      btn.setAttribute('aria-label', it.code + ' ' + it.name + ', 현재 ' + STATES[s].label + '. 탭하면 ' + STATES[STATES[s].next].label + '으로 바뀝니다.');
+    });
+  }
+
+  function renderPresets(){
+    activePreset = matchPreset();
+    var chips = document.querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++){
+      chips[i].setAttribute('aria-pressed', chips[i].getAttribute('data-preset') === activePreset ? 'true' : 'false');
+    }
+    el('scenBox').classList.toggle('custom', !activePreset);
+  }
+
+  function diagCandidates(sm){
+    if (sm.broken.length){
+      var b = sm.broken[0];
+      var from = b.from + 1, n = 5 - b.from;
+      var range = (n === 1) ? 'L5 막힘' : ('L' + from + '~L5 막힘');
+      return [
+        b.code + ' ' + b.name + ' 단절 — ' + range + ' · ' + b.fixShort + '부터',
+        b.code + ' ' + b.name + ' 단절 · ' + range + ' · ' + b.fixShort + '부터',
+        b.code + ' ' + b.name + ' 단절 — ' + b.fixShort + '부터',
+        b.code + ' 단절 · ' + b.fixShort + '부터'
+      ];
+    }
+    if (sm.partialBounds.length){
+      var p = sm.partialBounds[0];
+      return [
+        p.code + ' ' + p.name + ' 부분 — ' + p.fixShort + '부터 보완',
+        p.code + ' ' + p.name + ' 부분 · ' + p.fixShort + ' 보완',
+        p.code + ' ' + p.name + ' 부분'
+      ];
+    }
+    return ['전 계층 연결 — 10 / 10 항목 충족'];
+  }
+
+  var diagMeas = null;
+  function setDiagLine(sm){
+    if (!sm) return;
+    var line = el('diagLine');
+    var cands = diagCandidates(sm);
+    if (diagOpen){ line.textContent = cands[0]; return; }
+    if (!diagMeas){
+      diagMeas = document.createElement('span');
+      diagMeas.className = 'diag-t';
+      diagMeas.setAttribute('aria-hidden', 'true');
+      diagMeas.style.cssText = 'position:absolute; visibility:hidden; white-space:nowrap; width:auto; overflow:visible; pointer-events:none;';
+      diag.appendChild(diagMeas);
+    }
+    var avail = line.clientWidth;
+    var pick = cands[cands.length - 1];
+    for (var i = 0; i < cands.length; i++){
+      diagMeas.textContent = cands[i];
+      if (diagMeas.getBoundingClientRect().width <= avail + 0.5){ pick = cands[i]; break; }
+    }
+    line.textContent = pick;
+  }
+
+  function renderDiag(sm){
+    lastSm = sm;
+    setDiagLine(sm);
+    var html = '';
+    if (activePreset){ html += '<p class="dx-note">' + PRESETS[activePreset].note + '</p>'; }
+    var nonConn = bounds.filter(function(b){ return b.s !== 'ok'; });
+    if (!nonConn.length){
+      html += '<ul class="dx-list"><li class="dx-b" data-s="ok"><b>4개 경계 모두 연결</b><span>L1→L2 현장버스 · L2→L3 표준 · L3→L4 분석 · L4→L5 보안이 모두 연결 상태입니다.</span></li></ul>';
+    } else {
+      html += '<ul class="dx-list">';
+      nonConn.forEach(function(b){
+        var cause = [];
+        if (b.s === 'no'){
+          [b.from, b.to].forEach(function(l){
+            if (layerState(l) === 'no'){
+              var its = layerItems(l).filter(function(x){ return state[x.id] === 'no'; }).map(function(x){ return '✕ ' + x.name; }).join(', ');
+              cause.push('L' + l + ' ' + LAYERS[l].name + ' 미충족(' + its + ')');
+            }
+          });
+          [b.from, b.to].forEach(function(l){
+            if (layerState(l) === 'part'){
+              var its2 = layerItems(l).filter(function(x){ return state[x.id] === 'part'; }).map(function(x){ return '△ ' + x.name; }).join(', ');
+              cause.push('L' + l + ' 부분(' + its2 + ')');
+            }
+          });
+        } else {
+          [b.from, b.to].forEach(function(l){
+            if (layerState(l) === 'part'){
+              var its3 = layerItems(l).filter(function(x){ return state[x.id] === 'part'; }).map(function(x){ return '△ ' + x.name; }).join(', ');
+              cause.push('L' + l + ' ' + LAYERS[l].name + ' 부분(' + its3 + ')');
+            }
+          });
+        }
+        html += '<li class="dx-b" data-s="' + b.s + '"><b>' + b.code + ' ' + b.name + ' · ' + BSTATE[b.s] + '</b>' +
+          '<span>' + cause.join(' · ') + '</span>' +
+          '<em>보완: ' + b.fix + '</em></li>';
+      });
+      html += '</ul>';
+    }
+
+    var miss = ITEMS.filter(function(x){ return state[x.id] === 'no'; });
+    var part = ITEMS.filter(function(x){ return state[x.id] === 'part'; });
+    html += '<p class="dx-h">누락된 표준·보안 요건 (' + miss.length + ')</p>';
+    if (miss.length){
+      html += '<ul class="dx-miss">' + miss.map(function(x){
+        return '<li data-s="no"><b>' + x.code + '</b><span>' + x.name + ' <em>' + x.sub + '</em></span></li>';
+      }).join('') + '</ul>';
+    } else {
+      html += '<p class="dx-ok">없음 — 미충족 항목이 없습니다</p>';
+    }
+    if (part.length){
+      html += '<p class="dx-h">보완이 필요한 항목 (' + part.length + ')</p><ul class="dx-miss">' + part.map(function(x){
+        return '<li data-s="part"><b>' + x.code + '</b><span>' + x.name + ' <em>' + x.sub + '</em></span></li>';
+      }).join('') + '</ul>';
+    }
+    html += '<div class="dx-foot"><span>판단 기준과 4장 근거</span><button type="button" class="mini-link" data-open-help>📖 기준·해설 열기</button></div>';
+    el('diagBody').innerHTML = html;
+  }
+
+  function render(){
+    computeBounds();
+    var sm = computeSummary();
+    renderPresets();
+    renderMetrics(sm);
+    renderFlow();
+    renderItems();
+    renderDiag(sm);
+  }
+
+  /* ---------- events ---------- */
+  function onItemClick(e){
+    var btn = e.target.closest ? e.target.closest('.item') : null;
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    state[id] = STATES[state[id]].next;
+    saveItem(id);
+    render();
+  }
+  function onPresetClick(e){
+    var chip = e.target.closest ? e.target.closest('.chip') : null;
+    if (!chip) return;
+    var p = chip.getAttribute('data-preset');
+    if (!PRESETS[p]) return;
+    ITEMS.forEach(function(it){
+      state[it.id] = PRESETS[p].map[it.id];
+      saveItem(it.id);
+    });
+    render();
+  }
+
+  /* ---------- diagnosis expand / collapse ---------- */
+  var lastSm = null;
+  var diag = el('diag'), diagBody = el('diagBody'), diagToggle = el('diagToggle'), diagMore = el('diagMore');
+  var mqWide = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  var wide = mqWide ? mqWide.matches : false;
+  var diagOpen = wide;
+  function applyDiag(){
+    diagBody.hidden = !diagOpen;
+    diag.classList.toggle('open', diagOpen);
+    diagToggle.setAttribute('aria-expanded', diagOpen ? 'true' : 'false');
+    diagMore.textContent = diagOpen ? (wide ? '' : '접기 ▴') : '펼치기 ▾';
+    setDiagLine(lastSm);
+  }
+  diagToggle.addEventListener('click', function(){
+    diagOpen = !diagOpen;
+    applyDiag();
+  });
+  if (mqWide){
+    var onMq = function(){ wide = mqWide.matches; diagOpen = wide; applyDiag(); };
+    if (mqWide.addEventListener) mqWide.addEventListener('change', onMq);
+    else if (mqWide.addListener) mqWide.addListener(onMq);
+  }
+
+  /* ---------- help sheet ---------- */
+  var helpSheet = el('helpSheet'), helpBtn = el('helpBtn'), helpClose = el('helpClose');
+  var lastFocus = null;
+  function openHelp(){
+    lastFocus = document.activeElement;
+    helpSheet.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    helpClose.focus();
+  }
+  function closeHelp(){
+    helpSheet.hidden = true;
+    document.documentElement.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  helpBtn.addEventListener('click', openHelp);
+  helpClose.addEventListener('click', closeHelp);
+  helpSheet.addEventListener('click', function(e){ if (e.target === helpSheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !helpSheet.hidden) closeHelp(); });
+  document.addEventListener('click', function(e){
+    var t = e.target.closest ? e.target.closest('[data-open-help]') : null;
+    if (t){ openHelp(); }
+  });
+
+  /* ---------- init ---------- */
+  loadState();
+  buildFlow();
+  buildItems();
+  buildCriteria();
+  el('items').addEventListener('click', onItemClick);
+  document.querySelector('.chips').addEventListener('click', onPresetClick);
+  render();
+  applyDiag();
+})();
+</script>
+</body>
+</html>
