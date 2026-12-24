@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 15장 통합 환경제어·PFAL</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-led:#D9481F; --c-ac:#0E7C86; --c-m:#8B9099; --c-rate:#2563EB; --c-yld:#0F7B3E; --c-sec:#7C3AED;
+    --peak:rgba(179,38,30,.08);
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-led:#FF8E6E; --c-ac:#5FC9D6; --c-m:#9AA1AC; --c-rate:#7AA9FF; --c-yld:#5FD98A; --c-sec:#C4A1FF;
+      --peak:rgba(255,138,128,.12);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-s{display:flex; align-items:center; gap:3px; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .sq{display:inline-block; width:7px; height:7px; border-radius:2px; flex:none}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:16px;
+    line-height:2.0; text-align:center; overflow-x:auto;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .tbl{width:100%; border-collapse:collapse; margin:6px 0 2px; font-size:12px; line-height:1.45}
+  .tbl th,.tbl td{padding:4px 5px; border-bottom:1px solid var(--c-grid); text-align:left; vertical-align:top}
+  .tbl th{font-weight:700; color:var(--quiet); font-size:11px; white-space:nowrap}
+  .tbl td:last-child,.tbl th:last-child{text-align:right; white-space:nowrap}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+  }
+  @media (max-width: 339px){
+    .legend{font-size:8px; gap:1px 4px}
+    .sq{width:6px; height:6px}
+    .cap{font-size:8.5px}
+    .chart-head h2{font-size:11px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .sq{width:9px; height:9px}
+    canvas{height:235px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>⚡ 15장 통합 환경제어·PFAL</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="PFAL 하루 에너지 핵심 지표">
+        <div class="m">
+          <span class="m-l">일 전력</span>
+          <span class="m-v"><b id="mE">1.78</b><i>kWh/m²</i></span>
+          <span class="m-s" id="mESub">조명 1.33 · 공조 0.34</span>
+        </div>
+        <div class="m">
+          <span class="m-l">SEC</span>
+          <span class="m-v"><b id="mSec">11.2</b><i>kWh/kg</i></span>
+          <span class="m-s" id="mSecSub">EUE 0.089 kg/kWh</span>
+        </div>
+        <div class="m">
+          <span class="m-l">일 요금</span>
+          <span class="m-v"><b id="mCost">324</b><i>원/m²</i></span>
+          <span class="m-s" id="mCostSub">원/kg 2,044</span>
+        </div>
+        <div class="m">
+          <span class="m-l">광이용효율 LUE</span>
+          <span class="m-v"><b id="mLue">0.55</b><i>g/mol</i></span>
+          <span class="m-s" id="mLueSub">DLI 14.4 mol/m²</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneDay">
+        <div class="chart-head">
+          <h2>24h 전력·요금</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sq" style="background:var(--c-led)"></span>LED</span>
+            <span class="lg"><span class="sq" style="background:var(--c-ac)"></span>공조</span>
+            <span class="lg"><span class="sq" style="background:var(--c-m)"></span>기타</span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-rate)"></span>단가</span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="24시간 시간별 전력 막대(LED·공조·기타, W 매 제곱미터)와 시간대별 전력요금 단가(원 매 킬로와트시) 계단선."></canvas>
+        <p class="cap">
+          <span id="cap1a">점등 06–22 · 평균 182원/kWh</span>
+          <span id="cap1b">피크 6h · 냉방부하 83 · 공조 21 W/m²</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneTrade">
+        <div class="chart-head">
+          <h2>PPFD별 수량·SEC</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-yld)"></span>수량 g/m²·d</span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-sec)"></span>SEC kWh/kg</span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="PPFD 100에서 450까지 증가할 때 하루 생체중(g 매 제곱미터 일)과 비에너지소비량 SEC(kWh 매 킬로그램)의 변화 곡선. 현재 PPFD를 표시합니다."></canvas>
+        <p class="cap">
+          <span id="cap2a">현재 PPFD 250 → 158 g/m²·d</span>
+          <span id="cap2b">SEC 11.2 kWh/kg · LUE 0.55 g/mol</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="standard" aria-pressed="true"><span class="chip-i" aria-hidden="true">☀️</span><span>표준 주간점등</span></button>
+        <button type="button" class="chip" data-preset="night" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌙</span><span>심야 경부하</span></button>
+        <button type="button" class="chip" data-preset="high" aria-pressed="false"><span class="chip-i" aria-hidden="true">🔆</span><span>고광량 극대화</span></button>
+        <button type="button" class="chip" data-preset="low" aria-pressed="false"><span class="chip-i" aria-hidden="true">🍃</span><span>에너지 절감형</span></button>
+        <button type="button" class="chip" data-preset="eff" aria-pressed="false"><span class="chip-i" aria-hidden="true">💡</span><span>고효율 LED+히트펌프</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">15장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ppfd">PPFD</label>
+            <output id="ppfdOut" for="ppfd"></output>
+          </div>
+          <input class="rng" id="ppfd" type="range" min="100" max="450" step="10" value="250" aria-label="광합성광자속밀도 PPFD, 마이크로몰 매 제곱미터 초">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="h">광주기 h</label>
+            <output id="hOut" for="h"></output>
+          </div>
+          <input class="rng" id="h" type="range" min="10" max="20" step="1" value="16" aria-label="하루 조명 시간, 시간">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ppe">LED 효율 PPE</label>
+            <output id="ppeOut" for="ppe"></output>
+          </div>
+          <input class="rng" id="ppe" type="range" min="2.0" max="3.6" step="0.1" value="3.0" aria-label="LED 광자효능, 마이크로몰 매 줄">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="cop">냉방 COP</label>
+            <output id="copOut" for="cop"></output>
+          </div>
+          <input class="rng" id="cop" type="range" min="2.5" max="6.5" step="0.1" value="4.0" aria-label="공조 냉각 성적계수 COP">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="night">심야 점등</label>
+            <output id="nightOut" for="night"></output>
+          </div>
+          <input class="rng" id="night" type="range" min="0" max="8" step="1" value="0" aria-label="경부하 심야 시간대(00시에서 06시 전)로 옮기는 점등 시간, 시간">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="mult">요금 배율</label>
+            <output id="multOut" for="mult"></output>
+          </div>
+          <input class="rng" id="mult" type="range" min="0.6" max="1.5" step="0.05" value="1.0" aria-label="전력요금 기준 단가에 곱하는 배율">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">아틀라스 랩 · 수식·근거</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">아틀라스 랩 15장 — 스마트농업 아틀라스 15장 15.2·15.4·15.5절과 심화 15-B·15-C의 DLI·LED 전력, 공조 현열·잠열(SHR·COP), 시간대별 전력요금(TOU), LUE·EUE·SEC 수식을 하루·재배면적 1 m² 기준으로 손조종합니다. 화면의 모든 숫자는 아래 식과 슬라이더 값으로 계산한 값이며 실측이 아닙니다.</p>
+
+        <h3>1. 하루의 에너지·물질 흐름 — DLI와 LED 전력 (15.2.2절 · 심화 15-C)</h3>
+        <div class="formula" role="img" aria-label="DLI = PPFD × h × 3600 / 10^6; A_L = DLI × 10^6 / (PPE × 3.6 × 10^6) = DLI / (3.6 × PPE)">
+          <span class="t">DLI = <span class="frac"><span class="num">PPFD × <i>h</i> × 3,600</span><span class="den">10<sup>6</sup></span></span> [mol m<sup>−2</sup> d<sup>−1</sup>]</span><br>
+          <span class="t"><i>A</i><sub>L</sub> = <span class="frac"><span class="num">DLI × 10<sup>6</sup></span><span class="den">PPE × 3.6 × 10<sup>6</sup></span></span> = <span class="frac"><span class="num">DLI</span><span class="den">3.6 × PPE</span></span> [kWh m<sup>−2</sup> d<sup>−1</sup>]</span>
+        </div>
+        <p class="note"><b>15.2.2절 계산 예 그대로</b>: PPFD 250 μmol m⁻² s⁻¹ · 광주기 16 h → DLI = 250×16×3,600/10⁶ = <b>14.4 mol m⁻² d⁻¹</b>, PPE 3.0 μmol J⁻¹ → <i>A</i><sub>L</sub> = 14.4/(3.0×3.6) = <b>1.33 kWh m⁻² d⁻¹</b>(연 487 kWh m⁻²). PPE가 2.5→3.2 μmol J⁻¹로 오르면 같은 DLI의 전력이 1−2.5/3.2 = <b>21.9%</b> 줄어듭니다(15-6 연습 72). <b>PPE</b> = 광자효능(photon efficacy, μmol J⁻¹): 1 J 전기로 내보내는 광합성 유효 광자 수. 시장 등기구 70%가 2.0~3.0 μmol J⁻¹, 등기구 실질 상한 3.4~4.1(13장 13.3절).</p>
+
+        <h3>2. 광포화와 광이용효율 LUE — 수확량 (15.5.4절 · 13.4.4절)</h3>
+        <div class="formula" role="img" aria-label="LUE(P) = LUE250 × (250 + K)/(P + K); Y_FW = DLI × LUE(P) / 건물률">
+          <span class="t">LUE(<i>P</i>) = LUE<sub>250</sub> · <span class="frac"><span class="num">250 + <i>K</i></span><span class="den"><i>P</i> + <i>K</i></span></span></span><br>
+          <span class="t"><i>Y</i><sub>FW</sub> = <span class="frac"><span class="num">DLI × LUE(<i>P</i>)</span><span class="den">건물률(0.05)</span></span> [g FW m<sup>−2</sup> d<sup>−1</sup>]</span>
+        </div>
+        <p class="note"><b>LUE</b>(광이용효율) = 건물중 / 광자 [g DW mol⁻¹]. Pennisi et al.(2025)은 상추 PFAL의 LUE가 현재 <b>≈0.55 g DW mol⁻¹</b>, 도달 가능 <b>0.8~1.0</b>이라 정리합니다(표 15-35). 건물률은 3.5~7%(같은 표)이며 이 랩은 심화 15-C와 같은 <b>5%</b>를 씁니다. 빛이 광포화점을 넘으면 광합성이 더 늘지 않고 NPQ로 열로 버려집니다(13.4.4절: 상추 잎 Φ<sub>PSII</sub>가 PPFD 208→383 μmol m⁻² s⁻¹에서 0.64~0.65→0.49~0.51로 하락). 이 랩은 이를 <b>반포화상수 <i>K</i> = 150 μmol m⁻² s⁻¹</b>인 포화 곡선으로 근사했습니다(저자 가정 — PPFD 250에서 LUE 0.55, 100에서 0.88, 450에서 0.37 g DW mol⁻¹).</p>
+
+        <h3>3. 공조 부하 — 현열·잠열·SHR·COP (15.4.1·15.4.4절 · 심화 15-B)</h3>
+        <div class="formula" role="img" aria-label="SHR = Q_s / (Q_s + Q_l); Q_l = 2450 × m_w / 3600; H_h = (A_L − E_chem) + Q_env; Q_env = U × A × (T_set − T_out); A_A = H_h / COP">
+          <span class="t">SHR = <span class="frac"><span class="num"><i>Q</i><sub>s</sub></span><span class="den"><i>Q</i><sub>s</sub> + <i>Q</i><sub>l</sub></span></span>&nbsp;&nbsp;&nbsp;<i>Q</i><sub>l</sub> = <span class="frac"><span class="num">2,450 · <i>m</i><sub>w</sub></span><span class="den">3,600</span></span> [kW]</span><br>
+          <span class="t"><i>H</i><sub>h</sub> = (<i>A</i><sub>L</sub> − <i>E</i><sub>chem</sub>) + <i>Q</i><sub>env</sub>&nbsp;&nbsp;&nbsp;<i>Q</i><sub>env</sub> = <i>U</i> · <i>A</i> · (<i>T</i><sub>set</sub> − <i>T</i><sub>out</sub>)</span><br>
+          <span class="t"><i>A</i><sub>A</sub> = <span class="frac"><span class="num"><i>H</i><sub>h</sub></span><span class="den">COP</span></span>&nbsp;&nbsp;&nbsp;<i>A</i><sub>T</sub> = <i>A</i><sub>L</sub> + <i>A</i><sub>A</sub> + <i>A</i><sub>M</sub></span>
+        </div>
+        <p class="note"><b>현열비(SHR)</b>는 전체 냉각·제습 부하 중 현열의 비율입니다(15.4.1절). PFAL 컨테이너형 식물공장의 연간 부하는 <b>제습 56.7% · 냉방 36.0%</b>(Choi et al., 2025b)라 SHR = 36.0/(56.7+36.0) = <b>0.39</b>로 두고, 잠열 61%를 포함한 <i>H</i><sub>h</sub> 전체를 냉각 COP로 처리합니다. <b>심화 15-B 예</b>: 증산 0.15 kg m⁻² h⁻¹(1,000 m² → 150 kg h⁻¹) → 잠열 2,450×150/3,600 = 102.1 kW, 현열 100 kW → SHR 0.495, 총부하 202 kW, COP 3.5 → 압축기 57.7 kW.</p>
+        <p class="note"><b>LED 전기 ≈ 열</b>: 밀폐·차광 PFAL에서는 흡수된 빛이 결국 열이 됩니다. 생물에 저장된 화학에너지 <i>E</i><sub>chem</sub> = 건물중 × 20 kJ g⁻¹(심화 15-C 가정)만 빼므로 기본 조건에서 1.33 kWh 중 0.044 kWh(3%)만 빠집니다. <b>외피</b>는 <i>U</i> 0.30 W m⁻² K⁻¹ · 재배면적 1 m²당 외피 1 m² · 외기 15℃, <b>주간(점등) 24℃ · 야간(소등) 19℃ — 주야간 온도차 DIF +5 K</b> 가정으로 기본 조건에서 0.05 kWh(3%)입니다. <b>기타</b>(팬·펌프·제어)는 조명 전력의 8% 가정(Kozai 85:10:5의 기타 5% 참고).</p>
+
+        <h3>4. 시간대별 전력요금(TOU)과 일 전기요금 (15.4.5절)</h3>
+        <div class="formula" role="img" aria-label="C_day = Σ (A_L,t + A_A,t + A_M,t) × rate_t; rate_t = 164 × m_class × m_user">
+          <span class="t"><i>C</i><sub>day</sub> = Σ<sub><i>t</i>=0..23</sub> (<i>A</i><sub>L,<i>t</i></sub> + <i>A</i><sub>A,<i>t</i></sub> + <i>A</i><sub>M,<i>t</i></sub>) · <i>r</i><sub><i>t</i></sub></span><br>
+          <span class="t"><i>r</i><sub><i>t</i></sub> = 164 × <i>m</i><sub>class</sub> × <i>m</i><sub>user</sub> [원 kWh<sup>−1</sup>]</span>
+        </div>
+        <table class="tbl" aria-label="시간대별 전력요금 구분">
+          <thead><tr><th>구분</th><th>시간(평일)</th><th>배율</th><th>원/kWh</th></tr></thead>
+          <tbody>
+            <tr><td>경부하</td><td>22:00–08:00</td><td>0.7</td><td>116.0</td></tr>
+            <tr><td>중간부하</td><td>08:00–15:00<br>21:00–22:00</td><td>1.0</td><td>163.8</td></tr>
+            <tr><td>최대부하</td><td>15:00–21:00</td><td>1.4</td><td>229.0</td></tr>
+          </tbody>
+        </table>
+        <p class="note">시간대는 2026-04-16 시행 계절·시간대별 요금 개편의 <b>봄·여름·가을철 평일</b> 구분(기후에너지환경부·한국전력 보도자료 2026-04-14), 단가는 같은 개편 후 <b>산업용(을) 고압A 선택Ⅱ 여름철</b> 요금(경부하 116.0 · 중간 163.8 · 최대 229.0 원/kWh)을 기준 단가 164원/kWh와 배율 0.7/1.0/1.4로 단순화한 실습값입니다. 계절·주말 할인, 기본요금(원/kW), 수송·건설·인건비는 계산하지 않습니다. 슬라이더 <b>요금 배율</b>은 세 단가에 모두 곱합니다. <b>심야 점등</b>은 점등 시간을 06:00에서 거꾸로 채워 00:00–06:00(경부하)으로 옮깁니다 — 전력량은 그대로이고 요금만 달라집니다(15.4.5절: Lin et al., 2020 TOU 계층 MPC 비용 7.86% 절감, Dieleman et al., 2025 AGROS DT 최저 단가, Nagarsheth et al., 2025 수요반응). 상위 층이 요금으로 점등·설정값 목표를 정하고 하위 제어기가 추종하는 이 구조가 15.3.2절 계층 제어이며, 전방보상은 일사·외기 변화를 먼저 읽어 미리 구동하는 방식입니다.</p>
+
+        <h3>5. 성과 지표 — SEC·EUE·LUE·WUE (15.5.4절)</h3>
+        <div class="formula" role="img" aria-label="SEC = A_T / Y_FW [kWh/kg]; EUE = Y_FW / A_T = 1/SEC; EUE_L = LUE_L × C_e">
+          <span class="t">SEC = <span class="frac"><span class="num"><i>A</i><sub>T</sub></span><span class="den"><i>Y</i><sub>FW</sub></span></span> [kWh kg<sup>−1</sup>]</span><br>
+          <span class="t">EUE = <span class="frac"><span class="num"><i>Y</i><sub>FW</sub></span><span class="den"><i>A</i><sub>T</sub></span></span> = <span class="frac"><span class="num">1</span><span class="den">SEC</span></span> [kg FW kWh<sup>−1</sup>]</span><br>
+          <span class="t">EUE<sub>L</sub> = LUE<sub>L</sub> × <i>C</i><sub>e</sub></span>
+        </div>
+        <ul class="params">
+          <li><b>SEC</b>(비에너지소비량, kWh kg⁻¹ FW) = 15.5.4절 EUE의 역수. 이 랩은 조명·공조·기타 전력 합계 <i>A</i><sub>T</sub>를 하루 생체중 <i>Y</i><sub>FW</sub>로 나눕니다(바닥면적 = 재배면적 1 m², 1단 기준).</li>
+          <li><b>EUE</b>: PFAL 상추 0.08~0.13 kg FW kWh⁻¹, 이론값 0.30(Pennisi et al., 2025) — 기본 조건 0.089로 범위 안.</li>
+          <li><b>LUE</b>: 현재 ≈0.55 → 도달 가능 0.8~1.0 g DW mol⁻¹(Pennisi et al., 2025). 에너지 기준 LUE<sub>L</sub> 0.027·EUE<sub>L</sub> 0.007(형광등, Kozai, 2013), <i>C</i><sub>e</sub> 형광등 0.25 → LED ≈0.35 → 0.40 이상(Kozai, 2019).</li>
+          <li><b>WUE</b>: 상추 PFAL ≈140 g FW L⁻¹(Pennisi et al., 2025); CPPS 0.95~0.98 vs 개방 온실 0.02~0.03(Kozai, 2013).</li>
+          <li><b>심화 15-C 계산 예</b>: DLI 12 · PPE 3.0 · 조명 85% · LUE 0.55 · 건물률 5% → <i>A</i><sub>L</sub> 1.111 kWh d⁻¹(연 405.6) · <i>A</i><sub>T</sub> 477.2 kWh yr⁻¹ · 생체중 48.2 kg FW m⁻² yr⁻¹ · EUE 0.101 kg FW kWh⁻¹. 15.5.4절 함정 ①~⑤(건물중/생체중, 바닥/재배면적/층수, 기간, 경계, 내부 순환) 그대로 정의를 밝혀야 비교됩니다.</li>
+        </ul>
+
+        <h3>6. 15장에서 확인한 수치 — 한눈에</h3>
+        <ul class="params">
+          <li>수량 60~105 kg FW m⁻² yr⁻¹, EUE 0.08~0.13(이론 0.30), WUE ≈140 g FW L⁻¹, LUE ≈0.55 g DW mol⁻¹, 에너지 400~1,260 kWh m⁻² yr⁻¹ (Pennisi et al., 2025).</li>
+          <li>전력 분배: 조명 53·HVAC 34·기타 13%, 조명 80·HVAC 16·기타 4%, HVAC 54·조명 36·기타 10%; Kozai 85:10:5; HVAC 비중 16~54% (Cai et al., 2024; Choi et al., 2025a).</li>
+          <li>제습 56.7% · 냉방 36.0%(컨테이너형 연간); EHP+제습 13.7~24.5%(월)·5.9%(연), 데시칸트 9.2~26.6% 절감 (Choi et al., 2025a, 2025b); 이코노마이저 3.5~51.2%·국소 환기 ≈50% (Cai et al., 2024).</li>
+          <li>광주기·EUE: 상추 L12D6에서 건물중·효율 최고(Frillice) (Li et al., 2025); 정체 구역 62.4→7.2%(유입 풍속) (Gu & Goto, 2024); HPS→LED 전기 −60%·난방 부하↑ (Nauta et al., 2023).</li>
+          <li>HPS→LED −60%, HRV 한랭월 피크 263→84 kW·겨울 45.6% (Ferraro et al., 2019), MPC −30%(릴레이 대비)·TOU 7.86%(Lin et al., 2020), RL 냉방 −45%·난방 −25.93%(Platero-Horcajadas et al., 2024).</li>
+        </ul>
+
+        <h3>7. 시나리오와 실습 가정</h3>
+        <ul class="params">
+          <li><b>표준 주간점등</b>: PPFD 250 · 16 h(06–22) · PPE 3.0 · COP 4.0 · 심야 0 h · 배율 1.0 — 15.2.2절 DLI 14.4 예에 맞춘 기본값.</li>
+          <li><b>심야 경부하</b>: 같은 값에서 심야 6 h(00–06 점등) — 전력량은 그대로, 요금만 감소.</li>
+          <li><b>고광량 극대화</b>: PPFD 380 · 18 h — 광포화로 LUE가 떨어져 SEC가 오름.</li>
+          <li><b>에너지 절감형</b>: PPFD 180 · 14 h · 심야 4 h — 수량은 줄고 SEC·요금은 내려감.</li>
+          <li><b>고효율 LED+히트펌프</b>: PPE 3.4 · COP 6.0 · 심야 6 h — 15.2.5절의 개선 순서(LED 효능·LUE → 공조 COP) 적용.</li>
+          <li><b>고정 상수</b>: 건물률 5% · <i>K</i> 150 · SHR 0.39 · 기타 8% · <i>U</i> 0.30 W m⁻² K⁻¹ · 외피 1 m²/m² · 외기 15℃ · 주간 24℃/야간 19℃(DIF +5 K) · 기준 단가 164원/kWh(배율 0.7/1.0/1.4) · 20 kJ g⁻¹ DW — 대부분 저자 가정이며 문헌값과 섞여 있습니다.</li>
+          <li><b>한계</b>: 하루·재배면적 1 m²·1단의 정상 상태 계산이며, 난방(겨울)·CO₂·물·양액·수확 주기·노동·감가상각은 다루지 않습니다. 냉방은 모든 부하를 COP 하나로 처리하고, 광포화는 반포화상수 하나로 근사했으며, TOU는 봄·여름·가을 평일 시간대 하나만 씁니다.</li>
+        </ul>
+
+        <h3>8. 원고 대조 메모 — 확인이 필요한 수치</h3>
+        <ul class="params">
+          <li><b>15.2.5절·심화 15-C — 85:10:5(%)와 냉각 COP 5~6</b>: 밀폐 PFAL에서 조명열 전부를 <i>A</i><sub>A</sub> = <i>H</i><sub>h</sub>/COP로 처리하면 COP 5~6일 때 <i>A</i><sub>A</sub>는 <i>A</i><sub>L</sub>의 17~20%(연 405.6 kWh 기준 68~81 kWh)여야 합니다. 15-C 예의 공조 47.7 kWh(10%)는 COP 8.5에 해당해, 같은 절의 “냉각 COP 5~6”과 맞지 않습니다. Kozai(2013)의 85:10:5는 다른 COP 조건이나 겨울 외기냉방 사용을 포함한 값으로 보이므로 인용 시 주의가 필요합니다.</li>
+          <li><b>표 15-35 — EUE 정의와 Kozai 0.007</b>: 표의 정의는 kg FW kWh⁻¹(질량 기준)인데 참고값 “CPPS 0.007”은 화학에너지/전력에너지 비율(EUE<sub>L</sub> = LUE<sub>L</sub>·<i>C</i><sub>e</sub> = 0.027×0.25)입니다. 질량 기준으로 환산하면 1/794 = 0.00126 kg DW kWh⁻¹(0.007×3.6/20)로, 같은 표에 두 정의가 섞여 있습니다.</li>
+          <li><b>15.5.4절 “EUE_L 0.007은 이론 최대(약 0.04)의 1/6”</b>: 0.007/0.04 = 0.175로 약 1/5.7 — 근사 표현입니다.</li>
+          <li><b>연습 60</b>: 1.215×365 = 443.5 kWh(원고 443.6) — 반올림 차이.</li>
+          <li><b>재계산 일치 확인</b>: DLI 예(250·16 h → 14.4 mol, 1.33 kWh, 연 487), 2.5→3.2 = 21.9%, 심화 15-C(DLI 12 → 1.111 kWh, 477.2, 48.2 kg, EUE 0.101), 심화 15-B(잠열 102.1 kW, SHR 0.495, 202 kW, 57.7 kW), 표 15-38 습공기 값(25℃·80% VPD 0.634·이슬점 21.3), 연습 94~96·99 — 모두 일치.</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 아틀라스 15장 — 15.2절(15.2.2~15.2.5절·표 15-11~15-14), 15.3절(15.3.2절 전방보상·계층 제어·TOU), 15.4절(15.4.1~15.4.5절·표 15-25~15-30), 15.5절(15.5.4~15.5.5절·표 15-35~15-37), 심화 15-B·15-C, 연습문제 59~64·72·94~96. 원논문: Pennisi et al.(2025); Kozai(2013, 2019); Choi et al.(2025a, 2025b); Cai et al.(2024); Nauta et al.(2023); Ferraro et al.(2019); Lin et al.(2020); Dieleman et al.(2025); Nagarsheth et al.(2025); Platero-Horcajadas et al.(2024); Li et al.(2025); Gu &amp; Goto(2024); Kusuma et al.(2020). 전력요금 시간대·단가는 기후에너지환경부·한국전력 「계절·시간대별 전기요금 개편안」 보도자료(2026-04-14, 2026-04-16 시행)의 산업용(을) 고압A 선택Ⅱ 여름철 값을 단순화한 실습값입니다. 랩의 외피·건물률·<i>K</i>·SHR·기타 비중·기준 단가는 실습용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 상수 (15장 문헌값 + 실습 가정) ---------- */
+  var M = {
+    LUE_REF: 0.55,   /* g DW mol⁻¹ @ 250 μmol m⁻² s⁻¹ (Pennisi et al., 2025, 표 15-35) */
+    P_REF: 250,
+    K_SAT: 150,      /* 광포화 반포화상수 μmol m⁻² s⁻¹ (저자 가정) */
+    DM: 0.05,        /* 건물률 5% (Pennisi 3.5~7%, 심화 15-C 5%) */
+    SHR: 0.388,      /* 36.0 / (56.7 + 36.0) — Choi et al.(2025b) */
+    AM_SHARE: 0.08,  /* 기타(팬·펌프·제어) = 조명 전력의 8% (저자 가정) */
+    U_ENV: 0.30,     /* 외피 열관류율 W m⁻² K⁻¹ (저자 가정) */
+    A_ENV: 1.0,      /* 재배면적 1 m²당 외피 면적 m² (저자 가정) */
+    T_DAY: 24,       /* 점등 시간 설정온도 ℃ (DIF +5 K) */
+    T_NIGHT: 19,     /* 소등 시간 설정온도 ℃ */
+    T_OUT: 15,       /* 외기 온도 ℃ (연중 대표, 저자 가정) */
+    ECHEM: 20,       /* kJ g⁻¹ DW (심화 15-C 가정) */
+    RATE_MID: 164,   /* 원 kWh⁻¹ (개편 후 산업용(을) 고압A 선택Ⅱ 중간부하, 여름철) */
+    RCLASS: [0.7, 1.0, 1.4],  /* 경부하 · 중간부하 · 최대부하 배율 */
+    PLO: 100, PHI: 450        /* 오른쪽 차트 PPFD 범위 */
+  };
+
+  /* ---------- 시간대 구분 (2026-04-16 개편, 봄·여름·가을 평일) ---------- */
+  function rateClass(t){
+    if (t >= 22 || t < 8) return 0;     /* 경부하 22–08 */
+    if (t >= 15 && t < 21) return 2;    /* 최대부하 15–21 */
+    return 1;                           /* 중간부하 08–15 · 21–22 */
+  }
+  function litHours(st){
+    var a = new Array(24), i;
+    for (i = 0; i < 24; i++) a[i] = false;
+    for (i = 0; i < st.h - st.night; i++) a[(6 + i) % 24] = true;          /* 주간 블록 06:00부터 */
+    for (i = 0; i < st.night; i++) a[(6 - 1 - i + 24) % 24] = true;        /* 심야 블록 06:00 앞으로 */
+    return a;
+  }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function litDesc(st){
+    if (st.night > 0 && st.night < st.h){
+      var e = 6 + (st.h - st.night);
+      return '점등 00–' + pad2(e % 24 === 0 ? 24 : e % 24) + '(심야 ' + st.night + 'h)';
+    }
+    var f = 6 + st.h;
+    return '점등 06–' + (f >= 24 ? 24 : pad2(f));
+  }
+
+  /* ---------- 계산 ---------- */
+  function compute(st){
+    var r = {};
+    r.DLI = st.ppfd * st.h * 3600 / 1e6;
+    r.LUE = M.LUE_REF * (M.P_REF + M.K_SAT) / (st.ppfd + M.K_SAT);
+    r.DW  = r.DLI * r.LUE;                       /* g DW m⁻² d⁻¹ */
+    r.FW  = r.DW / M.DM / 1000;                  /* kg FW m⁻² d⁻¹ */
+    r.AL0 = r.DLI / (3.6 * st.ppe);              /* kWh m⁻² d⁻¹ */
+    r.Ec  = r.DW * M.ECHEM / 3600;               /* kWh m⁻² d⁻¹ 저장 화학에너지 */
+    r.Wled = r.AL0 / st.h * 1000;                /* 점등 시간 평균 LED 전력 W m⁻² */
+    var lit = litHours(st);
+    var sAL = 0, sAA = 0, sAM = 0, sCost = 0, litLoad = 0, litAC = 0, litN = 0, peakN = 0, maxW = 0, i;
+    r.hour = [];
+    for (i = 0; i < 24; i++){
+      var on = lit[i];
+      var env = M.U_ENV * M.A_ENV * ((on ? M.T_DAY : M.T_NIGHT) - M.T_OUT);
+      if (env < 0) env = 0;
+      var led = on ? r.Wled : 0;
+      var chem = on ? r.Ec / st.h * 1000 : 0;    /* W m⁻² */
+      var load = led - chem + env;               /* W m⁻² 열부하 */
+      var ac = load / st.cop;                    /* W m⁻² 공조 전력 */
+      var am = on ? M.AM_SHARE * r.Wled : 0;
+      var rc = rateClass(i);
+      var rate = M.RATE_MID * M.RCLASS[rc] * st.mult;
+      var e = (led + ac + am) / 1000;            /* 이 시간의 kWh m⁻² */
+      r.hour.push({ on:on, led:led, ac:ac, am:am, load:load, rc:rc, rate:rate, e:e, cost:e * rate });
+      sAL += led / 1000; sAA += ac / 1000; sAM += am / 1000;
+      sCost += e * rate;
+      if (led + ac + am > maxW) maxW = led + ac + am;
+      if (on){ litN++; litLoad += load; litAC += ac; if (rc === 2) peakN++; }
+    }
+    r.AL = sAL; r.AA = sAA; r.AM = sAM;
+    r.AT = r.AL + r.AA + r.AM;
+    r.cost = sCost;
+    r.SEC = r.AT / r.FW;
+    r.EUE = r.FW / r.AT;
+    r.avgRate = r.cost / r.AT;
+    r.costPerKg = r.cost / r.FW;
+    r.litN = litN; r.peakN = peakN;
+    r.litLoad = litN ? litLoad / litN : 0;
+    r.litAC = litN ? litAC / litN : 0;
+    r.maxW = maxW;
+    return r;
+  }
+
+  /* ---------- 시나리오 ---------- */
+  var PRESETS = {
+    standard: { ppfd: 250, h: 16, ppe: 3.0, cop: 4.0, night: 0, mult: 1.0 },
+    night:    { ppfd: 250, h: 16, ppe: 3.0, cop: 4.0, night: 6, mult: 1.0 },
+    high:     { ppfd: 380, h: 18, ppe: 3.0, cop: 4.0, night: 0, mult: 1.0 },
+    low:      { ppfd: 180, h: 14, ppe: 3.0, cop: 4.0, night: 4, mult: 1.0 },
+    eff:      { ppfd: 250, h: 16, ppe: 3.4, cop: 6.0, night: 6, mult: 1.0 }
+  };
+  var KEYS = ['ppfd', 'h', 'ppe', 'cop', 'night', 'mult'];
+  function copyPreset(key){
+    var p = PRESETS[key], s = { preset: key }, i;
+    for (i = 0; i < KEYS.length; i++) s[KEYS[i]] = p[KEYS[i]];
+    return s;
+  }
+  var state = copyPreset('standard');
+  var STD = compute(PRESETS.standard);
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function minus(s){ return String(s).replace('-', '−'); }
+  function f1(v){ return minus((Math.round(v * 10) / 10).toFixed(1)); }
+  function f2(v){ return minus((Math.round(v * 100) / 100).toFixed(2)); }
+  function f3(v){ return minus((Math.round(v * 1000) / 1000).toFixed(3)); }
+  function comma(v){
+    var s = String(Math.abs(Math.round(v)));
+    return (v < 0 ? '−' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function fmtPct(p){
+    if (p >= 1000) return '999+';
+    return String(Math.round(p));
+  }
+  function fmtTick(v){
+    if (Math.abs(v) >= 10) return minus(String(Math.round(v)));
+    return minus(String(Math.round(v * 10) / 10));
+  }
+  function signedPct(cur, base){
+    var d = (cur / base - 1) * 100;
+    var s = Math.abs(d).toFixed(0);
+    return (d >= 0 ? '+' : '−') + s + '%';
+  }
+  function niceStep(x){
+    if (x <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(x)));
+    var n = x / p;
+    var c = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < c.length; i++) if (n <= c[i] + 1e-9) return c[i] * p;
+    return 10 * p;
+  }
+  function niceCeil(v){
+    if (v <= 0) return 0;
+    var s = niceStep(v / 3);
+    return Math.ceil(v / s - 1e-9) * s;
+  }
+
+  /* ---------- 해설 ---------- */
+  function baseWhy(st, r){
+    return ' 근거: 스마트농업 아틀라스 15장 ';
+  }
+  function whyPreset(st, r, key){
+    var y = Math.round(r.FW * 1000);
+    if (key === 'standard'){
+      return '표준 주간점등 — PPFD ' + st.ppfd + '·' + st.h + 'h(06–22) → DLI ' + f1(r.DLI) + ' mol, LED ' + f2(r.AL) + ' + 공조 ' + f2(r.AA) +
+        ' + 기타 ' + f2(r.AM) + ' = ' + f2(r.AT) + ' kWh/m²·d → 수확 ' + y + ' g/m²·d(LUE ' + f2(r.LUE) + ' g DW/mol, SEC ' + f1(r.SEC) +
+        ' kWh/kg·EUE ' + f3(r.EUE) + '), 피크 ' + r.peakN + 'h 포함 평균 ' + Math.round(r.avgRate) + '원/kWh → 일 ' + comma(r.cost) + '원/m².' +
+        baseWhy() + '15.2.2절(DLI·LED 전력)·15.4.1절(SHR)·15.4.5절(TOU)·15.5.4절(LUE·EUE).';
+    }
+    if (key === 'night'){
+      var cut = (1 - r.cost / STD.cost) * 100;
+      return '심야 경부하 — 점등 ' + st.night + 'h를 00–06(경부하)으로 옮겨 일 전력 ' + f2(r.AT) + ' kWh·SEC ' + f1(r.SEC) + '는 그대로, 피크 시간 ' +
+        STD.peakN + '→' + r.peakN + 'h·평균 단가 ' + Math.round(STD.avgRate) + '→' + Math.round(r.avgRate) + '원/kWh·일 요금 ' +
+        comma(STD.cost) + '→' + comma(r.cost) + '원(−' + f1(cut) + '%)입니다.' + baseWhy() +
+        '15.4.5절 — 같은 전력도 싼 시간대로 옮기면 요금만 줄어듭니다(TOU 계층 MPC 7.86% 절감 Lin et al., 2020; AGROS DT 최저 단가 Dieleman et al., 2025).';
+    }
+    if (key === 'high'){
+      return '고광량 극대화 — PPFD ' + st.ppfd + '·' + st.h + 'h → DLI ' + f1(r.DLI) + ' mol이지만 광포화로 LUE ' + f2(r.LUE) + ' g DW/mol로 낮아져 수확 ' + y +
+        ' g/m²·d(' + signedPct(r.FW, STD.FW) + '), 전력 ' + f2(r.AT) + ' kWh(' + signedPct(r.AT, STD.AT) + '), SEC ' + f1(r.SEC) + ' kWh/kg(' +
+        signedPct(r.SEC, STD.SEC) + '), 일 요금 ' + comma(r.cost) + '원(' + signedPct(r.cost, STD.cost) + ')입니다. 광포화 뒤의 빛은 열과 전력으로만 남습니다.' +
+        baseWhy() + '15.2.2절(광주기·EUE)·15.5.4절(LUE·EUE), 13.4.4절·2.1.3절(광포화점·NPQ).';
+    }
+    if (key === 'low'){
+      return '에너지 절감형 — PPFD ' + st.ppfd + '·' + st.h + 'h·심야 ' + st.night + 'h → DLI ' + f1(r.DLI) + ' mol, LUE ' + f2(r.LUE) + ' g DW/mol, 수확 ' + y +
+        ' g/m²·d(' + signedPct(r.FW, STD.FW) + '), 전력 ' + f2(r.AT) + ' kWh(' + signedPct(r.AT, STD.AT) + '), SEC ' + f1(r.SEC) + ' kWh/kg(' +
+        signedPct(r.SEC, STD.SEC) + '), 일 요금 ' + comma(r.cost) + '원(' + signedPct(r.cost, STD.cost) + ')입니다. 수량보다 SEC·EUE가 우선일 때 — EUE ' +
+        f3(r.EUE) + ' kg FW/kWh로 문헌 범위(0.08~0.13) 안입니다.' + baseWhy() + '15.5.4절(EUE·LUE)·심화 15-C.';
+    }
+    if (key === 'eff'){
+      return '고효율 LED+히트펌프 — PPE ' + f1(st.ppe) + ' μmol/J·COP ' + f1(st.cop) + '·심야 ' + st.night + 'h → 같은 DLI ' + f1(r.DLI) + '·수확 ' + y +
+        ' g/m²·d로 전력 ' + f2(r.AT) + ' kWh(' + signedPct(r.AT, STD.AT) + '), SEC ' + f1(r.SEC) + ' kWh/kg(' + signedPct(r.SEC, STD.SEC) + '), 일 요금 ' + comma(r.cost) + '원(' +
+        signedPct(r.cost, STD.cost) + ')입니다. 15.2.5절의 순서(LED 효능·LUE 1순위, 공조 COP 2순위)를 그대로 적용했습니다.' + baseWhy() +
+        '15.2.5절(에너지 사용 구조)·15.4.4절(LED 열관리)·심화 15-C(A_T = A_L + H_h/COP + A_M).';
+    }
+    return '';
+  }
+  function autoWhy(st, r){
+    var s = '직접 설정 — DLI ' + f1(r.DLI) + ' mol → 수확 ' + Math.round(r.FW * 1000) + ' g/m²·d, LED ' + f2(r.AL) + ' + 공조 ' + f2(r.AA) + ' + 기타 ' +
+      f2(r.AM) + ' = ' + f2(r.AT) + ' kWh/m²·d, SEC ' + f1(r.SEC) + ' kWh/kg·EUE ' + f3(r.EUE) + '·LUE ' + f2(r.LUE) + ' g DW/mol, 평균 ' +
+      Math.round(r.avgRate) + '원/kWh → 일 ' + comma(r.cost) + '원/m².';
+    if (st.night > 0) s += ' 심야 ' + st.night + 'h 점등으로 피크 ' + r.peakN + 'h.';
+    if (st.mult !== 1) s += ' 요금 배율 ' + f2(st.mult) + '×.';
+    s += baseWhy() + '15.2.2·15.4.1·15.4.5·15.5.4절 — DLI=PPFD·h·3,600/10⁶, A_L=DLI/(3.6·PPE), A_A=H_h/COP, C=Σ(A·r), SEC=A_T/Y.';
+    return s;
+  }
+  function whyFull(st, r){
+    return (st.preset && PRESETS[st.preset]) ? whyPreset(st, r, st.preset) : autoWhy(st, r);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mE').textContent = f2(r.AT);
+    el('mESub').textContent = '조명 ' + f2(r.AL) + '·공조 ' + f2(r.AA);
+    el('mSec').textContent = f1(r.SEC);
+    el('mSecSub').textContent = 'EUE ' + f3(r.EUE) + ' kg/kWh';
+    el('mCost').textContent = comma(r.cost);
+    el('mCostSub').textContent = '원/kg ' + comma(r.costPerKg);
+    el('mLue').textContent = f2(r.LUE);
+    el('mLueSub').textContent = 'DLI ' + f1(r.DLI) + ' mol/m²';
+  }
+  function paintCaps(r){
+    el('cap1a').textContent = litDesc(state) + ' · 평균 ' + Math.round(r.avgRate) + '원/kWh';
+    el('cap1b').textContent = '피크 ' + r.peakN + 'h · 냉방부하 ' + Math.round(r.litLoad) + ' · 공조 ' + Math.round(r.litAC) + ' W/m²';
+    el('cap2a').textContent = '현재 PPFD ' + state.ppfd + ' → ' + Math.round(r.FW * 1000) + ' g/m²·d';
+    el('cap2b').textContent = 'SEC ' + f1(r.SEC) + ' kWh/kg · LUE ' + f2(r.LUE) + ' g/mol';
+  }
+  function paintWhy(r){ el('whyText').textContent = whyFull(state, r); }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function syncInputs(){
+    el('ppfd').value = state.ppfd;
+    el('h').value = state.h;
+    el('ppe').value = state.ppe;
+    el('cop').value = state.cop;
+    el('night').value = state.night;
+    el('mult').value = state.mult;
+    KEYS.forEach(function(id){ setFill(el(id)); });
+    el('ppfdOut').innerHTML = state.ppfd + ' <i>μmol/m²·s</i>';
+    el('hOut').innerHTML = state.h + ' <i>h/d</i>';
+    el('ppeOut').innerHTML = f1(state.ppe) + ' <i>μmol/J</i>';
+    el('copOut').innerHTML = f1(state.cop);
+    el('nightOut').innerHTML = state.night + ' <i>h</i>';
+    el('multOut').innerHTML = f2(state.mult) + ' <i>×</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['led', 'ac', 'm', 'rate', 'yld', 'sec', 'grid', 'ann', 'axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    ['text', 'quiet', 'card', 'ok', 'warn', 'bad', 'peak'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    if (r < 0) r = 0;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* 왼쪽 차트: 24h 시간별 전력(막대: LED·공조·기타) + 시간대별 단가(계단선) */
+  function drawProfile(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 7.5 : 10;
+    var L = nar ? 22 : 40, R = nar ? 25 : 44, Tp = nar ? 5 : 10, B = nar ? 13 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var top = niceCeil(Math.max(res.maxW * 1.04, 10));
+    var YL = function(v){ return Tp + ph - Math.min(v, top) / top * ph; };
+    var rPeak = M.RATE_MID * M.RCLASS[2] * state.mult;
+    var rTop = niceCeil(rPeak * 1.08);
+    var YR = function(v){ return Tp + ph - Math.min(v, rTop) / rTop * ph; };
+    var X = function(t){ return L + (t / 24) * pw; };
+
+    /* 최대부하 시간대 음영 (15–21시) */
+    ctx.fillStyle = C.peak;
+    ctx.fillRect(X(15), Tp, X(21) - X(15), ph);
+
+    /* 왼쪽 격자 + 눈금 */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    var yt = [0, top / 2, top];
+    for (i = 0; i < yt.length; i++){
+      var yv = yt[i], yy = YL(yv);
+      ctx.strokeStyle = yv === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(fmtTick(yv), L - (nar ? 3 : 5), yy);
+    }
+
+    /* 시간별 스택 막대 */
+    var step = pw / 24;
+    var bw = Math.max(2, step * (nar ? 0.66 : 0.72));
+    for (i = 0; i < 24; i++){
+      var hh = res.hour[i];
+      if (hh.led + hh.ac + hh.am <= 0.01) continue;
+      var bx = L + i * step + (step - bw) / 2;
+      var y0 = YL(0);
+      var y1 = YL(hh.led);
+      var y2 = YL(hh.led + hh.ac);
+      var y3 = YL(hh.led + hh.ac + hh.am);
+      ctx.fillStyle = C.led;
+      roundRectPath(ctx, bx, y1, bw, Math.max(0.8, y0 - y1), nar ? 1.2 : 2.5); ctx.fill();
+      if (y1 - y2 >= 0.5){ ctx.fillStyle = C.ac; roundRectPath(ctx, bx, y2, bw, y1 - y2, 0); ctx.fill(); }
+      if (y2 - y3 >= 0.5){ ctx.fillStyle = C.m; roundRectPath(ctx, bx, y3, bw, y2 - y3, nar ? 1.2 : 2.5); ctx.fill(); }
+      if (y3 < y2 - 0.5 && nar){
+        ctx.fillStyle = C.ac; ctx.fillRect(bx, y2, bw, y1 - y2);
+        ctx.fillStyle = C.m; ctx.fillRect(bx, y3, bw, y2 - y3);
+      }
+    }
+
+    /* 단가 계단선 (오른쪽 축) */
+    var rOff = M.RATE_MID * M.RCLASS[0] * state.mult;
+    var rMid = M.RATE_MID * M.RCLASS[1] * state.mult;
+    ctx.strokeStyle = C.rate; ctx.lineWidth = nar ? 1.5 : 2.1; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (i = 0; i < 24; i++){
+      var rv = M.RATE_MID * M.RCLASS[rateClass(i)] * state.mult;
+      var xa = X(i), xb = X(i + 1), y = YR(rv);
+      if (i === 0) ctx.moveTo(xa, y); else ctx.lineTo(xa, y);
+      ctx.lineTo(xb, y);
+    }
+    ctx.stroke();
+
+    /* 오른쪽 축: 세 단가 눈금 */
+    var rt = [rPeak, rMid, rOff];
+    for (i = 0; i < rt.length; i++){
+      var tv = rt[i];
+      ctx.fillStyle = C.rate;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(Math.round(tv)), L + pw + (nar ? 3 : 5), YR(tv));
+    }
+
+    /* x 눈금 (0·6·12·18) */
+    ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+    var xt = [0, 6, 12, 18];
+    for (i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : 'center';
+      ctx.fillText(String(xt[i]), X(xt[i]) + (i === 0 ? 0 : 0), H - B + (nar ? 3 : 5));
+    }
+    if (nar){
+      ctx.textAlign = 'center';
+      ctx.fillText('24', X(24) - 4, H - B + 3);
+    } else {
+      ctx.textAlign = 'right';
+      ctx.fillText('24', X(24), H - B + 5);
+    }
+  }
+
+  /* 오른쪽 차트: PPFD에 따른 수량(g FW m⁻² d⁻¹)과 SEC(kWh/kg) */
+  function drawTradeoff(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 7.5 : 10;
+    var L = nar ? 24 : 40, R = nar ? 24 : 40, Tp = nar ? 5 : 10, B = nar ? 13 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var pts = [], ymax = 0, smax = 0;
+    for (var p = M.PLO; p <= M.PHI; p += 5){
+      var s = { ppfd: p, h: state.h, ppe: state.ppe, cop: state.cop, night: state.night, mult: state.mult, preset: null };
+      var rr = compute(s);
+      var yy = rr.FW * 1000, ss = rr.SEC;
+      pts.push({ p: p, y: yy, s: ss });
+      if (yy > ymax) ymax = yy;
+      if (ss > smax) smax = ss;
+    }
+    var yTop = niceCeil(ymax * 1.05), sTop = niceCeil(smax * 1.05);
+    if (yTop <= 0) yTop = 1;
+    if (sTop <= 0) sTop = 1;
+    var X = function(p){ return L + (Math.min(Math.max(p, M.PLO), M.PHI) - M.PLO) / (M.PHI - M.PLO) * pw; };
+    var YY = function(v){ return Tp + ph - Math.min(v, yTop) / yTop * ph; };
+    var YS = function(v){ return Tp + ph - Math.min(v, sTop) / sTop * ph; };
+
+    /* 왼쪽 눈금 (수량) */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    var yt = [0, yTop / 2, yTop];
+    for (i = 0; i < yt.length; i++){
+      var yy2 = YY(yt[i]);
+      ctx.strokeStyle = yt[i] === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy2); ctx.lineTo(L + pw, yy2); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(fmtTick(yt[i]), L - (nar ? 3 : 5), yy2);
+    }
+    /* 오른쪽 눈금 (SEC) */
+    var st = [0, sTop / 2, sTop];
+    for (i = 0; i < st.length; i++){
+      var sy = YS(st[i]);
+      ctx.fillStyle = C.sec;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(fmtTick(st[i]), L + pw + (nar ? 3 : 5), sy);
+    }
+    /* x 눈금 */
+    ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+    var xt = [M.PLO, 250, M.PHI];
+    for (i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : (i === 2 ? 'right' : 'center');
+      ctx.fillText(String(xt[i]), X(xt[i]), H - B + (nar ? 3 : 5));
+    }
+
+    /* 곡선 (클립) */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = C.yld; ctx.lineWidth = nar ? 1.8 : 2.3;
+    ctx.beginPath();
+    for (i = 0; i < pts.length; i++){
+      var x1 = X(pts[i].p), y1 = YY(pts[i].y);
+      if (i === 0) ctx.moveTo(x1, y1); else ctx.lineTo(x1, y1);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = C.sec; ctx.lineWidth = nar ? 1.8 : 2.3;
+    ctx.beginPath();
+    for (i = 0; i < pts.length; i++){
+      var x2 = X(pts[i].p), y2 = YS(pts[i].s);
+      if (i === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* 현재 PPFD 세로선 + 두 곡선 점 */
+    var xc = X(state.ppfd);
+    ctx.save();
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.8;
+    ctx.beginPath(); ctx.moveTo(xc, Tp); ctx.lineTo(xc, Tp + ph); ctx.stroke();
+    ctx.restore();
+    function dot(x, y, col){
+      ctx.fillStyle = C.card;
+      ctx.beginPath(); ctx.arc(x, y, nar ? 4.2 : 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y, nar ? 2.7 : 4, 0, Math.PI * 2); ctx.fill();
+    }
+    dot(xc, YY(res.FW * 1000), C.yld);
+    dot(xc, YS(res.SEC), C.sec);
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawProfile(C);
+    if (c2._ctx) drawTradeoff(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute(state);
+    paintMetrics(res);
+    paintCaps(res);
+    paintWhy(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  KEYS.forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    var open = whyBox.classList.toggle('open');
+    whyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>
