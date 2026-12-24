@@ -165,7 +165,7 @@ def build() -> str:
         if syn:
             same_day = [x for x in briefs if x.get("date") == b_date and not is_synthesis(x)]
             if same_day:
-                full.append("<p><strong>이 날의 개별 브리프 %d편</strong></p><ul>" % len(same_day))
+                full.append("<p><strong>오늘의 개별 브리프 %d편</strong></p><ul>" % len(same_day))
                 for x in same_day:
                     full.append('<li><a href="%s">%s</a></li>' % (escape(post_url(x)), escape(x.get("title", ""))))
                 full.append("</ul>")
