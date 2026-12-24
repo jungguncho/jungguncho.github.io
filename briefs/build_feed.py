@@ -45,19 +45,51 @@ def post_url(b: dict) -> str:
     return SITE_URL + "#post-" + quote(str(b.get("id", "")), safe="")
 
 
+def is_synthesis(b: dict) -> bool:
+    return b.get("kind") == "synthesis"
+
+
+def entry_images(b: dict) -> list:
+    """Normalise image (single) and images (array of {src, caption, credit} or string)."""
+    out = []
+    images = b.get("images")
+    if isinstance(images, list):
+        for it in images:
+            if not it:
+                continue
+            if isinstance(it, str):
+                out.append({"src": it, "caption": "", "credit": ""})
+            elif isinstance(it, dict) and (it.get("src") or it.get("image") or it.get("url")):
+                out.append({
+                    "src": it.get("src") or it.get("image") or it.get("url"),
+                    "caption": it.get("caption") or it.get("image_caption") or "",
+                    "credit": it.get("credit") or it.get("image_credit") or "",
+                })
+    if not out and b.get("image"):
+        out.append({
+            "src": b.get("image"),
+            "caption": b.get("image_caption") or "",
+            "credit": b.get("image_credit") or "",
+        })
+    return out
+
+
+def abs_site_url(path: str) -> str:
+    if path.startswith(("http://", "https://")):
+        return path
+    return SITE_URL + path.lstrip("/")
+
+
 def article_html(b: dict) -> str:
     """Full blog-post body as HTML for content:encoded."""
     parts = []
     lead = b.get("lead")
     if lead:
         parts.append("<p><strong>%s</strong></p>" % escape(lead))
-    image = b.get("image")
-    if image:
-        img_url = str(image)
-        if not img_url.startswith(("http://", "https://")):
-            img_url = SITE_URL + img_url.lstrip("/")
-        cap = b.get("image_caption") or ""
-        credit = b.get("image_credit") or ""
+    for im in entry_images(b):
+        img_url = abs_site_url(str(im["src"]))
+        cap = im.get("caption") or ""
+        credit = im.get("credit") or ""
         fig = ['<figure>', '<img src="%s" alt="%s"/>' % (escape(img_url), escape(cap))]
         caption_bits = [escape(x) for x in (cap, credit) if x]
         if caption_bits:
@@ -108,9 +140,13 @@ def build() -> str:
     for b in briefs:
         b_date = b.get("date", "")
         link = post_url(b)
-        chapters_line = " · ".join(
-            "[%s] %s" % (c, chapters.get(c, {}).get("short", "")) for c in b.get("chapters", [])
-        )
+        syn = is_synthesis(b)
+        if syn:
+            chapters_line = "✨ 종합 브리프"
+        else:
+            chapters_line = " · ".join(
+                "[%s] %s" % (c, chapters.get(c, {}).get("short", "")) for c in b.get("chapters", [])
+            )
 
         # Short description: lead + 3-line summary + source
         desc = []
@@ -126,6 +162,13 @@ def build() -> str:
 
         # Full content: everything in the on-site blog post
         full = [article_html(b)]
+        if syn:
+            same_day = [x for x in briefs if x.get("date") == b_date and not is_synthesis(x)]
+            if same_day:
+                full.append("<p><strong>이 날의 개별 브리프 %d편</strong></p><ul>" % len(same_day))
+                for x in same_day:
+                    full.append('<li><a href="%s">%s</a></li>' % (escape(post_url(x)), escape(x.get("title", ""))))
+                full.append("</ul>")
         full.append("<hr/>")
         if b.get("source"):
             full.append("<p>원문 출처: %s</p>" % escape(b["source"]))
@@ -143,6 +186,8 @@ def build() -> str:
         out.append("      <link>%s</link>" % escape(link))
         out.append('      <guid isPermaLink="true">%s</guid>' % escape(link))
         out.append("      <pubDate>%s</pubDate>" % rfc2822(b_date))
+        if syn:
+            out.append("      <category>✨ 종합 브리프</category>")
         for c in b.get("chapters", []):
             ch = chapters.get(c, {})
             out.append(
@@ -151,18 +196,16 @@ def build() -> str:
             )
         out.append("      <description>%s</description>" % cdata("".join(desc)))
         out.append("      <content:encoded>%s</content:encoded>" % cdata("".join(full)))
-        image = b.get("image")
-        if image:
-            img_url = str(image)
-            if not img_url.startswith(("http://", "https://")):
-                img_url = SITE_URL + img_url.lstrip("/")
-                local = HERE / str(image).lstrip("/")
-                if local.is_file():
-                    mime = "image/png" if local.suffix.lower() == ".png" else "image/jpeg"
-                    out.append(
-                        '      <enclosure url="%s" length="%d" type="%s"/>'
-                        % (escape(img_url), local.stat().st_size, mime)
-                    )
+        imgs = entry_images(b)
+        if imgs:
+            img_url = abs_site_url(str(imgs[0]["src"]))
+            local = HERE / str(imgs[0]["src"]).lstrip("/")
+            if local.is_file():
+                mime = "image/png" if local.suffix.lower() == ".png" else "image/jpeg"
+                out.append(
+                    '      <enclosure url="%s" length="%d" type="%s"/>'
+                    % (escape(img_url), local.stat().st_size, mime)
+                )
         out.append("    </item>")
 
     out.append("  </channel>")
