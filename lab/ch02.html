@@ -320,8 +320,15 @@
   @media (min-width: 860px){
     .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
   }
+  /* 좁은 화면에서도 ← 랩 목록·제목·수식·해설이 한 줄에 다 들어오게 */
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
   @media (max-width: 380px){
-    .back-link{padding:0 9px 0 7px; gap:2px}
+    .back-link{padding:0 8px 0 6px; gap:2px}
   }
 </style>
 </head>
@@ -484,6 +491,7 @@
         <span class="t">DLI [mol m<sup>−2</sup> d<sup>−1</sup>] = PPFD [µmol m<sup>−2</sup> s<sup>−1</sup>] × 광주기 [h] × 0.0036</span>
       </div>
       <p class="note">예: 300 × 14 × 0.0036 = 15.1(2.1.2절). 이 랩은 슬라이더의 PPFD가 광주기 내내 이어진다고 가정해 계산합니다. 0.0036은 1 µmol m⁻² s⁻¹ × 1 h = 3,600 × 10⁻⁶ mol m⁻²의 환산 계수입니다. 교과서 연습문제의 목표 DLI는 15~18(상추 식물공장 12) mol m⁻² d⁻¹ 수준입니다.</p>
+      <p class="note"><b>참고</b>: 한국(위도 35~38°) 자연 일장은 동지 약 9.6h ~ 하지 약 14.8h이며, 16~20h는 온실 보광·수직농장(PFAL) 인공광 조건입니다.</p>
 
       <h3>3. 광반응 곡선 — FvCB 모델 (2.1.6절 · 심화 2-A)</h3>
       <p class="equation">A<sub>c</sub> = V<sub>c,max</sub> (C<sub>i</sub> − Γ*) / [C<sub>i</sub> + K<sub>c</sub>(1 + O/K<sub>o</sub>)] − R<sub>d</sub> &nbsp;(RuBisCO 제한)</p>

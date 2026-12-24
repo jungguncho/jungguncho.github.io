@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>🌱 1장 스마트농업 분류·진단</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-pa:#C2410C; --c-cea:#2563EB; --c-da:#7C3AED;
+    --c-poly:rgba(17,18,20,.14); --c-polyln:#111214;
+    --c-grid:#E4E7EB; --c-band:rgba(17,18,20,.065); --c-ann:#8A9099; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-pa:#FF9E6E; --c-cea:#7AA9FF; --c-da:#C0A2FF;
+      --c-poly:rgba(244,245,247,.16); --c-polyln:#F4F5F7;
+      --c-grid:rgba(255,255,255,.10); --c-band:rgba(255,255,255,.08); --c-ann:#8E94A0; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:6px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:2px}
+  .m-v.verdict{align-items:center; gap:4px}
+  .m-v .dot{width:7px; height:7px; border-radius:50%; background:currentColor; flex:none}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 6px; font-size:9.5px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:3px; white-space:nowrap}
+  .dot{display:inline-block; width:7px; height:7px; border-radius:50%; flex:none}
+  canvas{display:block; width:100%; height:132px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9.5px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 아이콘 칩) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25; white-space:nowrap}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:9px 12px 10px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet); margin-left:2px}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .formula{
+    padding:10px 4px 8px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:15.5px;
+    line-height:2.05; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:13.5px; line-height:1.7; text-align:center}
+  .roles{display:flex; flex-direction:column; gap:8px}
+  .roles dt{font-size:13px; font-weight:700}
+  .roles dd{font-size:13px; line-height:1.58; color:var(--text)}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .nw{white-space:nowrap}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:200px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:5px}
+    canvas{height:112px}
+    .why-t{line-height:1.38}
+    .rng{height:34px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:12px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .dot{width:9px; height:9px}
+    canvas{height:264px}
+    #c2{height:168px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:8px; border-radius:20px; padding:12px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{min-height:0; padding:10px 14px; gap:0 10px}
+    .why-k{font-size:11.5px}
+    .why-t{font-size:12.5px}
+    .why-more{font-size:11.5px}
+    .why.open .why-btn{padding:12px 14px 12px}
+    .why.open .why-t{font-size:13px; line-height:1.55}
+    .controls{grid-area:controls; border-radius:20px; padding:14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:4px}
+    .ctl{padding:4px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:44px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+
+  /* ---------- site nav: 핸드북 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  .topbar .topbar-t{flex:1 1 auto}
+  .topbar h1{flex:1 1 auto}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  /* 좁은 화면에서도 ← 랩 목록·제목·수식·해설이 한 줄에 다 들어오게 */
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="핸드북 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🌱 1장 스마트농업 분류·진단</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="진단 지표">
+        <div class="m">
+          <span class="m-l">주 분류 축</span>
+          <span class="m-v"><b id="mAxis">CEA</b><i id="mAxisSub">적합 62</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">성숙도</span>
+          <span class="m-v"><b id="mMat">2세대</b><i id="mMatSub">정밀</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">가치사슬 층</span>
+          <span class="m-v"><b id="mLayers">4</b><i>/6층</i></span>
+        </div>
+        <div class="m">
+          <span class="m-l">법정 요건</span>
+          <span class="m-v verdict ok" id="mLegalWrap"><span class="dot"></span><b id="mLegal">충족</b></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="진단 그래프">
+      <div class="chart" id="paneFit">
+        <div class="chart-head">
+          <h2>3갈래 적합도</h2>
+          <div class="legend">
+            <span class="lg"><span class="dot" style="background:var(--c-pa)"></span><span>PA</span></span>
+            <span class="lg"><span class="dot" style="background:var(--c-cea)"></span><span>CEA</span></span>
+            <span class="lg"><span class="dot" style="background:var(--c-da)"></span><span>DA</span></span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="정밀농업 PA, 제어환경농업 CEA, 디지털농업 DA 세 갈래 적합도를 0에서 100까지 나타낸 삼각 레이더 차트. 각 꼭짓점에 점수와 현재 주 분류 축이 표시됩니다."></canvas>
+        <p class="cap">
+          <span>PA 정밀농업 · CEA 제어환경</span>
+          <span>DA 디지털농업 · 적합도 0~100</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneStage">
+        <div class="chart-head">
+          <h2>4단계 순환 병목</h2>
+          <div class="legend">
+            <span class="lg"><span class="dot" style="background:var(--warn)"></span><span>병목</span></span>
+            <span class="lg"><span class="dot" style="background:var(--text)"></span><span>단계 역량</span></span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="관측 수집, 처리 해석, 의사결정, 현장 실행 네 단계의 역량을 0에서 100까지 나타낸 가로 막대 차트. 가장 짧은 막대가 병목으로 표시됩니다."></canvas>
+        <p class="cap">
+          <span>단계 역량 0~100 · 최솟값=병목</span>
+          <span id="capBn">병목 ③ 결정 56</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="pa" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌾</span><span>노지 PA</span></button>
+        <button type="button" class="chip" data-preset="gh" aria-pressed="true"><span class="chip-i" aria-hidden="true">🏠</span><span>스마트 온실</span></button>
+        <button type="button" class="chip" data-preset="pfal" aria-pressed="false"><span class="chip-i" aria-hidden="true">🏢</span><span>수직농장</span></button>
+        <button type="button" class="chip" data-preset="data" aria-pressed="false"><span class="chip-i" aria-hidden="true">📡</span><span>데이터 농장</span></button>
+        <button type="button" class="chip" data-preset="entry" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌱</span><span>초기 도입</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">왜 이렇게 진단되는가</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sS">센서 밀도</label>
+            <output id="sSOut" for="sS"></output>
+          </div>
+          <input class="rng" id="sS" type="range" min="0" max="100" step="1" value="70" aria-label="센서 밀도, 100점 만점">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sE">환경 제어 자유도</label>
+            <output id="sEOut" for="sE"></output>
+          </div>
+          <input class="rng" id="sE" type="range" min="0" max="100" step="1" value="62" aria-label="환경 제어 자유도, 100점 만점">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sD">의사결정 자동화</label>
+            <output id="sDOut" for="sD"></output>
+          </div>
+          <input class="rng" id="sD" type="range" min="0" max="100" step="1" value="55" aria-label="의사결정 자동화, 100점 만점">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sA">현장 실행 자동화</label>
+            <output id="sAOut" for="sA"></output>
+          </div>
+          <input class="rng" id="sA" type="range" min="0" max="100" step="1" value="55" aria-label="현장 실행 자동화, 100점 만점">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sL">데이터 표준·연계</label>
+            <output id="sLOut" for="sL"></output>
+          </div>
+          <input class="rng" id="sL" type="range" min="0" max="100" step="1" value="50" aria-label="데이터 표준·연계, 100점 만점">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">수식·해설 — 1장 스마트농업 분류·진단</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">스마트농업 핸드북 1장 · 1.1~1.5절 — PA·CEA·DA 세 갈래 분류와 스마트팜 성숙도 진단의 기준</p>
+
+        <h3>1장의 뼈대 — 관측·해석·결정·실행의 폐루프</h3>
+        <p class="equation">관측(눈) → 해석·예측(뇌) → 결정(판단) → 실행(손발) → 다시 관측</p>
+        <p class="note">교과서 통합 정의(1.4.5절): 스마트농업은 관측–해석·예측–결정–실행의 폐루프를 데이터와 디지털 기술로 닫아, 노지·시설·축산 전 분야에서 자원이용효율·생산성·품질·수익성·지속가능성을 높이는 농업 생산·가치사슬 관리 체계입니다. 차트의 ① 수집 ② 해석 ③ 결정 ④ 실행은 표 1-9의 ① 수집(관측) ② 처리·정보추출 ③ 의사결정 ④ 현장작업에 차례로 대응합니다(감지→판단→처방→실행).</p>
+        <dl class="roles">
+          <div>
+            <dt>① 수집(관측)</dt>
+            <dd>필지의 시공간 데이터를 측정·기록한다. GNSS 위치·수확량 모니터, 토양 시료, 센서, 위성·드론 영상, 경운·시비·방제 기록(5~8장).</dd>
+          </div>
+          <div>
+            <dt>② 처리·정보추출(해석)</dt>
+            <dd>보정·보간·분류로 변이를 지도·수치로 바꾼다. 수확량 지도, 식생지수 지도, 관리구역(management zone), 이상탐지(7·9~11장).</dd>
+          </div>
+          <div>
+            <dt>③ 의사결정</dt>
+            <dd>추정된 변이에 따라 처방을 정한다. 처방지도, 변량시비(VRA)·변량관개 계획, 의사결정지원시스템(DSS)(12·17장).</dd>
+          </div>
+          <div>
+            <dt>④ 현장작업(실행)</dt>
+            <dd>처방을 준수한 정밀 작업과 기록. 변량살포기·변량관개, 자동조향 트랙터, 구역별 방제, 수확량 모니터링, 로봇(17~19장).</dd>
+          </div>
+        </dl>
+        <p class="note">④의 결과(수확량·투입량·비용)가 다시 ①의 데이터가 되어야 폐루프가 닫힙니다(표 1-9). 오른쪽 차트의 막대 길이는 각 단계의 역량(0~100)이고 가장 짧은 막대가 병목입니다.</p>
+
+        <h3>3갈래 — 무엇을 제어하는가 (표 1-29)</h3>
+        <dl class="roles">
+          <div>
+            <dt>PA · 정밀농업 — “같은 필지 안에서 어디에 얼마나 줄 것인가”</dt>
+            <dd>노지 필지의 공간 변이를 처방으로 바꿉니다. 국제정밀농업학회(ISPA) 정의(2019년 7월 채택, 2024년 1월 개정): 시간적·공간적·개체(식물 및 동물) 데이터를 수집·처리·분석해 다른 정보와 결합하고 추정된 변이에 따라 관리 의사결정을 지원하여 자원이용효율·생산성·품질·수익성·지속가능성을 높이는 경영 전략. GNSS·GIS·원격탐사·수확량 모니터·변량처리(VRA)·자동조향이 대표 기술입니다.</dd>
+          </div>
+          <div>
+            <dt>CEA · 제어환경농업 — “어떤 환경 상태로 맞출 것인가”</dt>
+            <dd>시설 안의 환경 상태를 목표값에 맞추는 폐루프 제어입니다. 스펙트럼은 고터널·비닐하우스 → 유리·연동온실 → 인공광형 식물공장(PFAL)·수직농장(표 1-15). 온실은 외부 기후를 완화하고 PFAL은 제거합니다. 폐쇄형 식물생산시스템(CPPS) 6요소는 단열·기밀 벽체, 다단 랙·조명, 공조기·팬, CO₂ 공급, 양액 공급, 환경 제어 장치이며 환경 요소는 온도·빛·CO₂·물·양분의 다섯 가지입니다(1.3절).</dd>
+          </div>
+          <div>
+            <dt>DA · 디지털농업 — “데이터로 무엇을 어떻게 잇고 결정할 것인가”</dt>
+            <dd>기술을 하나의 시스템으로 통합해(ITU/FAO, 2023) 농장을 넘어 가공·유통·소비·정책까지 데이터 가치사슬을 잇습니다. FAO(2019)의 디지털농업 기술 5분류에서 정밀농업은 한 층에 들어가므로 DA는 PA보다 넓은 상위 개념입니다.</dd>
+          </div>
+        </dl>
+        <p class="note">경계(1.3.5절): PA는 노지의 공간 변이 처방, CEA는 시설의 환경 상태 제어, DA는 이 둘을 포함한 데이터 가치사슬과 연결 구조입니다. 스마트 온실의 정밀 생육제어에서 PA와 CEA가 겹칩니다(그림 1-32). 국내 시설원예 약 5만 5천 ha 중 99%는 비닐온실이며(농림축산식품부, 2025a), 고터널에서 인공광 PFAL까지가 CEA의 제어 수준 스펙트럼입니다.</p>
+
+        <h3>이 실습의 진단식 — 교과서 수식이 아니라 진단용 가정</h3>
+        <p class="note">교과서 표 1-29의 특징을 다섯 입력 S·E·D·A·L(각 0~100)로 수치화한 실습용 가중치입니다. 교과서에 실린 공식이 아닙니다.</p>
+        <div class="formula" role="img" aria-label="PA = (0.45 S + 0.40 A + 0.15 L) 곱하기 (1 − 0.60 E 나누기 100). CEA = 0.55 E + 0.20 S + 0.15 D + 0.10 A. DA = 0.45 L + 0.30 D + 0.15 S + 0.10 A.">
+          <span class="t">PA = (0.45<i>S</i> + 0.40<i>A</i> + 0.15<i>L</i>) × (1 − 0.60<i>E</i>/100)</span><br>
+          <span class="t">CEA = 0.55<i>E</i> + 0.20<i>S</i> + 0.15<i>D</i> + 0.10<i>A</i></span><br>
+          <span class="t">DA = 0.45<i>L</i> + 0.30<i>D</i> + 0.15<i>S</i> + 0.10<i>A</i></span>
+        </div>
+        <ul class="params">
+          <li><b>S 센서 밀도</b> — 현장 관측의 시·공간 해상도. 0은 눈·경험, 100은 개체·분 단위 상시 관측</li>
+          <li><b>E 환경 제어 자유도</b> — 0 노지(제어 거의 없음) · ~30 고터널·비닐하우스 · ~65 유리·연동온실 · ~95 인공광 PFAL · 100 폐쇄형 CPPS</li>
+          <li><b>D 의사결정 자동화</b> — 사람의 판단 → 설정값·규칙 → AI 지원 → 자율 → 자기진화</li>
+          <li><b>A 현장 실행 자동화</b> — 수동 → 원격·기계 → 변량·자동제어 → 로봇·자율</li>
+          <li><b>L 데이터 표준·연계</b> — 단절 → 개별 기록 → 표준·연계(상호운용) → 가치사슬 추적</li>
+          <li>세 적합도 중 최댓값이 <b>30 이상</b>이면 주 분류 축, 30 미만이면 <b>미분류(초기)</b>입니다. PA의 (1 − 0.60E/100) 항은 환경을 완전히 닫은 PFAL(E=100)에서는 공간 변이 처방(PA)이 성립할 여지가 줄어드는 것을 반영합니다.</li>
+          <li><b>4단계 역량</b>: ① 수집 = 0.85S + 0.15L · ② 해석 = 0.40L + 0.30S + 0.30D · ③ 결정 = 0.60D + 0.25L + 0.15S · ④ 실행 = 0.60A + 0.25E + 0.15D. 넷 중 최솟값의 단계가 병목입니다.</li>
+        </ul>
+
+        <h3>성숙도 — 스마트팜 1~3세대 (표 1-30)</h3>
+        <dl class="roles">
+          <div>
+            <dt>1세대 — 원격 시설제어 · “좀 더 편하게”</dt>
+            <dd>편의성 향상. 핵심 정보는 환경정보, 핵심 기술은 통신기술. 의사결정·제어 모두 사람. 예: 스마트폰 온실제어 시스템.</dd>
+          </div>
+          <div>
+            <dt>2세대 — 정밀 생육관리 · “덜 투입, 더 많이”</dt>
+            <dd>생산성 향상. 환경정보+생육정보, 통신기술+빅데이터·AI. 의사결정 사람 / 제어 컴퓨터.</dd>
+          </div>
+          <div>
+            <dt>3세대 — 전주기 지능·자동관리 · “누구나 고생산·고품질”</dt>
+            <dd>지속가능성 향상. 환경정보+생육정보+생산정보, 통신기술+빅데이터·AI+로봇. 의사결정 컴퓨터 / 제어 로봇. 예: 지능형 로봇농장.</dd>
+          </div>
+        </dl>
+        <p class="note">이 실습의 성숙도 지수 M = 0.30S + 0.25D + 0.20A + 0.15L + 0.10E로 판정합니다. 3세대: M≥72이고 D≥65·A≥60·S≥60·L≥50. 2세대: M≥45이고 S≥45이며 D≥30 또는 A≥35. 1세대: M≥20이고 S·D·A 중 하나 이상 20 또는 E≥30. 그 아래는 ‘도입 전(수동)’입니다. 이 판정 기준도 실습의 가정입니다.</p>
+        <p class="note">참고: 한국형 스마트팜 1.0~5.0(연결형·관리형·지능형·자율형·자기진화형)은 다부처 기획보고서 「다부처 K-스마트팜 자율생산 전환 기술개발」(심사·추진 검토 중)의 5단계 구분안입니다(표 1-31). 아직 확정된 정부 표준·고시가 아니어서 이 앱은 농림축산식품부·농촌진흥청의 1~3세대 구분을 씁니다.</p>
+
+        <h3>데이터 가치사슬 6층 (표 1-22)</h3>
+        <p class="note">① 수집(Sensing) ② 전송(Connectivity) ③ 저장·처리 ④ 분석·예측 ⑤ 의사결정 지원(DSS) ⑥ 실행·거래·추적. 여섯 층을 가로질러 데이터 품질·보안·주권·공유 규칙인 거버넌스가 놓입니다(4·23장). 이 실습의 층별 점수는 ① S, ② 0.5S+0.5L, ③ 0.25S+0.75L, ④ 0.40D+0.35L+0.25S, ⑤ 0.65D+0.35L, ⑥ 0.60A+0.40L이며, 55점 이상인 층을 ‘갖춰진 층’으로 셉니다.</p>
+
+        <h3>법정 정의 — 「스마트농업 육성 및 지원에 관한 법률」 제2조</h3>
+        <p class="note">제정 2023. 7. 25., 시행 2024. 7. 26.; 2025. 7. 22. 일부개정, 시행 2026. 1. 23. (법률 제21000호)</p>
+        <p class="equation">1. “스마트농업”이란 농업(「농업·농촌 및 식품산업 기본법」에 따른 농업)의 생산성·품질 향상과 경영비·노동비 절감 등을 위하여 농업 분야에 정보통신기술 등 첨단기술을 접목한 농업<br>2. “스마트농업데이터”란 스마트농업을 경영하는 과정에서 생산되거나 활용되는 생육환경 및 생육상태 등에 관한 정보로서 수치·문자·영상 등의 형태로 표시된 것</p>
+        <p class="note">제1조(목적)는 농업과 첨단 정보통신기술 등의 융합으로 농업의 자동화·정밀화·무인화를 촉진하는 것을 밝힙니다. 스마트팜은 이 법의 용어가 아니라 ‘첨단기술을 적용해 스마트농업 방식으로 경영하는 농장’(노지·온실·축사)이라는 공간 개념입니다(농림축산식품부·스마트팜코리아).</p>
+        <ul class="params">
+          <li><b>ICT 첨단기술 접목(제2조 1호)</b>: S≥25 또는 D≥25 또는 A≥25 또는 E≥40</li>
+          <li><b>스마트농업데이터(제2조 2호)</b>: S≥30이고 (L≥25 또는 D≥35 또는 A≥35) — 관측으로 생육환경·생육상태 정보가 생산·활용되는가</li>
+          <li>둘 다면 <b>충족</b>, 하나면 <b>부분</b>, 없으면 <b>미충족</b>입니다. 교과서 1.5.4절: 법정 정의는 넓어 원격제어 1세대 스마트온실까지 포함하지만, 학술 문헌의 ‘스마트농업’은 관측–해석–결정–실행의 데이터 기반 의사결정을 전제하는 경우가 많습니다. 통계를 비교할 때는 면적·경영체, 정책사업·자가 투자 같은 집계 기준도 함께 확인해야 합니다(1.5.2절).</li>
+        </ul>
+
+        <footer class="foot">
+          근거: 스마트농업 핸드북 1장 1.1~1.5절 — 표 1-9(4단계 순환), 1-15(CEA 유형), 1-16(CPPS 6요소), 1-22(가치사슬 6층), 1-29(PA·CEA·DA 비교), 1-30(스마트팜 1~3세대), 1-31(한국형 1.0~5.0, 검토 중), 1-37(스마트농업 3층위); ISPA(2019, 2024); ITU/FAO(2023); Kozai(2013a); 법률 제21000호; 농림축산식품부(2025a). 적합도·성숙도·층별 점수의 가중치와 문턱값은 교과서에 있는 공식이 아니라 이 실습의 진단용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 시나리오 프리셋 (S·E·D·A·L, 0~100) ---------- */
+  var PRESETS = {
+    pa:    { S: 60, E: 5,   D: 45, A: 75, L: 55 },   /* 🌾 노지 PA */
+    gh:    { S: 70, E: 62,  D: 55, A: 55, L: 50 },   /* 🏠 스마트 온실 */
+    pfal:  { S: 90, E: 100, D: 82, A: 78, L: 65 },   /* 🏢 수직농장 */
+    data:  { S: 80, E: 25,  D: 78, A: 45, L: 92 },   /* 📡 데이터 농장 */
+    entry: { S: 32, E: 25,  D: 22, A: 18, L: 12 }    /* 🌱 초기 도입 */
+  };
+
+  var KEYS = ['S', 'E', 'D', 'A', 'L'];
+  var state = { preset: 'gh', S: 70, E: 62, D: 55, A: 55, L: 50 };
+
+  var AX_NAME = { pa: '정밀농업', cea: '제어환경농업', da: '디지털농업' };
+  var AX_AB   = { pa: 'PA', cea: 'CEA', da: 'DA' };
+  var MAT = [
+    { name: '도입 전', sub: '수동' },
+    { name: '1세대', sub: '원격' },
+    { name: '2세대', sub: '정밀' },
+    { name: '3세대', sub: '지능' }
+  ];
+  var ST_SHORT = ['① 수집', '② 해석', '③ 결정', '④ 실행'];
+  var BN_TIP = [
+    '관측이 얇으면 뒤 단계가 모두 흔들립니다(5장 센서·IoT)',
+    '데이터가 모여도 처리·분석이 없으면 변이 지도가 나오지 않습니다(9~11장)',
+    '분석 결과를 처방으로 바꾸는 의사결정 지원(DSS)이 약합니다(12장)',
+    '처방을 현장에서 집행하는 변량살포·구동기·로봇이 약합니다(17~19장)'
+  ];
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var diag = null;
+
+  /* ---------- 진단 모델 (교과서 수식 아님 — 실습용 가정) ---------- */
+  function diagnose(st){
+    var S = st.S, E = st.E, D = st.D, A = st.A, L = st.L;
+    var pa  = (0.45 * S + 0.40 * A + 0.15 * L) * (1 - 0.60 * E / 100);
+    var cea = 0.55 * E + 0.20 * S + 0.15 * D + 0.10 * A;
+    var da  = 0.45 * L + 0.30 * D + 0.15 * S + 0.10 * A;
+    var fits = { pa: pa, cea: cea, da: da };
+    var axis = 'pa';
+    if (fits.cea > fits[axis]) axis = 'cea';
+    if (fits.da > fits[axis]) axis = 'da';
+    if (fits[axis] < 30) axis = 'none';
+
+    var M = 0.30 * S + 0.25 * D + 0.20 * A + 0.15 * L + 0.10 * E;
+    var mat;
+    if (M >= 72 && D >= 65 && A >= 60 && S >= 60 && L >= 50) mat = 3;
+    else if (M >= 45 && S >= 45 && (D >= 30 || A >= 35)) mat = 2;
+    else if (M >= 20 && (S >= 20 || D >= 20 || A >= 20 || E >= 30)) mat = 1;
+    else mat = 0;
+
+    var layers = [
+      S,
+      0.5 * S + 0.5 * L,
+      0.25 * S + 0.75 * L,
+      0.40 * D + 0.35 * L + 0.25 * S,
+      0.65 * D + 0.35 * L,
+      0.60 * A + 0.40 * L
+    ];
+    var nl = 0;
+    for (var i = 0; i < layers.length; i++) if (layers[i] >= 55) nl++;
+
+    var ict = (S >= 25 || D >= 25 || A >= 25 || E >= 40);
+    var dat = (S >= 30 && (L >= 25 || D >= 35 || A >= 35));
+    var legal = (ict ? 1 : 0) + (dat ? 1 : 0);
+
+    var st4 = [
+      0.85 * S + 0.15 * L,
+      0.40 * L + 0.30 * S + 0.30 * D,
+      0.60 * D + 0.25 * L + 0.15 * S,
+      0.60 * A + 0.25 * E + 0.15 * D
+    ];
+    var bn = 0;
+    for (i = 1; i < 4; i++) if (st4[i] < st4[bn] - 1e-9) bn = i;
+
+    return { pa: pa, cea: cea, da: da, fits: fits, axis: axis,
+             M: M, mat: mat, layers: layers, nl: nl, legal: legal, st4: st4, bn: bn };
+  }
+
+  function r0(v){ return Math.round(v); }
+  function fitTxt(d, k){ return r0(d.fits[k]); }
+
+  /* ---------- 해설 ---------- */
+  var WHY = {
+    pa: function(d, st){
+      return '노지 PA — 공간 변이를 처방으로: 관측 ' + st.S + '·변량 실행 ' + st.A + '로 PA 적합 ' + fitTxt(d, 'pa') +
+        '이 가장 높고 CEA ' + fitTxt(d, 'cea') + '와 갈립니다. 병목은 ' + ST_SHORT[d.bn] + ' ' + r0(d.st4[d.bn]) +
+        ' — 처방지도·DSS(12장)를 갖추면 순환이 닫힙니다. ' + MAT[d.mat].name + ' · ' + d.nl + '/6층.';
+    },
+    gh: function(d, st){
+      return '스마트 온실 — 유리·연동온실의 제어 자유도 ' + st.E + '로 CEA 적합 ' + fitTxt(d, 'cea') + ', PA ' + fitTxt(d, 'pa') +
+        '와 겹치는 정밀 생육제어 지점(1.3.5)입니다. 사람이 결정하고 컴퓨터가 제어하는 ' + MAT[d.mat].name +
+        '(표 1-30), 병목은 ' + ST_SHORT[d.bn] + ' ' + r0(d.st4[d.bn]) + '.';
+    },
+    pfal: function(d, st){
+      return '수직농장 — 제어 자유도 ' + st.E + ' 폐쇄형 PFAL·CPPS가 CEA 적합 ' + fitTxt(d, 'cea') +
+        '으로 압도적입니다. 가치사슬 ' + d.nl + '/6층·' + MAT[d.mat].name + '(지능·자동)이며, 병목은 ' + ST_SHORT[d.bn] + ' ' +
+        r0(d.st4[d.bn]) + ' — 폐루프가 사실상 닫혀 있습니다.';
+    },
+    data: function(d, st){
+      return '데이터 농장 — 표준·연계 ' + st.L + '와 의사결정 자동화 ' + st.D + '로 DA 적합 ' + fitTxt(d, 'da') +
+        '. 6개 층이 모두 55를 넘지만 실행 자동화 ' + st.A + '가 낮아 병목은 ' + ST_SHORT[d.bn] + ' ' + r0(d.st4[d.bn]) +
+        ' — ' + MAT[d.mat].name + '에 머뭅니다.';
+    },
+    entry: function(d, st){
+      return '초기 도입 — 저투자 시설에서 관측 ' + st.S + '·의사결정 ' + st.D + '·실행 ' + st.A +
+        '. 세 갈래 적합도가 모두 30 미만(PA ' + fitTxt(d, 'pa') + ' · CEA ' + fitTxt(d, 'cea') + ' · DA ' + fitTxt(d, 'da') +
+        ') — 주 분류가 없고, ' + MAT[d.mat].name + ' 입문, 가치사슬 ' + d.nl + '/6층, 법정 요건은 ' +
+        (d.legal === 2 ? '충족' : (d.legal === 1 ? '부분 충족' : '미충족')) + '입니다.';
+    }
+  };
+
+  function autoWhy(d, st){
+    if (d.axis === 'none'){
+      return '세 갈래 적합도가 모두 30 미만입니다(PA ' + fitTxt(d, 'pa') + ' · CEA ' + fitTxt(d, 'cea') + ' · DA ' + fitTxt(d, 'da') +
+        '). ICT 접목이 거의 없는 수동 단계 — 센서·원격제어 도입이 출발점입니다.';
+    }
+    var sorted = ['pa', 'cea', 'da'].sort(function(x, y){ return d.fits[y] - d.fits[x]; });
+    var t = '가장 높은 갈래는 ' + AX_NAME[d.axis] + '(' + AX_AB[d.axis] + ' 적합 ' + fitTxt(d, d.axis) + ')입니다. ';
+    if (d.fits[sorted[1]] >= d.fits[sorted[0]] - 10){
+      t += '다음 갈래 ' + AX_AB[sorted[1]] + ' ' + fitTxt(d, sorted[1]) + ' — 간격 ' + r0(d.fits[sorted[0]] - d.fits[sorted[1]]) + '점으로 두 갈래가 겹치는 영역입니다. ';
+    }
+    t += '성숙도 ' + MAT[d.mat].name + ', 병목은 ' + ST_SHORT[d.bn] + ' ' + r0(d.st4[d.bn]) + ' — ' + BN_TIP[d.bn] + '.';
+    if (d.legal < 2){
+      t += ' 법 제2조: ICT 접목은 있으나 스마트농업데이터 요건이 약해 ' + (d.legal === 1 ? '부분 충족' : '미충족') + '입니다.';
+    }
+    return t;
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(d){
+    var a = el('mAxis'), s = el('mAxisSub');
+    if (d.axis === 'none'){ a.textContent = '미분류'; s.textContent = '초기'; }
+    else { a.textContent = AX_AB[d.axis]; s.textContent = '적합 ' + r0(d.fits[d.axis]); }
+    el('mMat').textContent = MAT[d.mat].name;
+    el('mMatSub').textContent = MAT[d.mat].sub;
+    el('mLayers').textContent = String(d.nl);
+    var lv = d.legal;
+    el('mLegal').textContent = lv === 2 ? '충족' : (lv === 1 ? '부분' : '미충족');
+    var wrap = el('mLegalWrap');
+    wrap.classList.remove('ok', 'warn', 'bad');
+    wrap.classList.add(lv === 2 ? 'ok' : (lv === 1 ? 'warn' : 'bad'));
+  }
+
+  function paintWhy(d){
+    el('whyText').textContent = state.preset ? WHY[state.preset](d, state) : autoWhy(d, state);
+  }
+
+  function paintCaption(d){
+    el('capBn').textContent = '병목 ' + ST_SHORT[d.bn] + ' ' + r0(d.st4[d.bn]);
+  }
+
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function eLabel(v){ return v <= 10 ? '노지' : (v <= 35 ? '비닐·터널' : (v <= 70 ? '유리온실' : (v <= 95 ? 'PFAL' : '폐쇄형'))); }
+  function dLabel(v){ return v < 20 ? '사람' : (v < 40 ? '규칙' : (v < 65 ? 'AI 지원' : (v < 90 ? '자율' : '자기진화'))); }
+  function aLabel(v){ return v < 20 ? '수동' : (v < 40 ? '원격·기계' : (v < 65 ? '자동제어' : (v < 85 ? '로봇' : '로봇군'))); }
+  function lLabel(v){ return v < 20 ? '단절' : (v < 45 ? '개별 기록' : (v < 75 ? '표준·연계' : '가치사슬')); }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  function syncInputs(){
+    ['S', 'E', 'D', 'A', 'L'].forEach(function(k){
+      var inp = el('s' + k);
+      inp.value = state[k];
+      setFill(inp);
+    });
+    el('sSOut').innerHTML = state.S + ' <i>/100</i>';
+    el('sEOut').innerHTML = state.E + ' <i>' + eLabel(state.E) + '</i>';
+    el('sDOut').innerHTML = state.D + ' <i>' + dLabel(state.D) + '</i>';
+    el('sAOut').innerHTML = state.A + ' <i>' + aLabel(state.A) + '</i>';
+    el('sLOut').innerHTML = state.L + ' <i>' + lLabel(state.L) + '</i>';
+    paintChips();
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width);
+    var h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+    cv._dpr = dpr;
+  }
+
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['pa','cea','da','poly','polyln','axis','grid','band'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    ['card','text','quiet','warn','key'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    return C;
+  }
+
+  function polyPath(ctx, pts){
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++){
+      if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.closePath();
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  function drawRadar(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !diag) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;
+    var fs = nar ? 9.5 : 12.5;
+    var cx = W / 2, cy = H * 0.53;
+    var R = Math.min(W * 0.31, H * (nar ? 0.37 : 0.42));
+    var angles = [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6];
+    var keys = ['pa', 'cea', 'da'];
+    var vals = [diag.pa, diag.cea, diag.da];
+    var pt = function(k, r){ return [cx + Math.cos(angles[k]) * r, cy + Math.sin(angles[k]) * r]; };
+
+    /* grid rings */
+    ctx.lineWidth = 1;
+    for (var ring = 1; ring <= 4; ring++){
+      var rr = R * ring / 4;
+      var rp = [pt(0, rr), pt(1, rr), pt(2, rr)];
+      polyPath(ctx, rp);
+      ctx.strokeStyle = ring === 4 ? C.axis : C.grid;
+      ctx.stroke();
+    }
+    /* spokes */
+    ctx.strokeStyle = C.grid;
+    for (i = 0; i < 3; i++){
+      var sp = pt(i, R);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(sp[0], sp[1]); ctx.stroke();
+    }
+    /* value polygon */
+    var vp = [pt(0, R * Math.max(0, Math.min(100, vals[0])) / 100),
+              pt(1, R * Math.max(0, Math.min(100, vals[1])) / 100),
+              pt(2, R * Math.max(0, Math.min(100, vals[2])) / 100)];
+    polyPath(ctx, vp);
+    ctx.fillStyle = C.poly; ctx.fill();
+    ctx.strokeStyle = C.polyln; ctx.lineWidth = nar ? 1.8 : 2.2; ctx.lineJoin = 'round'; ctx.stroke();
+
+    /* vertex dots */
+    for (i = 0; i < 3; i++){
+      var col = C[keys[i]];
+      var p = pt(i, R * Math.max(0, Math.min(100, vals[i])) / 100);
+      ctx.beginPath(); ctx.arc(p[0], p[1], nar ? 3.2 : 4.4, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.lineWidth = nar ? 1.4 : 1.8; ctx.strokeStyle = C.card; ctx.stroke();
+    }
+
+    /* labels with values */
+    ctx.font = '700 ' + fs + 'px Pretendard, system-ui, sans-serif';
+    for (i = 0; i < 3; i++){
+      var top = pt(i, R);
+      var colr = C[keys[i]];
+      var txt = AX_AB[keys[i]] + ' ' + r0(vals[i]);
+      var lx = top[0], ly;
+      if (i === 0){ ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ly = top[1] - (nar ? 6 : 8); }
+      else { ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ly = top[1] + (nar ? 7 : 9); }
+      /* dominant axis: a soft halo behind text for legibility */
+      var tw = ctx.measureText(txt).width;
+      var padX = nar ? 3 : 4;
+      var bx = i === 0 ? lx - tw / 2 - padX : lx - tw / 2 - padX;
+      var by = i === 0 ? ly - fs * 1.18 : ly - 1;
+      roundRect(ctx, bx, by, tw + padX * 2, fs * 1.32, 4);
+      ctx.fillStyle = DiagAxis(diag) === keys[i] && diag.axis !== 'none' ? colr : C.card;
+      ctx.fill();
+      ctx.fillStyle = DiagAxis(diag) === keys[i] && diag.axis !== 'none' ? C.card : colr;
+      ctx.fillText(txt, lx, ly);
+    }
+  }
+  function DiagAxis(d){ return d.axis; }
+
+  function drawStages(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h;
+    if (!ctx || !diag) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 280;
+    var fs = nar ? 9.5 : 12.5;
+    var L = nar ? 37 : 64, R = nar ? 22 : 32, Tp = nar ? 5 : 10, B = nar ? 15 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    var rowH = ph / 4;
+    var ff = 'Pretendard, system-ui, sans-serif';
+
+    for (var i = 0; i < 4; i++){
+      var v = Math.max(0, Math.min(100, diag.st4[i]));
+      var isBn = (i === diag.bn);
+      var yc = Tp + rowH * (i + 0.5);
+      var bh = Math.min(nar ? 10 : 15, rowH * 0.46);
+      /* stage label */
+      ctx.font = (isBn ? '700 ' : '600 ') + fs + 'px ' + ff;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = isBn ? C.warn : C.text;
+      ctx.fillText(ST_SHORT[i], L - (nar ? 5 : 8), yc);
+      /* track */
+      roundRect(ctx, L, yc - bh / 2, pw, bh, bh / 2);
+      ctx.fillStyle = C.grid; ctx.fill();
+      /* value bar */
+      var w = pw * v / 100;
+      if (w > 0.5){
+        if (w < bh) w = Math.min(bh, pw);
+        roundRect(ctx, L, yc - bh / 2, w, bh, bh / 2);
+        ctx.fillStyle = isBn ? C.warn : C.key; ctx.fill();
+      }
+      /* value text */
+      ctx.font = (isBn ? '700 ' : '600 ') + fs + 'px ' + ff;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = isBn ? C.warn : C.quiet;
+      ctx.fillText(String(r0(v)), W - 2, yc);
+    }
+
+    /* axis ticks 0 / 50 / 100 */
+    var tfs = nar ? 8.5 : 10.5;
+    ctx.font = '500 ' + tfs + 'px ' + ff;
+    ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+    var ty = H - B + (nar ? 4 : 6);
+    ctx.textAlign = 'left';  ctx.fillText('0', L - 2, ty);
+    ctx.textAlign = 'center'; ctx.fillText('50', L + pw / 2, ty);
+    ctx.textAlign = 'right'; ctx.fillText('100', L + pw + 2, ty);
+  }
+
+  function draw(){
+    if (!diag) return;
+    var C = theme();
+    if (c1._ctx) drawRadar(C);
+    if (c2._ctx) drawStages(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    diag = diagnose(state);
+    paintMetrics(diag);
+    paintWhy(diag);
+    paintCaption(diag);
+    draw();
+  }
+
+  function onSlider(k){
+    state[k] = +el('s' + k).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+
+  KEYS.forEach(function(k){
+    el('s' + k).addEventListener('input', function(){ onSlider(k); });
+  });
+
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      var p = PRESETS[key];
+      if (!p) return;
+      state.preset = key;
+      KEYS.forEach(function(k){ state[k] = p[k]; });
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyBtn = el('whyToggle'), whyMore = el('whyMore');
+  whyBtn.addEventListener('click', function(){
+    var open = whyBox.classList.toggle('open');
+    whyBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>
