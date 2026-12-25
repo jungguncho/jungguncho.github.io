@@ -2124,7 +2124,7 @@
         DATA = data;
         entries = (data.briefs || []).slice().sort(function (a, b) {
           if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-          if (isSynthesis(a) !== isSynthesis(b)) return isSynthesis(a) ? -1 : 1; // 같은 날짜에서는 오늘의 브리프가 맨 위
+          if (isSynthesis(a) !== isSynthesis(b)) return isSynthesis(a) ? 1 : -1; // 같은 날짜에서는 개별 브리프가 중요도(배열) 순으로 먼저, 오늘의 브리프가 맨 아래
           return (b.issue || 0) - (a.issue || 0);
         });
         if (data.meta) {
