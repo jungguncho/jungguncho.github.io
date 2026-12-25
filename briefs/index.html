@@ -422,7 +422,6 @@
     .brief.synthesis h2.card-title a:hover { color: var(--syn-solid); }
     .brief.synthesis .read-more { color: var(--syn-solid); }
     .brief.synthesis .brief-foot { border-top-color: #d2e2c9; }
-    .brief.synthesis .source { color: #3a5a43; font-weight: 500; }
     .brief.synthesis .brief-thumb { border-color: #d2e2c9; background: #eef4e8; }
     .syn-badge {
       display: inline-flex;
@@ -603,12 +602,11 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px 14px;
       font-size: 13px;
       color: var(--muted);
     }
-    .source { font-size: 12.5px; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .read-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
     .read-more {
@@ -665,6 +663,12 @@
     }
     .post .title-en { font-size: 13.5px; margin-top: 6px; }
     .post .src-meta { font-size: 12.5px; margin-top: 8px; }
+    /* 상세 화면 상단: 축약하지 않은 풀 출처(길면 줄바꿈 허용) */
+    .post .src-meta-full {
+      display: block;
+      white-space: normal;
+      line-height: 1.5;
+    }
     .post-lead {
       margin: 22px 0 8px;
       padding: 2px 0 2px 16px;
@@ -1236,6 +1240,15 @@
       '</p>';
     }
 
+    // 상세 화면 상단에는 축약하지 않은 원문 출처(source 전체)를 그대로 보여 준다.
+    // 예: "Agriculture 16(24):2718 · MDPI · 2026-12-09 (Review, CC BY 4.0)" (개별 브리프만, synthesis 제외)
+    function sourceFullHtml(b) {
+      if (!b || isSynthesis(b)) return '';
+      var raw = String(b.source || '').trim();
+      if (!raw) return '';
+      return '<p class="src-meta src-meta-full">' + esc(raw) + '</p>';
+    }
+
     // image(단일)와 images(배열: [{src, caption, credit}] 또는 문자열)를 모두 하나의 목록으로 정리한다.
     function entryImages(b) {
       var list = [];
@@ -1650,7 +1663,6 @@
           '</div>' +
         '</div>' +
         '<div class="brief-foot">' +
-          '<span class="source">' + esc(b.source || '') + '</span>' +
           '<span class="actions">' +
             '<span class="read-time">약 ' + readMinutes(b) + '분</span>' +
             '<a class="read-more" href="' + esc(href) + '">' + (syn ? '오늘의 브리프 읽기 →' : '글 읽기 →') + '</a>' +
@@ -1818,7 +1830,7 @@
           '</div>' +
           '<h1 class="post-title">' + esc(b.title) + '</h1>' +
           (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
-          sourceMetaHtml(b) +
+          sourceFullHtml(b) +
           (b.lead ? '<p class="post-lead">' + esc(b.lead) + '</p>' : '') +
           postFigureHtml(b) +
           sections +
