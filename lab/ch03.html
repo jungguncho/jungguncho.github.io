@@ -439,7 +439,7 @@
           <span class="t">+ <i>K</i><sub>i</sub> ∫<span class="lim"><span>t</span><span>0</span></span> <i>e</i>(<i>τ</i>) d<i>τ</i></span>
           <span class="t">+ <i>K</i><sub>d</sub> <span class="frac"><span class="num">d<i>e</i>(<i>t</i>)</span><span class="den">d<i>t</i></span></span></span>
         </div>
-        <p class="note">e(t) = r(t) − y(t) — r은 목표 온도(설정값), y는 실내 온도. 교과서 표준형 u = K<sub>p</sub>[e + (1/T<sub>i</sub>)∫e dτ + T<sub>d</sub> de/dt]와는 K<sub>i</sub> = K<sub>p</sub>/T<sub>i</sub>, K<sub>d</sub> = K<sub>p</sub>T<sub>d</sub> 관계다(3.2.2절). 이 실습은 시간을 분으로 재서 K<sub>i</sub>는 %/(°C·분), K<sub>d</sub>는 %·분/°C 단위를 쓴다. 1초마다 이산화해 u<sub>k</sub> = K<sub>p</sub>e<sub>k</sub> + K<sub>i</sub>Δt Σe<sub>j</sub> + (K<sub>d</sub>/Δt)(e<sub>k</sub> − e<sub>k−1</sub>) 꼴로 계산한다.</p>
+        <p class="note">e(t) = r(t) − y(t) — r은 목표 온도(설정값), y는 실내 온도. 아틀라스 북 표준형 u = K<sub>p</sub>[e + (1/T<sub>i</sub>)∫e dτ + T<sub>d</sub> de/dt]와는 K<sub>i</sub> = K<sub>p</sub>/T<sub>i</sub>, K<sub>d</sub> = K<sub>p</sub>T<sub>d</sub> 관계다(3.2.2절). 이 실습은 시간을 분으로 재서 K<sub>i</sub>는 %/(°C·분), K<sub>d</sub>는 %·분/°C 단위를 쓴다. 1초마다 이산화해 u<sub>k</sub> = K<sub>p</sub>e<sub>k</sub> + K<sub>i</sub>Δt Σe<sub>j</sub> + (K<sub>d</sub>/Δt)(e<sub>k</sub> − e<sub>k−1</sub>) 꼴로 계산한다.</p>
 
         <h3>세 손의 역할 (표 3-7)</h3>
         <dl class="roles">
@@ -485,10 +485,10 @@
           <li><b>시정수 τ = 1601 s(26.7분) · 순수 지연 θ = 306 s(5.1분)</b> — <span class="nw">표 3-10</span>의 온실 자연환기 식별값(Montoya-Ríos et al., 2020)</li>
           <li><b>환기 이득 K<sub>v</sub> = 0.01933 °C/%</b> (음의 이득: 개도 100% → 정상상태 −1.93 °C) — <span class="nw">표 3-10</span></li>
           <li><b>외기온 이득 1.227</b> (외기 1 °C↓ → 실내 1.23 °C↓) — <span class="nw">표 3-10</span></li>
-          <li><b>난방 이득 K<sub>h</sub> = 0.30 °C/%</b> (100% 난방 → 외기 대비 +30 °C) — 교과서 식별값이 아닌 이 실습용 가정</li>
+          <li><b>난방 이득 K<sub>h</sub> = 0.30 °C/%</b> (100% 난방 → 외기 대비 +30 °C) — 아틀라스 북 식별값이 아닌 이 실습용 가정</li>
           <li><b>제어 출력 u</b>: 양수(+)면 난방 출력, 음수(−)면 환기 개도(각 0~100%)로 나뉘는 분할 범위(split-range) 구동기이며 ±100%에서 포화된다</li>
           <li><b>적분 포화 방지</b>: 포화 상태에서 오차가 더 밀어붙이면 적분 갱신을 멈추는 조건부 적분(3.2.2절)</li>
-          <li><b>미분</b>: 측정값 변화(−dT/dt)에 1차 저역통과 필터(N=10) — 교과서 그림 3-10 모의와 같은 처리</li>
+          <li><b>미분</b>: 측정값 변화(−dT/dt)에 1차 저역통과 필터(N=10) — 아틀라스 북 그림 3-10 모의와 같은 처리</li>
           <li><b>초기 조건</b>: 실내 16 °C · 외기 12 °C · 목표 22 °C, 0~120분, Δt = 1 s. 외란은 20분에 시작해 150 s 시정수로 외기온이 떨어진다.</li>
         </ul>
 
@@ -654,7 +654,7 @@
     if (st.stepOn)
       return '목표 온도가 계단 상승한 뒤 오버슈트 ' + f1(a.over) + '%, 정착 ' + tsTxt(a) + ', 정상상태 오차 ' + f1(a.ess) + ' °C입니다.';
     return '오버슈트 ' + f1(a.over) + '%, 정착 ' + tsTxt(a) + ', 정상상태 오차 ' + f1(a.ess) + ' °C — ' + a.verdict +
-      ' 상태입니다. 시나리오를 고르면 교과서 해설과 함께 바뀝니다.';
+      ' 상태입니다. 시나리오를 고르면 아틀라스 북 해설과 함께 바뀝니다.';
   }
 
   /* ---------- DOM 반영 ---------- */

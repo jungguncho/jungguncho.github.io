@@ -452,7 +452,7 @@
           <span class="t"><i>I</i>(<i>L</i>) = <i>I</i><sub>0</sub> <i>e</i><sup>−<i>kL</i></sup></span>
           <span class="t">f<sub>int</sub> = 1 − <i>e</i><sup>−<i>k</i>·LAI</sup></span>
         </div>
-        <p class="note">몬시·사에키의 지수 감쇠(Monsi &amp; Saeki, 1953/2005)로, <i>k</i>가 크면 잎이 수평에 가까워 빛을 빨리 가로채고 포화가 빨리 온다. 그림 10-14는 f<sub>int</sub>가 LAI 1에서 약 0.4, LAI 3 이상에서 0.85~0.9에 이르는 측정 포화 곡선을 보여 준다(Alam et al., 2021). <b>PAR = 0.5 × R<sub>s</sub></b>(전일사량의 약 절반이 광합성유효복사, 교과서 관행)로 두고 APAR = PAR × f<sub>int</sub>다. k 기본값 0.55에서 f<sub>int</sub>는 LAI 1 → 0.42, LAI 3 → 0.81, LAI 5 → 0.94다.</p>
+        <p class="note">몬시·사에키의 지수 감쇠(Monsi &amp; Saeki, 1953/2005)로, <i>k</i>가 크면 잎이 수평에 가까워 빛을 빨리 가로채고 포화가 빨리 온다. 그림 10-14는 f<sub>int</sub>가 LAI 1에서 약 0.4, LAI 3 이상에서 0.85~0.9에 이르는 측정 포화 곡선을 보여 준다(Alam et al., 2021). <b>PAR = 0.5 × R<sub>s</sub></b>(전일사량의 약 절반이 광합성유효복사, 아틀라스 북 관행)로 두고 APAR = PAR × f<sub>int</sub>다. k 기본값 0.55에서 f<sub>int</sub>는 LAI 1 → 0.42, LAI 3 → 0.81, LAI 5 → 0.94다.</p>
 
         <h3>4. RUE 건물 생산과 스트레스 계수 (10.2.1절 · 10.2.4절 · Monteith, 1977)</h3>
         <div class="formula" role="img" aria-label="Delta W = RUE times PAR times f_int times f_T times f_W">
@@ -461,7 +461,7 @@
         <div class="formula" role="img" aria-label="Delta W potential = RUE times PAR times f_int">
           <span class="t">Δ<i>W</i><sub>pot</sub> = RUE × PAR × f<sub>int</sub></span>
         </div>
-        <p class="note">교과서의 Δ<i>W</i> = RUE × APAR × f<sub>stress</sub>에서 APAR = PAR × f<sub>int</sub>, f<sub>stress</sub> = f<sub>T</sub> × f<sub>W</sub>로 둔 것이다(10.2.1절). 질소 스트레스 f<sub>N</sub>은 1(표준 시비)로 고정했다. 단위는 g m⁻² d⁻¹이며 <b>1 g/m² = 0.01 t/ha</b>(100 g/m² = 1 t/ha)다. RUE 접근은 호흡(유지·성장)을 RUE 계수 안에 함축하므로(표 10-8: CERES·WOFOST·APSIM·LINTUL·SAFY), 이 실습은 10.2.4절의 유지호흡 항을 따로 계산하지 않는다. <b>f<sub>W</sub></b>는 토양수분 감소계수로 1이면 수분 충분, 낮을수록 가뭄이다(FAO-56의 K<sub>s</sub>≥ 감소 원리, 10.4.1절). 이 실습에서는 시즌 평균 계수 하나로 단순화했다 — 실제 FAO-56은 생육단계별 감수계수 K<sub>y</sub>와 토양수분 고갈 정도로 나눈다.</p>
+        <p class="note">아틀라스 북의 Δ<i>W</i> = RUE × APAR × f<sub>stress</sub>에서 APAR = PAR × f<sub>int</sub>, f<sub>stress</sub> = f<sub>T</sub> × f<sub>W</sub>로 둔 것이다(10.2.1절). 질소 스트레스 f<sub>N</sub>은 1(표준 시비)로 고정했다. 단위는 g m⁻² d⁻¹이며 <b>1 g/m² = 0.01 t/ha</b>(100 g/m² = 1 t/ha)다. RUE 접근은 호흡(유지·성장)을 RUE 계수 안에 함축하므로(표 10-8: CERES·WOFOST·APSIM·LINTUL·SAFY), 이 실습은 10.2.4절의 유지호흡 항을 따로 계산하지 않는다. <b>f<sub>W</sub></b>는 토양수분 감소계수로 1이면 수분 충분, 낮을수록 가뭄이다(FAO-56의 K<sub>s</sub>≥ 감소 원리, 10.4.1절). 이 실습에서는 시즌 평균 계수 하나로 단순화했다 — 실제 FAO-56은 생육단계별 감수계수 K<sub>y</sub>와 토양수분 고갈 정도로 나눈다.</p>
 
         <h3>5. 건물분배·LAI·잎 노화 (10.1.4절 ④ · 심화 10-A (4))</h3>
         <div class="formula" role="img" aria-label="W_i(t+1) = W_i(t) + pc_i Delta W, LAI = W_l times SLA">
@@ -482,7 +482,7 @@
           <span class="t"><i>Y</i> = HI × <i>W</i><sub>지상부</sub></span>
           <span class="t">HI = <span class="frac"><span class="num"><i>W</i><sub>o</sub></span><span class="den"><i>W</i><sub>지상부</sub></span></span></span>
         </div>
-        <p class="note">지상부 건물중 = 잎 + 줄기 + 수확기관(뿌리 제외). 이 실습은 분배표로 수확기관 건물량 <i>W</i><sub>o</sub>를 직접 쌓고, 마지막 날의 <i>W</i><sub>o</sub>를 예상 수량으로, <i>W</i><sub>o</sub>/<i>W</i><sub>지상부</sub>를 실현 수확지수로 읽는다(표준 시나리오 약 0.61). 교과서의 <i>Y</i> = HI × <i>W</i><sub>지상부</sub>(표 10-5)와 같은 식이며, 10.2.4절의 계산 예는 HI 0.45를 가정값으로 썼다. Fig. 10-4의 120일 창 안에서 표준 T 25 °C는 D60 개화·D114 성숙한다.</p>
+        <p class="note">지상부 건물중 = 잎 + 줄기 + 수확기관(뿌리 제외). 이 실습은 분배표로 수확기관 건물량 <i>W</i><sub>o</sub>를 직접 쌓고, 마지막 날의 <i>W</i><sub>o</sub>를 예상 수량으로, <i>W</i><sub>o</sub>/<i>W</i><sub>지상부</sub>를 실현 수확지수로 읽는다(표준 시나리오 약 0.61). 아틀라스 북의 <i>Y</i> = HI × <i>W</i><sub>지상부</sub>(표 10-5)와 같은 식이며, 10.2.4절의 계산 예는 HI 0.45를 가정값으로 썼다. Fig. 10-4의 120일 창 안에서 표준 T 25 °C는 D60 개화·D114 성숙한다.</p>
 
         <h3>7. 민감도와 평가 지표 (10.5.1절 · 10.5.3절 · 표 10-27·10-28)</h3>
         <p class="note">펼친 해설의 민감도는 <b>국소(OAT) 민감도</b>로, 현재 설정에서 한 매개변수만 +10%(기온은 +2 °C) 바꿔 수량 변화율을 유한차분으로 계산한 것이다(Morris·Sobol 이전의 1차 점검, 10.5.1절). 매개변수 상호작용은 보지 못한다.</p>

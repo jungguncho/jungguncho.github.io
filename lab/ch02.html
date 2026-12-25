@@ -483,14 +483,14 @@
       <div class="formula" role="img" aria-label="es(T) = 0.6108 곱하기 지수 함수 17.27 T 나누기 T+237.3">
         <span class="t"><i>e</i><sub>s</sub>(<i>T</i>) = 0.6108 · exp( <span class="frac"><span class="num">17.27 <i>T</i></span><span class="den"><i>T</i> + 237.3</span></span> )</span>
       </div>
-      <p class="note">T는 기온(°C), e<sub>s</sub>는 kPa. FAO-56 Eq.11(Allen et al., 1998)로 테텐스(Tetens) 식과 같은 꼴입니다. 25 °C에서 e<sub>s</sub> = 3.17 kPa — RH 90%면 VPD 0.32, 70%면 0.95, 50%면 1.58 kPa(교과서 표 2-8). 같은 RH 70%라도 20 °C 0.70 → 30 °C 1.27 kPa로 약 1.8배가 됩니다.</p>
-      <p class="note"><b>구간 표시는 이 랩의 실습 구분</b>입니다: 과습 &lt;0.4 · 적정 0.8~1.2 · 건조 스트레스 &gt;1.6 kPa. 2.2.2절의 서술(너무 낮으면 증산·양분 이동 둔화, 너무 높으면 기공 닫힘·광합성 저하·잎 끝 마름)과 교과서가 인용한 적정 범위(0.45~1.25, 이상 0.8~0.9 kPa — Soussi et al., 2022; 온실 VPD 제어 목표 0.8~1.2 kPa 예 — 5장)를 바탕으로 잡았습니다.</p>
+      <p class="note">T는 기온(°C), e<sub>s</sub>는 kPa. FAO-56 Eq.11(Allen et al., 1998)로 테텐스(Tetens) 식과 같은 꼴입니다. 25 °C에서 e<sub>s</sub> = 3.17 kPa — RH 90%면 VPD 0.32, 70%면 0.95, 50%면 1.58 kPa(아틀라스 북 표 2-8). 같은 RH 70%라도 20 °C 0.70 → 30 °C 1.27 kPa로 약 1.8배가 됩니다.</p>
+      <p class="note"><b>구간 표시는 이 랩의 실습 구분</b>입니다: 과습 &lt;0.4 · 적정 0.8~1.2 · 건조 스트레스 &gt;1.6 kPa. 2.2.2절의 서술(너무 낮으면 증산·양분 이동 둔화, 너무 높으면 기공 닫힘·광합성 저하·잎 끝 마름)과 아틀라스 북이 인용한 적정 범위(0.45~1.25, 이상 0.8~0.9 kPa — Soussi et al., 2022; 온실 VPD 제어 목표 0.8~1.2 kPa 예 — 5장)를 바탕으로 잡았습니다.</p>
 
       <h3>2. DLI — 일적산광량 (2.1.2절)</h3>
       <div class="formula" role="img" aria-label="DLI = 평균 PPFD 곱하기 광주기 곱하기 0.0036">
         <span class="t">DLI [mol m<sup>−2</sup> d<sup>−1</sup>] = PPFD [µmol m<sup>−2</sup> s<sup>−1</sup>] × 광주기 [h] × 0.0036</span>
       </div>
-      <p class="note">예: 300 × 14 × 0.0036 = 15.1(2.1.2절). 이 랩은 슬라이더의 PPFD가 광주기 내내 이어진다고 가정해 계산합니다. 0.0036은 1 µmol m⁻² s⁻¹ × 1 h = 3,600 × 10⁻⁶ mol m⁻²의 환산 계수입니다. 교과서 연습문제의 목표 DLI는 15~18(상추 식물공장 12) mol m⁻² d⁻¹ 수준입니다.</p>
+      <p class="note">예: 300 × 14 × 0.0036 = 15.1(2.1.2절). 이 랩은 슬라이더의 PPFD가 광주기 내내 이어진다고 가정해 계산합니다. 0.0036은 1 µmol m⁻² s⁻¹ × 1 h = 3,600 × 10⁻⁶ mol m⁻²의 환산 계수입니다. 아틀라스 북 연습문제의 목표 DLI는 15~18(상추 식물공장 12) mol m⁻² d⁻¹ 수준입니다.</p>
       <p class="note"><b>참고</b>: 한국(위도 35~38°) 자연 일장은 동지 약 9.6h ~ 하지 약 14.8h이며, 16~20h는 온실 보광·수직농장(PFAL) 인공광 조건입니다.</p>
 
       <h3>3. 광반응 곡선 — FvCB 모델 (2.1.6절 · 심화 2-A)</h3>
@@ -500,15 +500,15 @@
       <p class="equation">Parameter(T) = exp(c − ΔH<sub>a</sub> / (R·T<sub>k</sub>)) , &nbsp; R = 0.008314 kJ mol⁻¹ K⁻¹</p>
       <ul class="params">
         <li><b>표 2-A-1(Bernacchi et al., 2001)</b>: Γ* 25 °C 42.75 µmol mol⁻¹ (c 19.02 · ΔH<sub>a</sub> 37.83) · K<sub>c</sub> 404.9 (38.05 · 79.43) · K<sub>o</sub> 278.4 mmol mol⁻¹ (20.30 · 36.38) · V<sub>c,max</sub>·R<sub>d</sub> 상대 함수 (26.35 · 65.33) / (18.72 · 46.39) · O = 210 mmol mol⁻¹</li>
-        <li><b>V<sub>c,max</sub>(25 °C) = 60 µmol m⁻² s⁻¹ · R<sub>d</sub>(25 °C) = 1 µmol m⁻² s⁻¹</b> — 교과서 연습문제 53의 예시값</li>
+        <li><b>V<sub>c,max</sub>(25 °C) = 60 µmol m⁻² s⁻¹ · R<sub>d</sub>(25 °C) = 1 µmol m⁻² s⁻¹</b> — 아틀라스 북 연습문제 53의 예시값</li>
         <li><b>J<sub>max</sub>(25 °C) = 120 (= 2 × V<sub>c,max</sub>) · α = 0.24 mol e⁻ (mol photon)⁻¹ · θ = 0.7 · 엽 흡수율 0.85(Q = 0.85 PPFD)</b> — 실습용 가정</li>
         <li><b>고온 열화</b>: J<sub>max</sub>에 f<sub>heat</sub> = 1 / (1 + exp((T − 38)/2))를 곱함 — 실습용 가정(35 °C부터 급감)</li>
-        <li><b>C<sub>i</sub> 결정</b>: 기공 확산식 A = g<sub>s</sub>(C<sub>a</sub> − C<sub>i</sub>)/1.6(2.4.5절 · 연습 45; 1.6은 수증기 대비 CO₂ 확산 계수 비)을 min(A<sub>c</sub>, A<sub>j</sub>)와 같게 놓고 이분법으로 풉니다. 교과서의 A<sub>c</sub>·A<sub>j</sub> 식이 이미 −R<sub>d</sub>를 포함하므로 P<sub>n</sub> = min(A<sub>c</sub>, A<sub>j</sub>)로 한 번만 뺍니다.</li>
-        <li><b>광보상점</b>: P<sub>n</sub> = 0이 되는 PPFD(곡선 보간). <b>광포화점</b>: 곡선 기울기가 초기 기울기(양자수확률)의 10% 아래로 떨어지는 PPFD — 이 랩의 실습 정의입니다(교과서 그림 13-29의 개념 예시는 26과 1,150 µmol m⁻² s⁻¹).</li>
+        <li><b>C<sub>i</sub> 결정</b>: 기공 확산식 A = g<sub>s</sub>(C<sub>a</sub> − C<sub>i</sub>)/1.6(2.4.5절 · 연습 45; 1.6은 수증기 대비 CO₂ 확산 계수 비)을 min(A<sub>c</sub>, A<sub>j</sub>)와 같게 놓고 이분법으로 풉니다. 아틀라스 북의 A<sub>c</sub>·A<sub>j</sub> 식이 이미 −R<sub>d</sub>를 포함하므로 P<sub>n</sub> = min(A<sub>c</sub>, A<sub>j</sub>)로 한 번만 뺍니다.</li>
+        <li><b>광보상점</b>: P<sub>n</sub> = 0이 되는 PPFD(곡선 보간). <b>광포화점</b>: 곡선 기울기가 초기 기울기(양자수확률)의 10% 아래로 떨어지는 PPFD — 이 랩의 실습 정의입니다(아틀라스 북 그림 13-29의 개념 예시는 26과 1,150 µmol m⁻² s⁻¹).</li>
       </ul>
 
       <h3>4. 기공전도도와 증산 (2.2.3절 · 표 2-24)</h3>
-      <p class="note">교과서의 Medlyn 모델은 g<sub>s</sub> = g<sub>0</sub> + 1.6(1 + g<sub>1</sub>/√VPD)·A/C<sub>a</sub>로 VPD 의존을 명시합니다(표 2-9). 이 랩은 Jarvis형 곱셈식으로 단순화했습니다.</p>
+      <p class="note">아틀라스 북의 Medlyn 모델은 g<sub>s</sub> = g<sub>0</sub> + 1.6(1 + g<sub>1</sub>/√VPD)·A/C<sub>a</sub>로 VPD 의존을 명시합니다(표 2-9). 이 랩은 Jarvis형 곱셈식으로 단순화했습니다.</p>
       <p class="equation">g<sub>s</sub> = g<sub>max</sub> · f<sub>L</sub>(PPFD) · f<sub>C</sub>(C<sub>a</sub>) · f<sub>V</sub>(VPD)</p>
       <p class="equation">E [mmol m⁻² s⁻¹] ≈ g<sub>s</sub> [mol m⁻² s⁻¹] × VPD [kPa] / 101.3 × 1000</p>
       <ul class="params">
@@ -520,25 +520,25 @@
       </ul>
 
       <h3>5. 잎 온도 (2.4.4절)</h3>
-      <p class="note">교과서는 잎 에너지수지 H = ρc<sub>p</sub>(T<sub>s</sub> − T<sub>a</sub>)/r<sub>a</sub>, LE = (ρc<sub>p</sub>/γ)(e<sub>s</sub>(T<sub>s</sub>) − e<sub>a</sub>)/(r<sub>a</sub> + r<sub>s</sub>)로 잎 온도가 정해진다고 설명합니다. Nelson &amp; Bugbee(2015): 수분 스트레스가 없는 잎은 기온 ±2 °C 이내, 수분 스트레스·무풍의 최악 조건에서는 +6(야외)/+8(LED)/+10(유리온실)/+12(HPS) °C. 이 랩의 간이 추정식은 <b>ΔT<sub>leaf</sub> = 0.5 + 2.2·PPFD/1000 − 1.6·E/3.0</b>([−2, +6] °C로 제한)로, 방향만 문헌에 맞춘 실습용 가정입니다.</p>
+      <p class="note">아틀라스 북은 잎 에너지수지 H = ρc<sub>p</sub>(T<sub>s</sub> − T<sub>a</sub>)/r<sub>a</sub>, LE = (ρc<sub>p</sub>/γ)(e<sub>s</sub>(T<sub>s</sub>) − e<sub>a</sub>)/(r<sub>a</sub> + r<sub>s</sub>)로 잎 온도가 정해진다고 설명합니다. Nelson &amp; Bugbee(2015): 수분 스트레스가 없는 잎은 기온 ±2 °C 이내, 수분 스트레스·무풍의 최악 조건에서는 +6(야외)/+8(LED)/+10(유리온실)/+12(HPS) °C. 이 랩의 간이 추정식은 <b>ΔT<sub>leaf</sub> = 0.5 + 2.2·PPFD/1000 − 1.6·E/3.0</b>([−2, +6] °C로 제한)로, 방향만 문헌에 맞춘 실습용 가정입니다.</p>
 
       <h3>6. 제한 요인 판정 (실습 규칙)</h3>
       <p class="note">현재 P<sub>n</sub>에서 ① PPFD만 2,000으로, ② CO₂만 1,200 ppm으로, ③ VPD 반응만 적정(1.0)으로 바꿨을 때의 증가율(gain<sub>L</sub> · gain<sub>C</sub> · gain<sub>V</sub>)을 재어, 가장 큰 여지가 10% 이상이면 그 요인을 제한 요인으로 표시합니다. 상위 두 여지가 모두 10% 이상이고 큰 쪽의 70% 이상이면 “광·CO₂ 공동”입니다. VPD &lt;0.4면 증산 정체, VPD &gt;1.6이고 gain<sub>V</sub> ≥ 10%면 VPD 과다(기공 폐쇄), 35 °C 이상은 고온 열해, 10 °C 이하는 저온 제한, P<sub>n</sub> ≤ 0은 광 부족으로 표시합니다.</p>
 
-      <h3>7. 교과서 수치와 실습용 가정</h3>
+      <h3>7. 아틀라스 북 수치와 실습용 가정</h3>
       <dl class="roles">
         <div>
-          <dt>교과서·교과서 인용 문헌에서 그대로 쓴 것</dt>
+          <dt>아틀라스 북과 그 인용 문헌에서 그대로 쓴 것</dt>
           <dd>VPD = e<sub>s</sub>(T)(1 − RH/100)와 FAO-56 Eq.11(Tetens형) 식 · 25 °C e<sub>s</sub> 3.17 kPa와 표 2-8 · DLI = PPFD × 광주기 × 0.0036 · FvCB 식과 표 2-A-1의 온도 함수 상수 · 연습 53의 V<sub>c,max</sub> 60·R<sub>d</sub> 1 · A = g<sub>s</sub>(C<sub>a</sub> − C<sub>i</sub>)/1.6 · C3 양자수확률 ≈ 0.05 mol CO₂ (mol photon)⁻¹ · Ainsworth &amp; Long(2005) 고CO₂ 기공전도도 약 20%↓ · 적정 VPD 0.45~1.25(이상 0.8~0.9) kPa · Nelson &amp; Bugbee(2015) 잎 온도 ±2 °C / 최악 +6~12 °C · 그림 13-29 개념 곡선(보상점 ≈26, 포화점 ≈1,150).</dd>
         </div>
         <div>
-          <dt>이 랩이 정한 실습용 가정(교과서에 값이 없는 것)</dt>
+          <dt>이 랩이 정한 실습용 가정(아틀라스 북에 값이 없는 것)</dt>
           <dd>V<sub>c,max</sub>(25 °C) 60과 R<sub>d</sub> 1은 연습 예시값을 빌렸고, J<sub>max</sub> 120 · α 0.24 · θ 0.7 · 흡수율 0.85 · 고온 열화식 · g<sub>max</sub> 0.45 · f<sub>L</sub> · f<sub>C</sub> · f<sub>V</sub>(w = 2.2 / 1.1) · E의 1/101.3 환산 · 잎 온도 간이식 · 제한 요인 문턱 10% · VPD 구간 경계 0.4 / 0.8~1.2 / 1.6은 모두 이 랩이 정한 것입니다. 실제 작물·품종·잎 질소에 따라 값은 달라집니다.</dd>
         </div>
       </dl>
 
         <footer class="foot">
-    근거: 스마트농업 아틀라스 2장 2.1절(광합성·DLI·광반응 곡선·FvCB) · 2.2절(VPD·기공전도도·증산·WUE) · 2.4절(에너지수지·잎 온도·CO₂ 트레이드오프), 심화 2-A 표 2-A-1, 13.4절 그림 13-29 개념 곡선. FAO-56 Eq.11 · Bernacchi et al.(2001) · Ainsworth &amp; Long(2005) · Nelson &amp; Bugbee(2015)는 교과서가 인용한 1차 문헌입니다. V<sub>c,max</sub> 60 · R<sub>d</sub> 1은 연습 53 예시값이고, 나머지 매개변수와 잎 온도·제한 요인 규칙은 실습용 가정입니다.
+    근거: 스마트농업 아틀라스 2장 2.1절(광합성·DLI·광반응 곡선·FvCB) · 2.2절(VPD·기공전도도·증산·WUE) · 2.4절(에너지수지·잎 온도·CO₂ 트레이드오프), 심화 2-A 표 2-A-1, 13.4절 그림 13-29 개념 곡선. FAO-56 Eq.11 · Bernacchi et al.(2001) · Ainsworth &amp; Long(2005) · Nelson &amp; Bugbee(2015)는 아틀라스 북이 인용한 1차 문헌입니다. V<sub>c,max</sub> 60 · R<sub>d</sub> 1은 연습 53 예시값이고, 나머지 매개변수와 잎 온도·제한 요인 규칙은 실습용 가정입니다.
         </footer>
       </div>
     </section>
