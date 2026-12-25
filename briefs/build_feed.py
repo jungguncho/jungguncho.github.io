@@ -28,7 +28,7 @@ FEED_URL = SITE_URL + "feed.xml"
 SECTION_HEADINGS = {
     "why": "왜 이 소식이 중요한가",
     "detail": "핵심 내용과 주요 수치",
-    "link": "교과서 「스마트농업 아틀라스」와의 연결고리 & 현장 시사점",
+    "link": "「스마트농업 아틀라스」와의 연결고리 & 현장 시사점",
 }
 
 

@@ -568,6 +568,28 @@
       color: var(--muted);
       font-style: italic;
     }
+    /* 제목·영문 소제목 아래 한 줄 메타: 출처 · 원문 발행일 (개별 브리프만, synthesis 제외) */
+    .src-meta {
+      display: flex;
+      align-items: baseline;
+      max-width: 100%;
+      margin: 5px 0 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #7b8791;
+      white-space: nowrap;
+    }
+    .src-meta-name {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      color: #66737e;
+    }
+    .src-meta-sep { flex: 0 0 auto; padding: 0 5px; color: #b6c1c9; }
+    .src-meta-date { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
     p.lead {
       margin: 12px 0 0;
       font-size: 15px;
@@ -642,6 +664,7 @@
       margin: 8px 0 8px;
     }
     .post .title-en { font-size: 13.5px; margin-top: 6px; }
+    .post .src-meta { font-size: 12.5px; margin-top: 8px; }
     .post-lead {
       margin: 22px 0 8px;
       padding: 2px 0 2px 16px;
@@ -1181,6 +1204,38 @@
       return !!b && b.kind === 'synthesis';
     }
 
+    // source 필드에서 카드·본문 상단 메타 한 줄("출처 · 원문 발행일")을 만든다.
+    // 예: "Agriculture 16(24):2718 · MDPI · 2026-12-09 (Review, CC BY 4.0)" → 출처 "Agriculture" · 발행일 "2026-12-09"
+    // 괄호 부가설명·권(호):쪽·유통사는 떼어 내고, 개별 브리프(kind !== 'synthesis')에만 표시한다.
+    function sourceMeta(b) {
+      if (!b || isSynthesis(b)) return null;
+      var raw = String(b.source || '').trim();
+      if (!raw) return null;
+      var clean = raw.replace(/\s+\([^()]*\)/g, '').replace(/\s+/g, ' ').trim();
+      var segs = clean.split(' · ').map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!segs.length) return null;
+      var outlet = segs[0]
+        .replace(/\s+\d+\(\d+\):\S+$/, '')
+        .replace(/\s+\d+\(\d+\)(?:\s+창간호)?(?:\s+(?:Review|Article|Original Article))?$/i, '')
+        .replace(/\s+\d+:\S+$/, '')
+        .trim() || segs[0];
+      var date = '';
+      for (var i = 1; i < segs.length; i++) {
+        var m = segs[i].match(/^((?:19|20)\d{2}(?:-\d{2}(?:-\d{2})?)?(?:~\d{1,2})?)/);
+        if (m) { date = m[1]; break; }
+      }
+      return { outlet: outlet, date: date, raw: raw };
+    }
+
+    function sourceMetaHtml(b) {
+      var m = sourceMeta(b);
+      if (!m) return '';
+      return '<p class="src-meta" title="' + esc('출처: ' + m.raw) + '">' +
+        '<span class="src-meta-name">' + esc(m.outlet) + '</span>' +
+        (m.date ? '<span class="src-meta-sep" aria-hidden="true">·</span><span class="src-meta-date">' + esc(m.date) + '</span>' : '') +
+      '</p>';
+    }
+
     // image(단일)와 images(배열: [{src, caption, credit}] 또는 문자열)를 모두 하나의 목록으로 정리한다.
     function entryImages(b) {
       var list = [];
@@ -1590,6 +1645,7 @@
           '<div class="brief-info">' +
             '<h2 class="card-title"><a href="' + esc(href) + '">' + esc(b.title) + '</a></h2>' +
             (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
+            sourceMetaHtml(b) +
             (b.lead ? '<p class="lead">' + esc(b.lead) + '</p>' : '') +
           '</div>' +
         '</div>' +
@@ -1727,7 +1783,7 @@
         var heading = sec.heading || ({
           why: '왜 이 소식이 중요한가',
           detail: '핵심 내용과 주요 수치',
-          link: '교과서 「스마트농업 아틀라스」와의 연결고리 & 현장 시사점'
+          link: '「스마트농업 아틀라스」와의 연결고리 & 현장 시사점'
         }[sec.type] || ('섹션 ' + (i + 1)));
         var paras = (sec.paragraphs || []).map(function (p) {
           return '<p>' + esc(p) + '</p>';
@@ -1762,6 +1818,7 @@
           '</div>' +
           '<h1 class="post-title">' + esc(b.title) + '</h1>' +
           (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
+          sourceMetaHtml(b) +
           (b.lead ? '<p class="post-lead">' + esc(b.lead) + '</p>' : '') +
           postFigureHtml(b) +
           sections +
