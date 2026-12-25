@@ -17,7 +17,7 @@
       --accent: #1f4e5f;
       --accent-soft: #eef4f6;
       --tag-bg: #f1f4f6;
-      /* 종합 브리프 전용 팔레트 (은은한 아이보리·그린 틴트) */
+      /* 오늘의 브리프 전용 팔레트 (은은한 아이보리·그린 틴트) */
       --syn-bg: #f5f8ef;
       --syn-bg-strong: #e4f0da;
       --syn-line: #c9dec0;
@@ -306,7 +306,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* 종합 브리프 필터 칩 (✨ 종합 브리프) */
+    /* 오늘의 브리프 필터 칩 (✨ 오늘의 브리프) */
     .chip.syn-chip {
       color: var(--syn-fg);
       background: var(--syn-bg);
@@ -407,7 +407,7 @@
       box-shadow: 0 3px 14px rgba(31, 78, 95, 0.07);
     }
 
-    /* ── 종합 브리프(synthesis) 카드: 날짜별 대표 에디토리얼 ── */
+    /* ── 오늘의 브리프(synthesis) 카드: 날짜별 대표 에디토리얼 ── */
     .brief.synthesis {
       background: linear-gradient(180deg, #f7faf2 0%, #f1f6e9 100%);
       border: 1px solid var(--syn-line);
@@ -690,7 +690,7 @@
     .post-view[data-part] .post-section h2::before,
     .post-view[data-part] .post-section li::before { background: var(--p-solid); }
 
-    /* 종합 브리프 상세 화면: 그린 강조선·틴트 */
+    /* 오늘의 브리프 상세 화면: 그린 강조선·틴트 */
     .post-view[data-kind="synthesis"] .post {
       background: #fcfdf9;
       border-color: var(--syn-line);
@@ -718,7 +718,7 @@
     .post-gallery.count-3 .gallery-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .post-gallery.count-3 .gallery-item:last-child img { max-height: 420px; }
 
-    /* 종합 브리프 하단: 같은 날짜 개별 브리프 링크 */
+    /* 오늘의 브리프 하단: 같은 날짜 개별 브리프 링크 */
     .same-day-box {
       margin-top: 30px;
       padding: 16px 18px 15px;
@@ -939,6 +939,23 @@
       gap: 10px;
     }
     .post-actions .actions { gap: 10px; }
+    .copy-summary {
+      font-family: inherit;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .copy-summary.copied {
+      border-color: var(--p-solid, var(--accent));
+      background: var(--p-bg, var(--accent-soft));
+      color: var(--p-fg, var(--accent));
+    }
+    .copy-summary.failed {
+      border-color: #c9a0a0;
+      color: #8a3c33;
+    }
+    .copy-summary:focus-visible {
+      outline: 2px solid var(--p-solid, var(--accent));
+      outline-offset: 2px;
+    }
     .post .tags-line {
       display: flex;
       flex-wrap: wrap;
@@ -1223,6 +1240,164 @@
       return base + '#post-' + encodeURIComponent(b.id || '');
     }
 
+    // ── 메신저 공유용 3줄 요약 ──
+    // briefs.json의 summary(편집 3줄 요약)가 3개 이상이면 그 문장을 쓰고,
+    // 없으면 lead·article(why/detail/link/takeaway)에서 자동 추출한다.
+    var SUMMARY_LINE_MAX = 170;
+
+    function splitSentences(text) {
+      var s = String(text || '').replace(/\s+/g, ' ').trim();
+      var out = [], start = 0;
+      for (var i = 0; i < s.length; i++) {
+        var ch = s.charAt(i);
+        if (ch === '.' || ch === '!' || ch === '?') {
+          var j = i + 1;
+          while (j < s.length && "\"'”’)]}".indexOf(s.charAt(j)) !== -1) j++;
+          if (j >= s.length || s.charAt(j) === ' ') {
+            var piece = s.slice(start, j).trim();
+            if (piece && /(?:^|\s)(?:et al|e\.g|i\.e|vs|Fig|No|Dr|Prof|Mr|Ms|St)\.$/.test(piece)) {
+              i = j - 1;
+              continue;
+            }
+            if (piece) out.push(piece);
+            start = j;
+            i = j - 1;
+          }
+        }
+      }
+      var rest = s.slice(start).trim();
+      if (rest) out.push(rest);
+      return out;
+    }
+
+    function clipSummaryLine(text, maxLen) {
+      var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+      if (!s) return '';
+      var first = splitSentences(s)[0] || s;
+      if (first.length <= maxLen) return first;
+
+      var limit = maxLen - 1;
+      var pairs = { '(': ')', '[': ']', '（': '）' };
+      function isOpen(ch) { return ch === '(' || ch === '[' || ch === '（'; }
+      function isClose(ch) { return ch === ')' || ch === ']' || ch === '）'; }
+
+      // 괄호 밖(깊이 0)의 조항 경계(쉼표·세미콜론·대시·화살표) 중 가장 뒤쪽
+      var cut = -1, depth = 0;
+      for (var i = 0; i < first.length && i <= limit; i++) {
+        var c = first.charAt(i);
+        if (isOpen(c)) depth++;
+        else if (isClose(c)) { if (depth > 0) depth--; }
+        else if (depth === 0 && (c === ',' || c === ';')) cut = i;
+        else if (depth === 0 && (c === '—' || c === '–' || c === '→') && i > 0 && first.charAt(i - 1) === ' ' && first.charAt(i + 1) === ' ') cut = i - 1;
+      }
+
+      var out;
+      if (cut >= Math.floor(maxLen * 0.4)) {
+        out = first.slice(0, cut);
+      } else {
+        // 괄호 안을 자르지 않도록 한도까지의 괄호 깊이를 따라가며 자를 위치를 찾는다
+        var stack = [], lastSpaceAtZero = -1;
+        for (var k = 0; k < first.length && k <= limit; k++) {
+          var ch = first.charAt(k);
+          if (isOpen(ch)) stack.push(k);
+          else if (isClose(ch)) { if (stack.length) stack.pop(); }
+          else if (ch === ' ' && stack.length === 0) lastSpaceAtZero = k;
+        }
+        if (stack.length && stack[0] >= Math.floor(maxLen * 0.4)) out = first.slice(0, stack[0]);
+        else if (lastSpaceAtZero >= Math.floor(maxLen * 0.4)) out = first.slice(0, lastSpaceAtZero);
+        else out = first.slice(0, limit);
+      }
+      return out.replace(/[\s,;—–→·:]+$/, '') + '…';
+    }
+
+    function summaryLines(b) {
+      var secs = b.article || [];
+      function firstSec(type) {
+        for (var i = 0; i < secs.length; i++) {
+          if (secs[i] && secs[i].type === type) return secs[i];
+        }
+        return null;
+      }
+      function firstText(sec) {
+        if (!sec) return '';
+        if (sec.paragraphs && sec.paragraphs.length) return sec.paragraphs[0];
+        if (sec.bullets && sec.bullets.length) return sec.bullets[0];
+        return '';
+      }
+
+      var sum = Array.isArray(b.summary)
+        ? b.summary.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean)
+        : [];
+      if (sum.length >= 3) {
+        return [
+          clipSummaryLine(sum[0], SUMMARY_LINE_MAX),
+          clipSummaryLine(sum[1], SUMMARY_LINE_MAX),
+          clipSummaryLine(sum[2], SUMMARY_LINE_MAX)
+        ];
+      }
+
+      // summary가 없는 글: ① lead(또는 why) ② detail ③ takeaway/link
+      var why = firstSec('why'), detail = firstSec('detail'), link = firstSec('link'), take = firstSec('takeaway');
+      var l1 = clipSummaryLine(b.lead || firstText(why) || b.title || '', SUMMARY_LINE_MAX);
+      var l2 = clipSummaryLine(firstText(detail) || b.title || '', SUMMARY_LINE_MAX);
+      var l3 = clipSummaryLine(b.takeaway || firstText(take) || firstText(link) || b.title || '', SUMMARY_LINE_MAX);
+      return [l1, l2, l3];
+    }
+
+    function briefShareText(b) {
+      var lines = summaryLines(b).map(function (l) { return '• ' + (l || b.title || ''); }).join('\n');
+      return '🌱 [스마트농업 아틀라스 브리프] ' + (b.title || '') + '\n\n' +
+        lines + '\n\n' +
+        '🔗 전체 보기: ' + postUrl(b);
+    }
+
+    function copyToClipboard(text, done) {
+      function legacyCopy() {
+        var ok = false;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, ta.value.length); } catch (e) { /* ignore */ }
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {
+          ok = false;
+        }
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, legacyCopy);
+        } catch (e) {
+          legacyCopy();
+        }
+      } else {
+        legacyCopy();
+      }
+    }
+
+    function flashCopyButton(btn, ok) {
+      if (!btn) return;
+      if (btn._copyTimer) clearTimeout(btn._copyTimer);
+      btn.textContent = ok ? '✓ 복사됨' : '⚠ 복사 실패';
+      btn.classList.toggle('copied', !!ok);
+      btn.classList.toggle('failed', !ok);
+      btn._copyTimer = setTimeout(function () {
+        btn.textContent = '📋 3줄 요약 복사';
+        btn.classList.remove('copied');
+        btn.classList.remove('failed');
+        btn._copyTimer = null;
+      }, 2000);
+    }
+
     function monthLabel(m) {
       return m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7), 10) + '월';
     }
@@ -1257,7 +1432,7 @@
     function renderFilterStatus() {
       var html = '';
       if (state.kind === 'synthesis') {
-        html += '<button type="button" class="fchip" data-clear="kind" title="종합 브리프 필터 해제" aria-label="종합 브리프 필터 해제"><span aria-hidden="true">✨</span> 종합 브리프 (' +
+        html += '<button type="button" class="fchip" data-clear="kind" title="오늘의 브리프 필터 해제" aria-label="오늘의 브리프 필터 해제"><span aria-hidden="true">✨</span> 오늘의 브리프 (' +
           entries.filter(isSynthesis).length + '건) <span class="x" aria-hidden="true">✕</span></button>';
       }
       if (state.month) {
@@ -1336,8 +1511,8 @@
       var showAll = state.part == null && state.kind !== 'synthesis';
       var html = '<button type="button" class="chip part" data-part="all" aria-pressed="' +
         (showAll ? 'true' : 'false') + '">전체<span class="n">' + entries.length + '</span></button>';
-      html += '<button type="button" class="chip syn-chip" data-filter="synthesis" title="종합 브리프만 날짜순으로 보기" aria-pressed="' +
-        (state.kind === 'synthesis' ? 'true' : 'false') + '"><span aria-hidden="true">✨</span> 종합 브리프<span class="n">' + synCount + '</span></button>';
+      html += '<button type="button" class="chip syn-chip" data-filter="synthesis" title="오늘의 브리프만 날짜순으로 보기" aria-pressed="' +
+        (state.kind === 'synthesis' ? 'true' : 'false') + '"><span aria-hidden="true">✨</span> 오늘의 브리프<span class="n">' + synCount + '</span></button>';
       html += PARTS.map(function (p) {
         var n = partCount(p.id);
         var disabled = n === 0;
@@ -1403,7 +1578,7 @@
           '</a>'
         : '';
       var badgeLine = syn
-        ? '<span class="syn-badge"><span aria-hidden="true">✨</span> 종합 브리프</span>'
+        ? '<span class="syn-badge"><span aria-hidden="true">✨</span> 오늘의 브리프</span>'
         : chapterChipsHtml(b);
       return '<article class="brief' + (syn ? ' synthesis' : '') + (imgs.length ? ' has-thumb' : '') + '" data-id="' + esc(b.id || '') + '"' + (syn ? ' data-kind="synthesis"' : '') + '>' +
         '<div class="brief-top">' +
@@ -1422,7 +1597,7 @@
           '<span class="source">' + esc(b.source || '') + '</span>' +
           '<span class="actions">' +
             '<span class="read-time">약 ' + readMinutes(b) + '분</span>' +
-            '<a class="read-more" href="' + esc(href) + '">' + (syn ? '종합 브리프 읽기 →' : '글 읽기 →') + '</a>' +
+            '<a class="read-more" href="' + esc(href) + '">' + (syn ? '오늘의 브리프 읽기 →' : '글 읽기 →') + '</a>' +
           '</span>' +
         '</div>' +
       '</article>';
@@ -1455,7 +1630,7 @@
       var nSyn = items.filter(isSynthesis).length;
       var nInd = items.length - nSyn;
       var meta = [];
-      if (nSyn) meta.push('✨ 종합 브리프 ' + nSyn + '편');
+      if (nSyn) meta.push('✨ 오늘의 브리프 ' + nSyn + '편');
       if (nInd) meta.push('개별 브리프 ' + nInd + '편');
       var isToday = dateStr === kstToday();
       return '<section class="date-group" data-date="' + esc(dateStr) + '">' +
@@ -1463,7 +1638,7 @@
           '<div class="date-head-main">' +
             '<button type="button" class="date-btn date-head-date" data-date="' + esc(dateStr) + '" title="이 날짜 글만 보기">' + esc(dateStr) + '</button>' +
             '<span class="date-head-dow">' + esc(weekdayKo(dateStr)) + '</span>' +
-            (isToday ? '<span class="date-head-tag">오늘의 브리프</span>' : '') +
+            (isToday ? '<span class="date-head-tag">오늘</span>' : '') +
           '</div>' +
           '<span class="date-head-meta">' + esc(meta.join(' · ')) + '</span>' +
         '</div>' +
@@ -1540,7 +1715,7 @@
       var newer = idx > 0 ? entries[idx - 1] : null;
       var older = idx >= 0 && idx < entries.length - 1 ? entries[idx + 1] : null;
       if (syn) {
-        // 종합 브리프의 이웃 글은 같은 날짜 개별 글이 아니라 다른 날짜 글로 잇는다.
+        // 오늘의 브리프의 이웃 글은 같은 날짜 개별 글이 아니라 다른 날짜 글로 잇는다.
         newer = null;
         for (var ni = 0; ni < idx; ni++) { if (entries[ni].date !== b.date) { newer = entries[ni]; break; } }
         older = null;
@@ -1582,7 +1757,7 @@
         '</div>' +
         '<div class="post">' +
           '<div class="post-meta">' +
-            '<div class="chap-line">' + (syn ? '<span class="syn-badge"><span aria-hidden="true">✨</span> 종합 브리프</span>' : chapterChipsHtml(b)) + '</div>' +
+            '<div class="chap-line">' + (syn ? '<span class="syn-badge"><span aria-hidden="true">✨</span> 오늘의 브리프</span>' : chapterChipsHtml(b)) + '</div>' +
             '<span class="brief-date"><button type="button" class="date-btn" data-date="' + esc(b.date) + '" title="이 날짜 글만 보기">' + esc(b.date) + '</button> · 약 ' + readMinutes(b) + '분</span>' +
           '</div>' +
           '<h1 class="post-title">' + esc(b.title) + '</h1>' +
@@ -1597,7 +1772,10 @@
             '<div class="src-cite">' + esc(b.source || '') + '</div>' +
           '</div>' +
           '<div class="post-actions">' +
-            (b.url ? '<span class="actions"><a class="pill" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + (syn ? '참고 논문 ↗' : '원문 보기 ↗') + '</a></span>' : '<span></span>') +
+            '<span class="actions">' +
+              (!syn ? '<button type="button" class="pill copy-summary" data-copy-summary="1" title="메신저 공유용 3줄 요약을 복사합니다" aria-label="3줄 요약 복사">📋 3줄 요약 복사</button>' : '') +
+              (b.url ? '<a class="pill" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + (syn ? '참고 논문 ↗' : '원문 보기 ↗') + '</a>' : '') +
+            '</span>' +
             '<a class="post-back" href="' + esc(backHref) + '">← 글 목록</a>' +
           '</div>' +
           (tags ? '<div class="tags-line">' + tags + '</div>' : '') +
@@ -1832,6 +2010,15 @@
     });
 
     postView.addEventListener('click', function (ev) {
+      var copyBtn = ev.target.closest ? ev.target.closest('.copy-summary') : null;
+      if (copyBtn) {
+        var cur = entries.filter(function (x) { return x.id === state.postId; })[0];
+        if (!cur || isSynthesis(cur)) return;
+        copyToClipboard(briefShareText(cur), function (ok) {
+          flashCopyButton(copyBtn, ok);
+        });
+        return;
+      }
       var zoom = ev.target.closest ? ev.target.closest('.fig-zoom') : null;
       if (zoom) {
         openLightbox(zoom.getAttribute('data-zoom'), zoom.getAttribute('data-caption'), zoom.getAttribute('data-credit'));
@@ -1868,7 +2055,7 @@
         DATA = data;
         entries = (data.briefs || []).slice().sort(function (a, b) {
           if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-          if (isSynthesis(a) !== isSynthesis(b)) return isSynthesis(a) ? -1 : 1; // 같은 날짜에서는 종합 브리프가 맨 위
+          if (isSynthesis(a) !== isSynthesis(b)) return isSynthesis(a) ? -1 : 1; // 같은 날짜에서는 오늘의 브리프가 맨 위
           return (b.issue || 0) - (a.issue || 0);
         });
         if (data.meta) {

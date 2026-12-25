@@ -142,7 +142,7 @@ def build() -> str:
         link = post_url(b)
         syn = is_synthesis(b)
         if syn:
-            chapters_line = "✨ 종합 브리프"
+            chapters_line = "✨ 오늘의 브리프"
         else:
             chapters_line = " · ".join(
                 "[%s] %s" % (c, chapters.get(c, {}).get("short", "")) for c in b.get("chapters", [])
@@ -187,7 +187,7 @@ def build() -> str:
         out.append('      <guid isPermaLink="true">%s</guid>' % escape(link))
         out.append("      <pubDate>%s</pubDate>" % rfc2822(b_date))
         if syn:
-            out.append("      <category>✨ 종합 브리프</category>")
+            out.append("      <category>✨ 오늘의 브리프</category>")
         for c in b.get("chapters", []):
             ch = chapters.get(c, {})
             out.append(
