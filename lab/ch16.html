@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 16장 수직농장 손익분기</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-cap:#7C3AED; --c-elec:#D9481F; --c-lab:#0E7C86; --c-oth:#8B9099; --c-bep:#2563EB; --c-price:#111214;
+    --tint-ok:rgba(15,123,62,.08); --tint-bad:rgba(179,38,30,.07);
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-cap:#C4A1FF; --c-elec:#FF8E6E; --c-lab:#5FC9D6; --c-oth:#9AA1AC; --c-bep:#7AA9FF; --c-price:#F4F5F7;
+      --tint-ok:rgba(95,217,138,.12); --tint-bad:rgba(255,138,128,.10);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v b.long{font-size:15.5px}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-s{display:flex; align-items:center; gap:3px; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .sq{display:inline-block; width:7px; height:7px; border-radius:2px; flex:none}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:5px 5px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 8px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:16px;
+    line-height:2.0; text-align:center; overflow-x:auto;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .tbl{width:100%; border-collapse:collapse; margin:6px 0 2px; font-size:12px; line-height:1.45}
+  .tbl th,.tbl td{padding:4px 5px; border-bottom:1px solid var(--c-grid); text-align:left; vertical-align:top}
+  .tbl th{font-weight:700; color:var(--quiet); font-size:11px; white-space:nowrap}
+  .tbl td:last-child,.tbl th:last-child{text-align:right; white-space:nowrap}
+  .tbl.sen td:last-child,.tbl.sen th:last-child{text-align:right}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+  }
+  @media (max-width: 339px){
+    .legend{font-size:8px; gap:1px 4px}
+    .sq{width:6px; height:6px}
+    .cap{font-size:8.5px}
+    .chart-head h2{font-size:10.5px}
+    .m-l{font-size:9.5px}
+    .m-s{font-size:8px}
+    .m-v{font-size:15px; gap:0}
+    .m-v i{font-size:9px}
+    .ctl label{font-size:11.5px}
+    .ctl output{font-size:10.5px}
+    .ctl output i{font-size:9px}
+    .chip{font-size:10.5px; padding:4px 6px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .sq{width:9px; height:9px}
+    canvas{height:235px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>💹 16장 수직농장 손익분기</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="수직농장 손익 핵심 지표">
+        <div class="m">
+          <span class="m-l">kg당 원가</span>
+          <span class="m-v"><b id="mCost">5,020</b><i>원/kg</i></span>
+          <span class="m-s" id="mCostSub">고정 39%·변동 61%</span>
+        </div>
+        <div class="m">
+          <span class="m-l">연간 순이익</span>
+          <span class="m-v"><b id="mNet" class="ok">+4.6</b><i>만원/m²</i></span>
+          <span class="m-s" id="mNetSub">이익률 11.9%</span>
+        </div>
+        <div class="m">
+          <span class="m-l">손익분기 단가</span>
+          <span class="m-v"><b id="mBep">5,284</b><i>원/kg</i></span>
+          <span class="m-s" id="mBepSub">판매가 −11.9%</span>
+        </div>
+        <div class="m">
+          <span class="m-l">전기비 비중</span>
+          <span class="m-v"><b id="mElec">26.0</b><i>%</i></span>
+          <span class="m-s" id="mElecSub">SEC 8.70 kWh/kg</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneCost">
+        <div class="chart-head">
+          <h2>kg당 원가 구조 vs 단가</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sq" style="background:var(--c-cap)"></span>감가</span>
+            <span class="lg"><span class="sq" style="background:var(--c-elec)"></span>전기</span>
+            <span class="lg"><span class="sq" style="background:var(--c-lab)"></span>인건</span>
+            <span class="lg"><span class="sq" style="background:var(--c-oth)"></span>기타</span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="kg당 원가의 스택 막대(감가상각·전기비·인건비·기타)와 판매단가 막대, 손익분기 단가 점선을 비교한 그래프."></canvas>
+        <p class="cap">
+          <span id="cap1a">원가 5,020·단가 6,000·BEP 5,284</span>
+          <span id="cap1b">감가39·전기26·인건25·기타10%</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneBep">
+        <div class="chart-head">
+          <h2>BEP 단가·±30% 민감도</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-bep)"></span>BEP 단가</span>
+            <span class="lg"><span class="sq" style="background:var(--ok)"></span>흑자</span>
+            <span class="lg"><span class="sq" style="background:var(--bad)"></span>적자</span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="생산량 구간 40에서 120 kg 매 제곱미터 연에 대한 손익분기 단가 곡선(위가 흑자·아래가 적자)과 현재 생산량·판매단가의 점, 판매단가와 생산량 ±30% 지점 4개를 표시한 그래프."></canvas>
+        <p class="cap">
+          <span id="cap2a">Y 68·P 6,000 → +4.6만원/m²</span>
+          <span id="cap2b">−30% 가격 −7.0만 · 수량 −3.4만</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="base" aria-pressed="true"><span class="chip-i" aria-hidden="true">📊</span><span>벤치마크 표준</span></button>
+        <button type="button" class="chip" data-preset="power" aria-pressed="false"><span class="chip-i" aria-hidden="true">⚡</span><span>전기요금 급등</span></button>
+        <button type="button" class="chip" data-preset="price" aria-pressed="false"><span class="chip-i" aria-hidden="true">📉</span><span>판매단가 하락</span></button>
+        <button type="button" class="chip" data-preset="eff" aria-pressed="false"><span class="chip-i" aria-hidden="true">💡</span><span>고효율 LED+자동화</span></button>
+        <button type="button" class="chip" data-preset="high" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌿</span><span>고부가 기능성 작물</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">16장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="e">전기요금</label>
+            <output id="eOut" for="e"></output>
+          </div>
+          <input class="rng" id="e" type="range" min="80" max="300" step="5" value="150" aria-label="전기요금, 원 매 킬로와트시">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ppe">LED 효율 PPE</label>
+            <output id="ppeOut" for="ppe"></output>
+          </div>
+          <input class="rng" id="ppe" type="range" min="2.0" max="3.6" step="0.1" value="3.0" aria-label="LED 광자효능 PPE, 마이크로몰 매 줄">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="y">연 생산량</label>
+            <output id="yOut" for="y"></output>
+          </div>
+          <input class="rng" id="y" type="range" min="40" max="120" step="2" value="68" aria-label="연 생산량, kg 매 제곱미터 년">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="p">판매단가</label>
+            <output id="pOut" for="p"></output>
+          </div>
+          <input class="rng" id="p" type="range" min="2000" max="12000" step="100" value="6000" aria-label="판매단가, 원 매 킬로그램">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="lab">인건비</label>
+            <output id="labOut" for="lab"></output>
+          </div>
+          <input class="rng" id="lab" type="range" min="400" max="3000" step="50" value="1250" aria-label="인건비, 원 매 킬로그램">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="capex">CAPEX</label>
+            <output id="capexOut" for="capex"></output>
+          </div>
+          <input class="rng" id="capex" type="range" min="40" max="300" step="5" value="120" aria-label="CAPEX, 만원 매 제곱미터">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">아틀라스 랩 · 수식·근거</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">아틀라스 랩 16장 — 스마트농업 아틀라스 16장 16.1·16.2·16.4·16.5절과 심화 16-A·16-D의 SEC·EUE, CAPEX(CRF)·OPEX, kg당 원가, 손익분기점(BEP)·손익분기 단가, 탄력성·±30% 민감도를 재배면적 1 m²·연간·정상상태 기준으로 손조종합니다. 화면의 모든 숫자는 아래 식과 슬라이더 값으로 계산한 값이며 실측이 아닙니다.</p>
+
+        <h3>1. 총원가의 구조 — 고정비(CAPEX)와 변동비(OPEX) (16.4.2절 · 심화 16-D)</h3>
+        <div class="formula" role="img" aria-label="CRF(r,n) = r(1+r)^n / ((1+r)^n − 1); C_cap = CAPEX × (α + CRF); kg당 원가 = C_cap/Y + 전기비/kg + 인건비/kg + 기타/kg">
+          <span class="t">CRF(<i>r</i>, <i>n</i>) = <span class="frac"><span class="num"><i>r</i>(1 + <i>r</i>)<sup><i>n</i></sup></span><span class="den">(1 + <i>r</i>)<sup><i>n</i></sup> − 1</span></span></span><br>
+          <span class="t"><i>C</i><sub>cap</sub> = CAPEX × (α + CRF)  [원 m<sup>−2</sup> yr<sup>−1</sup>]</span><br>
+          <span class="t">원가/kg = <span class="frac"><span class="num"><i>C</i><sub>cap</sub></span><span class="den"><i>Y</i></span></span> + 전기비 + 인건비 + 기타</span>
+        </div>
+        <p class="note"><b>Zhuang et al.(2022)의 가정</b>: 내용연수 <i>n</i> 15년 · 이자율 <i>r</i> 5%/년 · 유지보수 α 1.5%/년 → CRF = 0.0963, α + CRF = <b>0.1113</b> — 투자비의 약 <b>11.1%/년</b>이 고정비로 잡힙니다(심화 16-D 1번 · 연습 50). 연습 51: 투자비 1,000 USD/m² → 연간 고정비 111.3 USD m⁻² yr⁻¹, 수확 115 kg × 11 USD = 1,265 USD m⁻² yr⁻¹(수확 손실 5% 적용 시 1,202) → 고정비 111.3보다 훨씬 커 흑자.</p>
+        <p class="note"><b>변동비의 문헌 비중</b>: 인건비가 변동비의 약 <b>41%</b>(Burritt et al., 2025), 조명이 전기요금의 약 <b>70~80%</b> · 전체 생산비의 약 <b>20%</b>(Bantis et al., 2024), 조명·온도제어·환기 에너지가 운영비의 약 <b>25%</b>(Wang et al., 2025). 이 랩은 전기비·인건비·기타(종자·양액·CO₂·포장재 등 500원/kg 고정 가정)를 OPEX로, CAPEX에서 나오는 감가상각·이자·유지비를 고정비로 둡니다(지표 배지의 ‘고정 39%·변동 61%’는 이 분류). 다만 생산량 슬라이더에 대해 전력비는 면적당 고정으로 다룹니다(3절).</p>
+
+        <h3>2. 전력 원단위 SEC·EUE·EUI — kWh/kg (16.4.1절 · 심화 16-A)</h3>
+        <div class="formula" role="img" aria-label="E_L = DLI/(3.6 × PPE); E_tot = 365 E_L / 0.80; SEC = E_tot/Y; EUE = 1/SEC; EUI = SEC × Y; 전기비/kg = SEC × p_e">
+          <span class="t"><i>E</i><sub>L</sub> = <span class="frac"><span class="num">DLI</span><span class="den">3.6 × PPE</span></span> [kWh m<sup>−2</sup> d<sup>−1</sup>]</span><br>
+          <span class="t"><i>E</i><sub>tot</sub> = <span class="frac"><span class="num">365 · <i>E</i><sub>L</sub></span><span class="den">0.80</span></span> [kWh m<sup>−2</sup> yr<sup>−1</sup>]</span><br>
+          <span class="t">SEC = <span class="frac"><span class="num"><i>E</i><sub>tot</sub></span><span class="den"><i>Y</i></span></span> [kWh kg<sup>−1</sup>] ; EUE = <span class="frac"><span class="num">1</span><span class="den">SEC</span></span></span><br>
+          <span class="t">EUI = SEC × <i>Y</i> ; 전기비/kg = SEC × <i>p</i><sub>e</sub></span>
+        </div>
+        <p class="note"><b>심화 16-A 계산 예 그대로</b>: DLI 14 mol m⁻² d⁻¹ · PPE 3.0 μmol J⁻¹ → <i>E</i><sub>L</sub> = 14/(3.6 × 3.0) = 1.296 kWh m⁻² d⁻¹ → 연 473 kWh m⁻² yr⁻¹ → 조명 80%(공조·기타 = 조명의 25%) → <i>E</i><sub>tot</sub> = <b>591</b> kWh m⁻² yr⁻¹ · 수확 68.3 kg FW m⁻² yr⁻¹ → <b>SEC 8.7 kWh kg⁻¹ · EUE 0.115</b>. 심화 16-A는 LUE 0.55 · HI 0.85 · 건물률 3.5%에서 수확량을 계산하지만, 이 랩은 DLI 14를 고정하고 ‘연 생산량’ 슬라이더로 <i>Y</i>를 직접 바꿉니다(생산량 ↑ → 같은 전력량을 더 많은 kg으로 나눠 SEC ↓).</p>
+        <p class="note"><b>문헌 값(16.4.1절 · 표 16-10)</b>: 상추 SEC 주로 <b>10~18</b>(전체 약 5~40, 대형 상업 농장 9.9) kWh/kg, EUE <b>0.08~0.13</b> kg FW/kWh(7.7~12.5 kWh/kg), EUI 850~1,150 kWh m⁻² yr⁻¹, 생산성 60~105(일부 50~120) kg m⁻² yr⁻¹, 조명 비중 65~90%(전체 50~100%), 기술적 벤치마크 <b>3.1~7.4</b> kWh/kg(Miserocchi &amp; Franco, 2025; Pennisi et al., 2025). <b>kg당 전력비 = SEC × 단가</b> — SEC 10 · 150원/kWh → 1,500원/kg(심화 16-D 6번의 예). 배지의 <b>전기비 비중</b>은 총원가/kg 중 전기비/kg의 몫입니다.</p>
+
+        <h3>3. 손익분기점(BEP)과 손익분기 단가 (16.4.5절 · 심화 16-D)</h3>
+        <div class="formula" role="img" aria-label="B/C = Y(1−λ)P / (C_cap + C_var), BEP는 B/C=1; 손익분기 단가 P* = C_tot/(Y(1−λ)); 안전마진 = 1 − P*/P; 손익분기 생산량 Y* = C_cap/((1−λ)P − c_var); 비용률 ≤ 70%">
+          <span class="t">B/C = <span class="frac"><span class="num"><i>Y</i>(1 − λ)<i>P</i></span><span class="den"><i>C</i><sub>cap</sub> + <i>C</i><sub>var</sub></span></span> ; BEP: B/C = 1</span><br>
+          <span class="t"><i>P</i>* = <span class="frac"><span class="num"><i>C</i><sub>tot</sub></span><span class="den"><i>Y</i>(1 − λ)</span></span> ; 안전마진 = 1 − <span class="frac"><span class="num"><i>P</i>*</span><span class="den"><i>P</i></span></span></span><br>
+          <span class="t"><i>Y</i>* = <span class="frac"><span class="num"><i>C</i><sub>cap</sub> + <i>E</i><sub>elec</sub></span><span class="den">(1 − λ)<i>P</i> − <i>c</i><sub>var</sub></span></span> ; 비용률 = <span class="frac"><span class="num"><i>C</i><sub>tot</sub></span><span class="den">매출</span></span> ≤ 70%</span>
+        </div>
+        <p class="note"><b>λ = 5%</b>는 Zhuang et al.(2022) 표 3의 수확 손실(harvest loss) 가정입니다. 생산량 1 kg의 원가는 총원가 ÷ <i>Y</i>이고, 판매 가능한 kg만 매출이 되므로 <b>손익분기 단가</b> = kg당 원가 ÷ (1 − λ)입니다(예: 5,020 → 5,284원/kg). <b>손익분기 생산량</b> <i>Y</i>*는 (<i>C</i><sub>cap</sub> + <i>E</i><sub>elec</sub>)을 kg당 공헌이익 (1 − λ)<i>P</i> − <i>c</i><sub>var</sub>로 나눈 CVP 값이고, <b>B/C</b>는 원고 16.4.5절의 정의 그대로입니다.</p>
+        <p class="note"><b>현재 설정</b>: 비용률 <b id="costRatio">88%</b> · 손익분기 생산량 <i>Y</i>* <b id="yStar">56.3</b> kg m⁻² yr⁻¹ · 영업현금흐름(순이익 + 감가상각 CAPEX/15) <b id="cfVal">+12.6만원/m²·년</b>. 감가상각은 비현금 비용이므로 현금흐름 = 순이익 + 감가상각입니다(세금·운전자본 제외).</p>
+        <p class="note"><b>전력비와 생산량의 관계</b>: 이 랩은 DLI를 14 mol m⁻² d⁻¹로 고정하므로 연간 전력비 <i>E</i><sub>elec</sub> = <i>E</i><sub>tot</sub>·<i>p</i><sub>e</sub>는 재배면적당 고정이고, 생산량 <i>Y</i>가 변할 때 kg당 원가는 (<i>C</i><sub>cap</sub> + <i>E</i><sub>elec</sub>)/<i>Y</i> + 인건비 + 기타로 움직입니다. 따라서 위 <i>Y</i>* 식은 <i>c</i><sub>var</sub> = 인건비 + 기타(원/kg)로 두고 (<i>C</i><sub>cap</sub> + <i>E</i><sub>elec</sub>)를 고정비로 묶은 값입니다. 원고 16.4.2절은 전력비를 OPEX로 분류하지만(생산량에 비례), 이 랩의 ‘연 생산량’ 슬라이더는 LUE 변화(같은 광량으로 더 많은 kg)를 뜻하므로 SEC가 <i>Y</i>에 반비례합니다.</p>
+        <p class="note"><b>“30% 하락”의 규칙(심화 16-D 5)</b>: 매출이 30% 줄어도 흑자를 유지하려면 총원가 ≤ 매출의 70%여야 합니다. 즉 <b>비용률(비용/매출)이 70%를 넘는 농장은 수량 또는 가격이 30% 하락하면 적자</b>로 전환됩니다 — Zhuang et al.(2022)의 “상추 수량·가격 30% 하락 시 대부분 적자 위험”과 같은 구조입니다.</p>
+        <p class="note"><b>규모의 경제(16.4.5절)</b>: PFAL 단위 건설비 ∝ 재배면적<sup>−0.201</sup>(전체) 또는 <sup>−0.171</sup>(상위) → 면적 10배에 단위비 0.63~0.67배. 최소 손익분기 재배면적은 상추 38 m²(상위)·17 m²(평균), 딸기 115,697 m²(상위)·16,131 m²(평균; 아직 비경제). 원문에서 상위(above-average) PFAL의 최소 규모 38 m²가 평균(17 m²)보다 큰 것은 상위 설비의 단위 투자비가 높기 때문이며, 원고는 이를 그대로 인용했습니다.</p>
+
+        <h3>4. 민감도 — 탄력성과 ±30% (심화 16-D 4·7)</h3>
+        <div class="formula" role="img" aria-label="ε_X = ∂ ln(B/C) / ∂ ln X; ε_P ≈ +1; ε_Ci ≈ −C_i / C_tot">
+          <span class="t">ε<sub><i>X</i></sub> = <span class="frac"><span class="num">∂ ln(B/C)</span><span class="den">∂ ln <i>X</i></span></span> ; ε<sub><i>P</i></sub> ≈ +1 ; ε<sub><i>C</i><sub>i</sub></sub> ≈ −<span class="frac"><span class="num"><i>C</i><sub>i</sub></span><span class="den"><i>C</i><sub>tot</sub></span></span></span>
+        </div>
+        <p class="note">수량·가격 1% 변화는 B/C를 약 1% 바꾸고, 전체 원가에서 20%를 차지하는 항목의 1% 변화는 B/C를 약 0.2% 바꿉니다. <b>현재 설정의 탄력성</b>: 판매단가 <b>+1.00</b> · 감가상각 <b id="epsCap">−0.39</b> · 전기비 <b id="epsElec">−0.26</b> · 인건비 <b id="epsLab">−0.25</b> · 기타 <b id="epsOth">−0.10</b>. Meeuws et al.(2026)의 원가 민감도 순위는 차단광이용효율(LUE_INT) · 광량 지수 · 광주기 · 총자본비용 · 판매가격 · 전기요금 · LED 효능 순이었습니다.</p>
+        <table class="tbl sen" aria-label="±30% 민감도 결과">
+          <thead><tr><th>변화</th><th>조건</th><th>연 순이익 (만원/m²)</th></tr></thead>
+          <tbody>
+            <tr><td>가격 −30%</td><td id="senPm0">4,200원/kg</td><td id="senPmV">−7.0</td></tr>
+            <tr><td>가격 +30%</td><td id="senPp0">7,800원/kg</td><td id="senPpV">+16.3</td></tr>
+            <tr><td>수량 −30%</td><td id="senYm0">48 kg/m²·년</td><td id="senYmV">−3.4</td></tr>
+            <tr><td>수량 +30%</td><td id="senYp0">88 kg/m²·년</td><td id="senYpV">+12.7</td></tr>
+          </tbody>
+        </table>
+        <p class="note">가격 −30%의 연 순이익은 ‘판매단가 하락’ 시나리오와 같고, 수량 −30%는 전력량(<i>E</i><sub>tot</sub>)은 그대로인데 생산량이 줄어 SEC·kg당 원가가 오르는 경우입니다. 오른쪽 그래프의 곡선은 <b>손익분기 단가 <i>P</i>*(<i>Y</i>)</b> = [<i>C</i><sub>cap</sub>/<i>Y</i> + <i>E</i><sub>tot</sub><i>p</i><sub>e</sub>/<i>Y</i> + <i>c</i><sub>var</sub>]/(1 − λ)로, 점이 곡선보다 위면 흑자·아래면 적자입니다. 십자선 양 끝의 작은 점 4개가 ±30% 결과입니다.</p>
+
+        <h3>5. 문헌의 원가 수준과 비교 (16.4.5절)</h3>
+        <ul class="params">
+          <li><b>Meeuws et al.(2026)</b> — 네덜란드 · 40,000 m² 모델: 상추 총원가 €3.26→€1.67 kg⁻¹ FW(95% UI 2.85~4.08→1.49~2.02), 토마토 €5.84→€2.04(4.77~7.70→1.67~2.69). 온실 <b>총원가</b> 벤치마크(KWIN 2023)는 상추 <b>€2.35</b>, 토마토 <b>€1.82</b> — 상추는 Current(LUE_INT ≤ 1.2)를 제외한 모든 시나리오가 이보다 낮고, 토마토 최고 시나리오(NextGen · LUE_INT 1.8)는 약 12% 높습니다(€2.04 vs €1.82). 논문의 <b>€0.92(상추) · €0.57(토마토) · €0.78</b>은 <b>자본비용(감가·유지·이자)만의 벤치마크·결과</b>입니다(아래 8-①).</li>
+          <li><b>Ceccanti et al.(2026)</b> — 상추 균등화 원가 LCoL = [(CAPEX + <i>C</i><sub>Rep</sub>) × CRF + OPEX] / <i>M</i><sub>crop</sub>: 최적 조건 상하이 4.57 · 트론헤임 6.38 · 두바이 6.48 USD kg⁻¹(24℃ · PPFD 250 μmol m⁻² s⁻¹ · CO₂ 1,400 ppm). LCoL 중 전력비 0.46~1.74 · 인건비 0.97~2.23 USD kg⁻¹. 최적 PPFD는 250이고 400은 전기가 무료여도 비경제적(CAPEX 증가가 생산성 이득을 넘음). 20년 수명 · 명목이자 8.5% · LED 교체 8년·16년 2회.</li>
+          <li><b>Arcasi et al.(2024)</b> — 상추 1 kg당 에너지 비용 스톡홀름 €0.85 · 나폴리 €1.35 · 리야드 €1.75.</li>
+          <li><b>Zhuang et al.(2022)</b> — 상추 115 kg m⁻² yr⁻¹ · 11 USD kg⁻¹ · 인건비 279 USD m⁻² yr⁻¹(그림 16-26의 기준점), 수확 손실 5%.</li>
+          <li><b>이 랩의 판매단가</b> 6,000원/kg은 프리미엄 수직농장 상추를 둔 <b>실습 가정</b>이며, 계산의 근거는 스마트농업 아틀라스 16장입니다.</li>
+        </ul>
+
+        <h3>6. 시나리오 5종 — 설정과 계산 결과</h3>
+        <table class="tbl" aria-label="시나리오별 결과">
+          <thead><tr><th>시나리오</th><th>기본값에서 바꾼 값</th><th>원가/kg</th><th>BEP 단가</th><th>연 순이익</th></tr></thead>
+          <tbody id="scenRows"></tbody>
+        </table>
+        <p class="note">기본값(벤치마크 표준): 전기 150원/kWh · PPE 3.0 μmol/J · Y 68 kg m⁻² yr⁻¹ · 판매 6,000원/kg · 인건비 1,250원/kg · CAPEX 120만원/m². 연 순이익 단위는 만원 m⁻² yr⁻¹.</p>
+
+        <h3>7. 고정 상수 · 실습 가정과 한계</h3>
+        <ul class="params">
+          <li><b>문헌에서 온 상수</b>: DLI 14 mol m⁻² d⁻¹ · 조명 비중 80%(심화 16-A 예; 문헌 65~90%) · 수확 손실 5%(Zhuang 표 3) · 감가상각 n 15년 · r 5% · α 1.5%(Zhuang) · 기타 500원/kg(종자·양액·CO₂·포장재 — 실습 가정).</li>
+          <li><b>슬라이더 기본값</b>: 전기요금 150원/kWh(심화 16-D 6번의 예: SEC 10·150원 → 1,500원/kg) · PPE 3.0(심화 16-A) · Y 68 kg m⁻² yr⁻¹(심화 16-A의 68.3) · 판매단가 6,000원/kg(실습 가정) · 인건비 1,250원/kg(변동비의 약 41%가 되는 값) · CAPEX 120만원/m²(실습 가정; 1,000 USD/m² ≈ 140만원 수준, Zhuang 연습 51).</li>
+          <li><b>한계</b>: 재배면적 1 m² · 연간 · 정상상태 · 세금·보조금 제외 · 판매단가 연중 불변 · 전부 판매 가정 · CAPEX는 CRF로 균등 회수(감가상각·이자·유지비 합산) · 수송·유통·판매관리비와 운전자본 제외 · 자동화 투자·인건비 변화는 시나리오에서만 다룸. 현실의 규모의 경제(단위 건설비 ∝ 면적<sup>−0.17~−0.20</sup>)와 작물별 차이는 고정하지 않았습니다.</li>
+        </ul>
+
+        <h3>8. 원고 대조 메모 — 확인이 필요한 수치</h3>
+        <ul class="params">
+          <li><b>① Meeuws et al.(2026) 온실 벤치마크의 혼동(16.4.5절)</b>: 원고는 “네덜란드 온실 벤치마크는 상추 €0.92 kg⁻¹ FW, 토마토 €0.57 kg⁻¹ FW였다. 상추는 Current(LUE_INT ≤ 1.2)를 제외한 모든 시나리오에서 벤치마크보다 낮은 원가를 보일 수 있었고, 토마토는 가장 좋은 시나리오도 약 37% 높았다(€0.78 vs €0.57)”라고 씁니다. 원문에서 <b>€0.92 / €0.57 / €0.78은 자본비용(감가·유지·이자)만의 kg당 벤치마크·결과</b>(Figure 4)이고, <b>총원가</b> 벤치마크는 상추 <b>€2.35</b>·토마토 <b>€1.82</b>입니다. 총원가 기준으로는 상추 €1.67~3.26 중 Current(LUE_INT ≤ 1.2)를 제외한 시나리오가 €2.35보다 낮고, 토마토 최고 시나리오 €2.04는 €1.82보다 약 12% 높습니다. 원고 16.4.5절 ‘원가 수준의 비교’의 세 문장과 ‘원문 근거’ 블록의 같은 문장이 두 기준을 섞어 놓았습니다(€0.78은 €2.04의 오탈자가 아니라 자본비용 항목 값).</li>
+          <li><b>② Miserocchi &amp; Franco(2025) LED 효능 0.5~0.9 μmol J⁻¹: 원고 16.4.1절은 이 리뷰의 기술 벤치마크(조명 2.3 → 총 3.1~7.4 kWh/kg)가 LED 효능 0.5~0.9 μmol J⁻¹을 전제한다고 씁니다. 같은 절의 Kusuma et al.(2020)은 2020년 조명기구 효능을 <b>2.5~3.0</b> μmol J⁻¹, 현재 기술 한계를 <b>3.4~4.1</b> μmol J⁻¹로 적고 있어, 두 문헌의 ‘LED 효능’ 단위·전제가 병기 없이 나란히 놓여 있습니다(원문 그대로 인용한 값이며, 인용 시 주의가 필요).</li>
+          <li><b>③ 연습 89(심화 16-D)의 조건 부족</b>: “COP 2→5, 조명 비중 80%일 때 총전력 감소율(조명 외 전력은 공조·펌프만)”은 공조와 펌프의 비율이 제시되지 않아 답이 하나로 정해지지 않습니다. 조명 외 전력을 모두 공조로 보면 1 − 0.8 − 0.2×(2/5) = <b>12% 감소</b>, 펌프가 일부라면 그보다 작습니다. ‘펌프 = 조명의 5%’ 같은 가정을 붙이면 정해집니다.</li>
+          <li><b>④ Zhuang et al. 최소 재배면적의 방향</b>: 상추 38 m²(상위) &gt; 17 m²(평균), 딸기 115,697 m²(상위) &gt; 16,131 m²(평균)로 상위 기술의 최소 규모가 더 큽니다. 원문(above-average PFALs vs average PFALs, 표 4) 그대로이며 오류는 아니지만, 상위 설비의 단위 투자비가 커서 생기는 결과라는 설명을 붙이면 오해가 줄어듭니다.</li>
+          <li><b>⑤ 검산 일치</b>: CRF 0.0963 · α + CRF 0.1113(연습 50), 연습 51(111.3 vs 1,265 USD/m²), 48(1,500원/kg)·49(192,000원/m²·yr)·52(70%)·61(60 kg)·62(50%), 심화 16-A 계산 예(473·591·68.3 kg·8.7·0.115·LUE 0.40→12.0), 연습 87(7.94 kWh/kg·EUE 0.126)·88(+33.3%), 10<sup>−0.171</sup>=0.67·10<sup>−0.201</sup>=0.63, EUE 0.08~0.13 ↔ 7.7~12.5 kWh/kg, Ceccanti·Arcasi·Meeuws·Miserocchi 인용 수치 모두 재계산과 일치했습니다.</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 아틀라스 16장 — 16.1절(16.1.3~16.1.4절)·16.2절·16.3절(작물 선택)·16.4절(16.4.1~16.4.6절, 표 16-10~16-12)·16.5절, 심화 16-A·16-D, 연습 48~52·61~62·87~89. 원논문: Zhuang et al.(2022); Miserocchi &amp; Franco(2025); Pennisi et al.(2025); Meeuws et al.(2026); Ceccanti et al.(2026); Arcasi et al.(2024); Kusuma et al.(2020); Burritt et al.(2025); Bantis et al.(2024); Wang et al.(2025); Avgoustaki &amp; Xydis(2021); Sathyanarayanan et al.(2026); Tangyusiri et al.(2026); Calvo-Baltanás et al.(2025). 이 랩의 DLI 14 · 조명 비중 80% · 수확 손실 5% · CRF 가정(n 15년·r 5%·α 1.5%)은 원고의 계산 예와 같고, 기타 500원/kg · 판매단가 6,000원/kg · CAPEX 120만원/m² · 인건비 1,250원/kg · 전기요금 150원/kWh는 실습 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 상수 (16장 문헌값 + 실습 가정) ---------- */
+  var M = {
+    DLI: 14,        /* mol m⁻² d⁻¹ (심화 16-A 계산 예) */
+    SHARE: 0.80,    /* 조명이 총전력의 80% (심화 16-A; 문헌 65~90%) */
+    LOSS: 0.05,     /* 수확 손실 5% (Zhuang et al., 2022 표 3) */
+    OTHER: 500,     /* 종자·양액·CO₂·포장재 등 기타 원/kg (실습 가정) */
+    R: 0.05, N: 15, ALPHA: 0.015   /* Zhuang et al. (2022): r, n, α */
+  };
+  M.CRF = M.R * Math.pow(1 + M.R, M.N) / (Math.pow(1 + M.R, M.N) - 1);
+  M.FIXR = M.CRF + M.ALPHA;
+  M.YLO = 40; M.YHI = 120;
+  M.ELO = 80; M.EHI = 300;
+  M.PLO = 2000; M.PHI = 12000;
+  M.LLO = 400; M.LHI = 3000;
+  M.CLO = 40; M.CHI = 300;
+  M.PPE_LO = 2.0; M.PPE_HI = 3.6;
+
+  /* ---------- 계산 ---------- */
+  function compute(st){
+    var r = {};
+    r.ELy = M.DLI / (3.6 * st.ppe) * 365;        /* 연 조명 전력 kWh m⁻² yr⁻¹ */
+    r.Etot = r.ELy / M.SHARE;                     /* 총 전력 */
+    r.Eoth = r.Etot - r.ELy;
+    r.SEC = r.Etot / st.y;                        /* kWh/kg */
+    r.EUE = 1 / r.SEC;
+    r.elecKg = r.SEC * st.e;
+    r.elecM2 = r.Etot * st.e;
+    r.capM2 = st.capex * 10000 * M.FIXR;          /* C_cap: CAPEX × (CRF + α) */
+    r.capKg = r.capM2 / st.y;
+    r.labKg = st.lab;
+    r.othKg = M.OTHER;
+    r.mk = r.elecKg + r.labKg + r.othKg + r.capKg;   /* 원/kg */
+    r.cost = r.mk * st.y;                          /* 원 m⁻² yr⁻¹ */
+    r.rev = st.y * (1 - M.LOSS) * st.p;
+    r.net = r.rev - r.cost;
+    r.bep = r.mk / (1 - M.LOSS);                   /* 손익분기 단가 */
+    r.margin = r.rev > 0 ? r.net / r.rev : 0;
+    r.shareElec = r.elecKg / r.mk;
+    r.shareCap = r.capKg / r.mk;
+    r.shareVar = 1 - r.shareCap;
+    r.costRatio = r.rev > 0 ? r.cost / r.rev : 0;
+    r.fixY = r.capM2 + r.elecM2;                  /* 생산량에 대해 고정: C_cap + 연간 전력비 */
+    var dc = (1 - M.LOSS) * st.p - (r.labKg + r.othKg);
+    r.yStar = dc > 0 ? r.fixY / dc : null;          /* 손익분기 생산량 (DLI 고정 → 전력비는 면적당 고정) */
+    r.dep = st.capex * 10000 / M.N;                /* 정액 감가상각 */
+    r.cf = r.net + r.dep;                          /* 영업현금흐름 = 순이익 + 감가상각 */
+    r.sens = {
+      pm: profit(st.y, st.p * 0.7, st),
+      pp: profit(st.y, st.p * 1.3, st),
+      ym: profit(st.y * 0.7, st.p, st),
+      yp: profit(st.y * 1.3, st.p, st)
+    };
+    return r;
+  }
+  function profit(Y, P, st){
+    var ELy = M.DLI / (3.6 * st.ppe) * 365;
+    var Et = ELy / M.SHARE;
+    var Ccap = st.capex * 10000 * M.FIXR;
+    var Eelec = Et * st.e;
+    return Y * (1 - M.LOSS) * P - (Ccap + Eelec + (st.lab + M.OTHER) * Y);
+  }
+  function bepPrice(Y, st){
+    var ELy = M.DLI / (3.6 * st.ppe) * 365;
+    var Et = ELy / M.SHARE;
+    var Ccap = st.capex * 10000 * M.FIXR;
+    var Eelec = Et * st.e;
+    return (Ccap + Eelec + (st.lab + M.OTHER) * Y) / (Y * (1 - M.LOSS));
+  }
+
+  /* ---------- 시나리오 ---------- */
+  var PRESETS = {
+    base:  { e: 150, ppe: 3.0, y: 68, p: 6000, lab: 1250, capex: 120 },
+    power: { e: 280, ppe: 3.0, y: 68, p: 6000, lab: 1250, capex: 120 },
+    price: { e: 150, ppe: 3.0, y: 68, p: 4200, lab: 1250, capex: 120 },
+    eff:   { e: 150, ppe: 3.5, y: 68, p: 6000, lab: 800,  capex: 130 },
+    high:  { e: 150, ppe: 3.0, y: 45, p: 12000, lab: 1500, capex: 120 }
+  };
+  var KEYS = ['e', 'ppe', 'y', 'p', 'lab', 'capex'];
+  function copyPreset(key){
+    var p = PRESETS[key], s = { preset: key }, i;
+    for (i = 0; i < KEYS.length; i++) s[KEYS[i]] = p[KEYS[i]];
+    return s;
+  }
+  var state = copyPreset('base');
+  var STD = compute(PRESETS.base);
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function minus(s){ return String(s).replace('-', '−'); }
+  function f1(v){ return minus((Math.round(v * 10) / 10).toFixed(1)); }
+  function f2(v){ return minus((Math.round(v * 100) / 100).toFixed(2)); }
+  function f3(v){ return minus((Math.round(v * 1000) / 1000).toFixed(3)); }
+  function comma(v){
+    var s = String(Math.abs(Math.round(v)));
+    return (v < 0 ? '−' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function pct1(fr){
+    var p = Math.round(Math.abs(fr) * 1000) / 10;
+    return p.toFixed(1) + '%';
+  }
+  function pctS(fr){
+    var q = Math.abs(fr) * 100;
+    if (q >= 100) return Math.round(q) + '%';
+    return pct1(fr);
+  }
+  function fmtTick(v){
+    if (Math.abs(v) >= 10) return minus(String(Math.round(v)));
+    return minus(String(Math.round(v * 10) / 10));
+  }
+  function signedPct(cur, base){
+    var d = (cur / base - 1) * 100;
+    var s = Math.abs(d).toFixed(0);
+    return (d >= 0 ? '+' : '−') + s + '%';
+  }
+  function niceStep(x){
+    if (x <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(x)));
+    var n = x / p;
+    var c = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < c.length; i++) if (n <= c[i] + 1e-9) return c[i] * p;
+    return 10 * p;
+  }
+  function niceCeil(v){
+    if (v <= 0) return 0;
+    var s = niceStep(v / 3);
+    return Math.ceil(v / s - 1e-9) * s;
+  }
+  function man(v){
+    var a = Math.abs(v);
+    var s = a >= 10000 ? (a / 10000).toFixed(1) : (a / 10000).toFixed(2);
+    if (a < 50) s = '0.0';
+    return (v >= 0 ? '+' : '−') + s + '만';
+  }
+  function manNum(v){
+    var a = Math.abs(v);
+    var s = a >= 10000 ? (a / 10000).toFixed(1) : (a / 10000).toFixed(2);
+    if (a < 50) s = '0.0';
+    return (v >= 0 ? '+' : '−') + s;
+  }
+  function tickWon(v, nar){
+    if (!nar) return comma(v);
+    if (v >= 1000){
+      var k = Math.round(v / 100) / 10;
+      return (k % 1 === 0 ? String(k) : k.toFixed(1)) + '천';
+    }
+    return comma(v);
+  }
+
+  /* ---------- 해설 ---------- */
+  function baseWhy(){ return ' 근거: 스마트농업 아틀라스 16장 '; }
+  function whyPreset(key, st, r){
+    if (key === 'base'){
+      return '벤치마크 표준 — SEC ' + f2(r.SEC) + ' kWh/kg(조명 ' + comma(r.ELy) + ' + 공조·기타 ' + comma(r.Eoth) + ' kWh/m²·년) → 전기 ' + comma(r.elecKg) +
+        ' + 인건 ' + comma(r.labKg) + ' + 기타 ' + comma(r.othKg) + ' + 감가 ' + comma(r.capKg) + ' = ' + comma(r.mk) + '원/kg. 판매 ' + comma(st.p) +
+        '원/kg(Y ' + st.y + ' kg·수확 손실 5%)에서 연 ' + man(r.net) + '원/m²(이익률 ' + pct1(r.margin) + ')·손익분기 단가 ' + comma(r.bep) + '원/kg.' +
+        baseWhy() + '16.4.1절(SEC)·16.4.2절(고정·변동비)·16.4.5절(BEP)·심화 16-A·16-D(DLI 14·PPE 3.0·조명 80%·수확 손실 5%).';
+    }
+    if (key === 'power'){
+      return '전기요금 급등 — 150→' + st.e + '원/kWh로 전기비 ' + comma(r.elecKg) + '원/kg(' + signedPct(r.elecKg, STD.elecKg) + '), 총원가 ' + comma(r.mk) +
+        '원/kg(' + signedPct(r.mk, STD.mk) + '), 손익분기 단가 ' + comma(r.bep) + '원/kg → 연 ' + man(r.net) + '원/m²(' + (r.net >= 0 ? '이익률 ' : '적자율 ') +
+        pct1(r.margin) + '). 전기비 비중 ' + pct1(STD.shareElec) + '→' + pct1(r.shareElec) + '.' +
+        baseWhy() + '16.4.1~16.4.2절·심화 16-D 6번(전력비 = SEC × 단가).';
+    }
+    if (key === 'price'){
+      return '판매단가 하락 — 6,000→' + comma(st.p) + '원/kg(−30%). 매출 30% 하락을 견디려면 비용률이 70% 이하여야 하는데 이 농장은 ' + Math.round(r.costRatio * 100) +
+        '% → 연 ' + man(r.net) + '원/m²(' + (r.net >= 0 ? '이익률 ' : '적자율 ') + pct1(r.margin) + ').' +
+        baseWhy() + '16.4.5절(상추 수량·가격 30% 하락 시 대부분 적자 위험, Zhuang et al., 2022)·16.5절(단일 채널 의존 리스크)·심화 16-D 5).';
+    }
+    if (key === 'eff'){
+      return '고효율 LED+자동화 — PPE 3.0→' + f1(st.ppe) + '(조명 ' + comma(r.ELy) + ' kWh/m²·년, SEC ' + f2(r.SEC) + '), 인건비 1,250→' + comma(st.lab) +
+        '원/kg, CAPEX 120→' + st.capex + '만원/m². 총원가 ' + comma(r.mk) + '원/kg(' + signedPct(r.mk, STD.mk) + ') → 연 ' + man(r.net) + '원/m²(' +
+        signedPct(r.net, STD.net) + '). 인건비 절감이 감가상각 증가(' + comma(STD.capKg) + '→' + comma(r.capKg) + '원/kg)를 넘길 때만 원가가 낮아집니다.' +
+        baseWhy() + '16.4.3절(LED 효능)·16.4.4절(자동화 경제성).';
+    }
+    if (key === 'high'){
+      return '고부가 기능성 작물 — 판매 ' + comma(st.p) + '원/kg·생산 ' + st.y + ' kg/m²·년·인건비 ' + comma(st.lab) + '원/kg. SEC ' + f2(r.SEC) +
+        ' kWh/kg로 오르지만 매출이 커져 총원가 ' + comma(r.mk) + '원/kg·손익분기 단가 ' + comma(r.bep) + '원/kg → 연 ' + man(r.net) + '원/m²(' +
+        (r.net >= 0 ? '이익률 ' : '적자율 ') + pct1(r.margin) + ').' +
+        baseWhy() + '16.2절(기능성 작물)·16.3절(작물 선택 — 새싹인삼 37일+UV 3일)·16.4.5절.';
+    }
+    return '';
+  }
+  function autoWhy(st, r){
+    return '직접 설정 — SEC ' + f2(r.SEC) + ' kWh/kg, 총원가 ' + comma(r.mk) + '원/kg(감가 ' + comma(r.capKg) + ' · 전기 ' + comma(r.elecKg) + ' · 인건 ' +
+      comma(r.labKg) + ' · 기타 ' + comma(r.othKg) + '), 손익분기 단가 ' + comma(r.bep) + '원/kg, 판매 ' + comma(st.p) + '원/kg에서 연 ' + man(r.net) +
+      '원/m²(' + (r.net >= 0 ? '이익률 ' : '적자율 ') + pct1(r.margin) + ').' +
+      baseWhy() + '16.4.1·16.4.2·16.4.5절 — SEC=E_tot/Y, C_cap=CAPEX(α+CRF), P*=C_tot/(Y(1−λ)).';
+  }
+  function whyFull(st, r){
+    return (st.preset && PRESETS[st.preset]) ? whyPreset(st.preset, st, r) : autoWhy(st, r);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mCost').textContent = comma(r.mk);
+    el('mCostSub').textContent = '고정 ' + Math.round(r.shareCap * 100) + '·변동 ' + Math.round(r.shareVar * 100) + '%';
+    var nt = manNum(r.net);
+    el('mNet').textContent = nt;
+    el('mNet').className = (r.net >= 0 ? 'ok' : 'bad') + (nt.length >= 5 ? ' long' : '');
+    el('mNetSub').textContent = (r.net >= 0 ? '이익률 ' : '적자율 ') + pctS(r.margin);
+    el('mBep').textContent = comma(r.bep);
+    var gap = r.bep / state.p - 1;
+    el('mBepSub').textContent = '판매가 ' + (gap <= 0 ? '−' : '+') + pctS(gap);
+    el('mElec').textContent = (Math.round(r.shareElec * 1000) / 10).toFixed(1);
+    el('mElecSub').textContent = 'SEC ' + f2(r.SEC) + ' kWh/kg';
+  }
+  function paintCaps(r){
+    el('cap1a').textContent = '원가 ' + comma(r.mk) + '·단가 ' + comma(state.p) + '·BEP ' + comma(r.bep);
+    el('cap1b').textContent = '감가' + Math.round(r.shareCap * 100) + '·전기' + Math.round(r.shareElec * 100) + '·인건' +
+      Math.round(r.labKg / r.mk * 100) + '·기타' + Math.round(r.othKg / r.mk * 100) + '%';
+    el('cap2a').textContent = 'Y ' + state.y + '·P ' + comma(state.p) + ' → ' + man(r.net) + '원/m²';
+    el('cap2b').textContent = '−30% 가격 ' + man(r.sens.pm) + ' · 수량 ' + man(r.sens.ym);
+  }
+  function paintWhy(r){ el('whyText').textContent = whyFull(state, r); }
+  function paintSheet(r){
+    el('costRatio').textContent = Math.round(r.costRatio * 100) + '%';
+    el('yStar').textContent = r.yStar === null ? '—' : (Math.round(r.yStar * 10) / 10).toFixed(1);
+    el('cfVal').textContent = man(r.cf) + '원/m²·년';
+    el('epsCap').textContent = minus((-(r.capKg / r.mk)).toFixed(2));
+    el('epsElec').textContent = minus((-(r.elecKg / r.mk)).toFixed(2));
+    el('epsLab').textContent = minus((-(r.labKg / r.mk)).toFixed(2));
+    el('epsOth').textContent = minus((-(r.othKg / r.mk)).toFixed(2));
+    el('senPm0').textContent = comma(state.p * 0.7) + '원/kg';
+    el('senPp0').textContent = comma(state.p * 1.3) + '원/kg';
+    el('senYm0').textContent = Math.round(state.y * 0.7) + ' kg/m²·년';
+    el('senYp0').textContent = Math.round(state.y * 1.3) + ' kg/m²·년';
+    el('senPmV').textContent = manNum(r.sens.pm);
+    el('senPpV').textContent = manNum(r.sens.pp);
+    el('senYmV').textContent = manNum(r.sens.ym);
+    el('senYpV').textContent = manNum(r.sens.yp);
+  }
+  function buildScenTable(){
+    var order = ['base', 'power', 'price', 'eff', 'high'];
+    var labels = { base: ['벤치마크 표준', '기본값'], power: ['전기요금 급등', '전기 280원/kWh'],
+      price: ['판매단가 하락', '판매 4,200원/kg'], eff: ['고효율 LED+자동화', 'PPE 3.5·인건 800·CAPEX 130'],
+      high: ['고부가 기능성 작물', '판매 12,000·Y 45·인건 1,500'] };
+    var html = '';
+    for (var i = 0; i < order.length; i++){
+      var k = order[i], rr = compute(PRESETS[k]);
+      html += '<tr><td>' + labels[k][0] + '</td><td>' + labels[k][1] + '</td><td>' + comma(rr.mk) + '</td><td>' +
+        comma(rr.bep) + '</td><td>' + manNum(rr.net) + '만</td></tr>';
+    }
+    el('scenRows').innerHTML = html;
+  }
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function syncInputs(){
+    el('e').value = state.e;
+    el('ppe').value = state.ppe;
+    el('y').value = state.y;
+    el('p').value = state.p;
+    el('lab').value = state.lab;
+    el('capex').value = state.capex;
+    KEYS.forEach(function(id){ setFill(el(id)); });
+    el('eOut').innerHTML = state.e + ' <i>원/kWh</i>';
+    el('ppeOut').innerHTML = f1(state.ppe) + ' <i>μmol/J</i>';
+    el('yOut').innerHTML = state.y + ' <i>kg/m²·년</i>';
+    el('pOut').innerHTML = comma(state.p) + ' <i>원/kg</i>';
+    el('labOut').innerHTML = comma(state.lab) + ' <i>원/kg</i>';
+    el('capexOut').innerHTML = state.capex + ' <i>만원/m²</i>';
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['cap', 'elec', 'lab', 'oth', 'bep', 'price', 'grid', 'ann', 'axis'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    ['text', 'quiet', 'card', 'ok', 'bad'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    C.tintOk = cs.getPropertyValue('--tint-ok').trim();
+    C.tintBad = cs.getPropertyValue('--tint-bad').trim();
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    if (r < 0) r = 0;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* 왼쪽 차트: kg당 원가 스택 막대 vs 판매단가 막대 + 손익분기 단가 점선 */
+  function drawCost(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 7.5 : 10;
+    var L = nar ? 30 : 46, R = nar ? 6 : 10, Tp = nar ? 12 : 16, B = nar ? 14 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var vmax = Math.max(res.mk, state.p, res.bep);
+    var top = Math.ceil(vmax * 1.10 / 1000) * 1000;
+    if (top <= 0) top = 1000;
+    var Y = function(v){ return Tp + ph - Math.min(v, top) / top * ph; };
+
+    /* 격자·눈금 */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    var yt = [0, top / 2, top];
+    for (i = 0; i < yt.length; i++){
+      var yv = yt[i], yy = Y(yv);
+      ctx.strokeStyle = yv === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(tickWon(yv, nar), L - (nar ? 3 : 5), yy);
+    }
+
+    /* 막대 위치 */
+    var bw = Math.min(pw * 0.26, nar ? 30 : 64);
+    var cx1 = L + pw * 0.30, cx2 = L + pw * 0.72;
+
+    /* 왼쪽: 원가 스택 (아래부터 감가·전기·인건·기타) */
+    var segs = [
+      { v: res.capKg, c: C.cap },
+      { v: res.elecKg, c: C.elec },
+      { v: res.labKg, c: C.lab },
+      { v: res.othKg, c: C.oth }
+    ];
+    var acc = 0, lastIdx = 0;
+    for (i = 0; i < segs.length; i++) if (segs[i].v > 0.01) lastIdx = i;
+    for (i = 0; i < segs.length; i++){
+      if (segs[i].v <= 0.01) continue;
+      var y0 = Y(acc), y1 = Y(acc + segs[i].v);
+      if (y0 - y1 > 0.4){
+        ctx.fillStyle = segs[i].c;
+        if (i === lastIdx) { roundRectPath(ctx, cx1 - bw / 2, y1, bw, y0 - y1, nar ? 2 : 3); ctx.fill(); }
+        else ctx.fillRect(cx1 - bw / 2, y1, bw, y0 - y1);
+      }
+      acc += segs[i].v;
+    }
+
+    /* 오른쪽: 판매단가 막대 (흑자 초록 / 적자 빨강) */
+    ctx.fillStyle = res.net >= 0 ? C.ok : C.bad;
+    roundRectPath(ctx, cx2 - bw / 2, Y(state.p), bw, Y(0) - Y(state.p), nar ? 2 : 3);
+    ctx.fill();
+
+    /* 손익분기 단가 점선 */
+    ctx.save();
+    ctx.setLineDash(nar ? [3, 3] : [4, 3]);
+    ctx.lineWidth = nar ? 1.4 : 2;
+    ctx.strokeStyle = C.bep;
+    ctx.beginPath(); ctx.moveTo(L, Y(res.bep)); ctx.lineTo(L + pw, Y(res.bep)); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = C.bep;
+    ctx.font = '600 ' + fs + 'px ' + FONT;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText(nar ? 'BEP' : ('BEP ' + comma(res.bep)), L + pw, Y(res.bep) - 1);
+
+    /* 막대 위 값 — 원가 라벨은 BEP 점선 위로 올려 겹치지 않게 */
+    ctx.font = '700 ' + fs + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    function lab(txt, x, y){
+      var w = ctx.measureText(txt).width;
+      ctx.fillStyle = C.card;
+      ctx.fillRect(x - w / 2 - 1.5, y - fs - 1, w + 3, fs + 1.5);
+      ctx.fillStyle = C.text;
+      ctx.fillText(txt, x, y);
+    }
+    lab(comma(res.mk), cx1, Y(res.bep) - 2);
+    lab(comma(state.p), cx2, Y(state.p) - 1);
+
+    /* x축 라벨 */
+    ctx.fillStyle = C.quiet;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('원가', cx1, H - B + 2);
+    ctx.fillText('판매단가', cx2, H - B + 2);
+  }
+
+  /* 오른쪽 차트: 생산량에 대한 손익분기 단가 곡선 + 현재점 + ±30% 민감도 */
+  function drawBEP(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 7.5 : 10;
+    var L = nar ? 28 : 44, R = nar ? 6 : 10, Tp = nar ? 6 : 10, B = nar ? 14 : 22;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var x0 = Math.floor(Math.min(M.YLO, Math.round(0.7 * state.y)) / 5) * 5;
+    var x1 = Math.ceil(Math.max(M.YHI, Math.round(1.3 * state.y)) / 5) * 5;
+    var bTop = bepPrice(x0, state);
+    var top = niceCeil(Math.max(state.p * 1.32, bTop * 1.03, 1000));
+    var X = function(v){ return L + (v - x0) / (x1 - x0) * pw; };
+    var Y = function(v){ return Tp + ph - Math.min(v, top) / top * ph; };
+
+    var N = 48, pts = [];
+    for (i = 0; i <= N; i++){
+      var xv = x0 + (x1 - x0) * i / N;
+      pts.push({ x: xv, p: bepPrice(xv, state) });
+    }
+
+    /* 영역: 곡선 위 = 흑자, 아래 = 적자 */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+    ctx.fillStyle = C.tintOk;
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0].x), Y(pts[0].p));
+    for (i = 1; i <= N; i++) ctx.lineTo(X(pts[i].x), Y(pts[i].p));
+    ctx.lineTo(X(x1), Y(top)); ctx.lineTo(X(x0), Y(top)); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.tintBad;
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0].x), Y(pts[0].p));
+    for (i = 1; i <= N; i++) ctx.lineTo(X(pts[i].x), Y(pts[i].p));
+    ctx.lineTo(X(x1), Y(0)); ctx.lineTo(X(x0), Y(0)); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    /* 격자·눈금 */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    var yt = [0, top / 2, top];
+    for (i = 0; i < yt.length; i++){
+      var yy = Y(yt[i]);
+      ctx.strokeStyle = yt[i] === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(tickWon(yt[i], nar), L - (nar ? 3 : 5), yy);
+    }
+    ctx.fillStyle = C.quiet; ctx.textBaseline = 'top';
+    var xt = [x0, Math.round((x0 + x1) / 2), x1];
+    for (i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : (i === 2 ? 'right' : 'center');
+      ctx.fillText(String(xt[i]), X(xt[i]), H - B + (nar ? 2 : 5));
+    }
+
+    /* 곡선 */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = C.bep; ctx.lineWidth = nar ? 1.9 : 2.4;
+    ctx.beginPath();
+    for (i = 0; i <= N; i++){
+      var px = X(pts[i].x), py = Y(pts[i].p);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    /* ±30% 십자선 */
+    var xa = 0.7 * state.y, xb = 1.3 * state.y;
+    var pa = 0.7 * state.p, pb = 1.3 * state.p;
+    ctx.setLineDash([2, 2]); ctx.lineWidth = 1; ctx.strokeStyle = C.ann;
+    ctx.beginPath(); ctx.moveTo(X(state.y), Y(pa)); ctx.lineTo(X(state.y), Y(pb)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(xa), Y(state.p)); ctx.lineTo(X(xb), Y(state.p)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    function dot(x, y, col, r){
+      ctx.fillStyle = C.card;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.64, 0, Math.PI * 2); ctx.fill();
+    }
+    /* ±30% 점 4개 */
+    dot(X(state.y), Y(pa), res.sens.pm >= 0 ? C.ok : C.bad, nar ? 4.2 : 6);
+    dot(X(state.y), Y(pb), res.sens.pp >= 0 ? C.ok : C.bad, nar ? 4.2 : 6);
+    dot(X(xa), Y(state.p), res.sens.ym >= 0 ? C.ok : C.bad, nar ? 4.2 : 6);
+    dot(X(xb), Y(state.p), res.sens.yp >= 0 ? C.ok : C.bad, nar ? 4.2 : 6);
+    /* 현재 점 */
+    dot(X(state.y), Y(state.p), res.net >= 0 ? C.ok : C.bad, nar ? 5.6 : 8.2);
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawCost(C);
+    if (c2._ctx) drawBEP(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute(state);
+    paintMetrics(res);
+    paintCaps(res);
+    paintWhy(res);
+    paintSheet(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  KEYS.forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    var open = whyBox.classList.toggle('open');
+    whyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  buildScenTable();
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>

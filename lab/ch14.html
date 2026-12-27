@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 14장 양액 조성·순환 수지</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-cat:#0E7C86; --c-ani:#D9481F; --c-na:#5B21B6; --c-lim:#B3261E;
+    --c-band:rgba(15,123,62,.16);
+    --risk:rgba(179,38,30,.10);
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-cat:#5FC9D6; --c-ani:#FF8E6E; --c-na:#C4B5FD; --c-lim:#FF8A80;
+      --c-band:rgba(95,217,138,.16);
+      --risk:rgba(255,138,128,.15);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  #mNaLabel{font-size:10px; letter-spacing:-.03em}
+  .m-l sub{font-size:.75em; line-height:0}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-s{display:block; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .legend sub{font-size:.72em; line-height:0}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  .sq{display:inline-block; width:7px; height:7px; border-radius:2px; flex:none}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 5px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 9px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:11.5px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-t sub{font-size:.72em; line-height:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .ctl-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px; min-width:0}
+  .controls .sec-h{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .acid{display:inline-flex; align-items:center; gap:3px; min-width:0}
+  .acid-lab{font-size:10px; font-weight:600; color:var(--quiet); white-space:nowrap; margin-right:1px}
+  .acid-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:30px; padding:0 8px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:11px; font-weight:700; line-height:1; white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .acid-btn:active{transform:scale(.96)}
+  .acid-btn[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .acid-btn:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl label sub{font-size:.72em}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:17px;
+    line-height:2.05; text-align:center;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .equation{margin-top:6px; padding:8px 10px; border-radius:12px; background:var(--fill); font-family:Hahmlet, Georgia, serif; font-size:13px; line-height:1.85; text-align:left; overflow-x:auto}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .nw{white-space:nowrap}
+  .tbl{width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:11.5px; line-height:1.3; font-variant-numeric:tabular-nums}
+  .tbl th,.tbl td{padding:4px 2px; border-bottom:1px solid var(--c-grid); text-align:right; white-space:nowrap}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl thead th{font-size:10.5px; font-weight:600; color:var(--quiet)}
+  .tbl tr.sum td{font-weight:700; border-bottom-color:var(--c-axis)}
+  .tbl tr.aux td{color:var(--quiet)}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+    .acid-lab{display:none}
+  }
+  @media (max-width: 339px){
+    .legend{font-size:8px; gap:1px 4px}
+    .sq{width:6px; height:6px}
+    .cap{font-size:8.5px}
+    .chart-head h2{font-size:10.5px}
+    .m-l{font-size:9.5px}
+    #mNaLabel{font-size:8px; letter-spacing:-.04em}
+    .m-s{font-size:8.5px}
+    .m-v{font-size:16px}
+    .m-v i{font-size:9.5px}
+    .ctl output{font-size:11px}
+    .ctl output i{font-size:9px}
+    .chip{font-size:10.5px; padding:4px 6px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 5px}
+    .acid-btn{min-height:26px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    #mNaLabel{font-size:12px; letter-spacing:-.01em}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    .sq{width:9px; height:9px}
+    canvas{height:235px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .acid-lab{font-size:12px}
+    .acid-btn{min-height:34px; padding:0 11px; font-size:12px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🧪 14장 양액 조성·순환 수지</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="양액 조성·순환 핵심 지표">
+        <div class="m">
+          <span class="m-l">예상 EC</span>
+          <span class="m-v"><b id="mEC">1.30</b><i>mS/cm</i></span>
+          <span class="m-s ok" id="mECSub">적정대</span>
+        </div>
+        <div class="m">
+          <span class="m-l">전하 오차</span>
+          <span class="m-v"><b id="mBal">0.00</b><i>meq/L</i></span>
+          <span class="m-s ok" id="mBalSub">양 11.0 = 음 11.0</span>
+        </div>
+        <div class="m">
+          <span class="m-l">중화 산량</span>
+          <span class="m-v"><b id="mAcid">0.50</b><i>meq/L</i></span>
+          <span class="m-s" id="mAcidSub">HNO₃ 31.5 g/kL</span>
+        </div>
+        <div class="m">
+          <span class="m-l" id="mNaLabel">순환 Na⁺ 정상상태</span>
+          <span class="m-v"><b id="mNa">2.0</b><i>mmol/L</i></span>
+          <span class="m-s ok" id="mNaSub">허용 6 이하 ✓</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="paneIons">
+        <div class="chart-head">
+          <h2>양이온 vs 음이온 당량</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sq" style="background:var(--c-cat)"></span>양이온</span>
+            <span class="lg"><span class="sq" style="background:var(--c-ani)"></span>음이온</span>
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-ann)"></span>합계선</span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="공급액 이온별 당량(meq/L) 가로 막대. 양이온 K⁺, Ca²⁺, Mg²⁺, NH₄⁺와 음이온 NO₃⁻, H₂PO₄⁻, SO₄²⁻, HCO₃⁻를 비교하고 합계선에서 양이온과 음이온의 당량 합이 같음을 보여 줍니다."></canvas>
+        <p class="cap">
+          <span id="cap1a">양이온 11.0 = 음이온 11.0 meq/L</span>
+          <span id="cap1b">오차 0.00 · NO₃⁻ 7.5 = 465 mg/L</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneNa">
+        <div class="chart-head">
+          <h2>블리드 β(%)별 순환 Na⁺</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-na)"></span>C<sub>ss</sub></span>
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-lim)"></span>허용 6</span>
+            <span class="lg"><span class="sq" style="background:var(--c-band)"></span>배액 20–30%</span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="블리드 비율 0~40퍼센트에 따른 폐쇄 순환계 Na⁺ 정상상태 농도 C_ss = C_in / β 곡선. 허용 6 mmol/L 선 위는 축적 위험, 20~30퍼센트 띠는 관행 배액률 범위입니다. 현재 슬라이더 값을 표시합니다."></canvas>
+        <p class="cap">
+          <span id="cap2a">β 25% → Na⁺ 2.0 mmol/L</span>
+          <span id="cap2b">β* 8.3% 이상에서 허용 6 이하</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="lettuce" aria-pressed="true"><span class="chip-i" aria-hidden="true">🥬</span><span>상추 표준</span></button>
+        <button type="button" class="chip" data-preset="tomato" aria-pressed="false"><span class="chip-i" aria-hidden="true">🍅</span><span>토마토 생식생장</span></button>
+        <button type="button" class="chip" data-preset="alkaline" aria-pressed="false"><span class="chip-i" aria-hidden="true">⛲</span><span>고알칼리 지하수</span></button>
+        <button type="button" class="chip" data-preset="lowbleed" aria-pressed="false"><span class="chip-i" aria-hidden="true">🧂</span><span>저블리드 염류 축적</span></button>
+        <button type="button" class="chip" data-preset="ecHigh" aria-pressed="false"><span class="chip-i" aria-hidden="true">⚠️</span><span>EC 과다(팁번 위험)</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">14장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <div class="ctl-head">
+        <h2 class="sec-h">조절</h2>
+        <div class="acid" role="group" aria-label="중화 산 종류">
+          <span class="acid-lab">중화 산</span>
+          <button type="button" class="acid-btn" data-acid="hno3" aria-pressed="true" title="질산 HNO₃">HNO₃</button>
+          <button type="button" class="acid-btn" data-acid="h2so4" aria-pressed="false" title="황산 H₂SO₄">H₂SO₄</button>
+          <button type="button" class="acid-btn" data-acid="h3po4" aria-pressed="false" title="인산 H₃PO₄">H₃PO₄</button>
+        </div>
+      </div>
+      <div class="ctl-grid">
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="k">목표 K<sup>+</sup></label>
+            <output id="kOut" for="k"></output>
+          </div>
+          <input class="rng" id="k" type="range" min="2" max="10" step="0.5" value="4" aria-label="목표 칼륨 이온 농도, mmol/L">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ca">목표 Ca<sup>2+</sup></label>
+            <output id="caOut" for="ca"></output>
+          </div>
+          <input class="rng" id="ca" type="range" min="1.5" max="6" step="0.1" value="2" aria-label="목표 칼슘 이온 농도, mmol/L">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="mg">목표 Mg<sup>2+</sup></label>
+            <output id="mgOut" for="mg"></output>
+          </div>
+          <input class="rng" id="mg" type="range" min="0.4" max="3" step="0.1" value="1" aria-label="목표 마그네슘 이온 농도, mmol/L">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="alk">원수 알칼리도</label>
+            <output id="alkOut" for="alk"></output>
+          </div>
+          <input class="rng" id="alk" type="range" min="0" max="4" step="0.1" value="1" aria-label="원수 알칼리도, meq/L">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="na">원수 Na<sup>+</sup></label>
+            <output id="naOut" for="na"></output>
+          </div>
+          <input class="rng" id="na" type="range" min="0" max="5" step="0.1" value="0.5" aria-label="원수 나트륨 이온 농도, mmol/L">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="beta">블리드 β</label>
+            <output id="betaOut" for="beta"></output>
+          </div>
+          <input class="rng" id="beta" type="range" min="2" max="40" step="1" value="25" aria-label="블리드 비율, 퍼센트">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">아틀라스 랩 · 수식·근거</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">아틀라스 랩 14장 — 스마트농업 아틀라스 14장 14.2~14.4절의 양액 조성(7대 이온)·전하 균형·예상 EC·원수 알칼리도 중화·폐쇄 순환 Na 수지(Sonneveld)를 슬라이더로 손조종합니다. 모든 숫자는 아래 식과 슬라이더 값으로 계산한 값이며 실측이 아닙니다.</p>
+
+        <h3>현재 처방 — 이온별 단위 환산 (슬라이더 값)</h3>
+        <table class="tbl" id="ionTbl">
+          <thead><tr><th>이온</th><th>mmol/L</th><th>mg/L</th><th>meq/L</th><th>전도 μS/cm</th></tr></thead>
+          <tbody id="ionTbody"></tbody>
+        </table>
+        <p class="note" id="ionNote">—</p>
+
+        <h3>1. 양액 조성 — 7대 이온을 염으로 세운다 (14.2.1절 · 표 14-8·14-9)</h3>
+        <p class="note">양액은 원소가 아니라 <b>비료 염</b>을 물에 녹여 만든다. 한 염이 두 이온을 주므로(예: 질산칼슘 Ca(NO₃)₂ → Ca²⁺ + 2NO₃⁻) 조성은 염의 조합을 푸는 문제다. 이 랩은 대표 처방 염 다섯 가지로 7대 이온을 세운다.</p>
+        <ul class="params">
+          <li><b>Ca(NO₃)₂</b> — Ca²⁺ 1 + NO₃⁻ 2 (원수 Ca²⁺ 몫을 뺀 나머지 Ca²⁺)</li>
+          <li><b>MgSO₄</b> — Mg²⁺ 1 + SO₄²⁻ 1 → <b>SO₄²⁻ = Mg²⁺</b></li>
+          <li><b>KH₂PO₄</b> — K⁺ 1 + H₂PO₄⁻ 1 → <b>H₂PO₄⁻ 1.0 mmol/L 고정</b></li>
+          <li><b>NH₄NO₃</b> — NH₄⁺ 1 + NO₃⁻ 1 → <b>NH₄⁺ 1.0 mmol/L 고정</b> (총 N의 5~15% 권장대, 14.2.3절)</li>
+          <li><b>KNO₃</b> — K⁺ 나머지(K⁺ − 1.0) + NO₃⁻ → NO₃⁻ = 2·Ca<sub>f</sub> + NH₄⁺ + (K⁺ − 1.0) + 산의 NO₃⁻</li>
+        </ul>
+        <div class="formula" role="img" aria-label="mg/L = mmol/L × M (ppm = mg/L)">
+          <span class="t">mg/L = mmol/L × <i>M</i> &nbsp;(ppm = mg/L)</span>
+        </div>
+        <p class="note"><i>M</i>(g/mol): NO₃⁻ 62.00 · NH₄⁺ 18.04 · H₂PO₄⁻ 96.99 · K⁺ 39.10 · Ca²⁺ 40.08 · Mg²⁺ 24.31 · SO₄²⁻ 96.06 · HCO₃⁻ 61.02 · Na⁺ 22.99 · Cl⁻ 35.45. 예: Ca²⁺ 2.0 mmol/L = 80.2 mg/L, NO₃⁻ 7.5 mmol/L = 465 mg/L. 위 표의 모든 값은 이 환산으로 계산된다.</p>
+
+        <h3>2. 전하 균형 — 당량(meq/L)으로 맞춘다 (14.2.1·14.2.5절)</h3>
+        <div class="formula" role="img" aria-label="meq/L = mmol/L × |z|; 양이온 = K + 2Ca + 2Mg + NH4; 음이온 = NO3 + H2PO4 + 2SO4 + HCO3; 전하 오차 = 양이온 - 음이온 = 0">
+          <span class="t">meq/L = mmol/L × |<i>z</i>|</span><br>
+          <span class="t">양이온 = K⁺ + 2·Ca²⁺ + 2·Mg²⁺ + NH₄⁺</span><br>
+          <span class="t">음이온 = NO₃⁻ + H₂PO₄⁻ + 2·SO₄²⁻ + HCO₃⁻<sub>잔류</sub></span><br>
+          <span class="t">전하 오차 = 양이온 − 음이온 = 0</span>
+        </div>
+        <p class="note">처방을 염 조합으로 세우면 <b>NO₃⁻가 전하 균형에서 풀린다</b> — 양이온 당량 = 음이온 당량이 되게 NO₃⁻를 정하므로 오차가 0이다. HCO₃⁻<sub>잔류</sub>는 원수 알칼리도 중 남긴 몫(≤ 0.5 meq/L)이다. Na⁺·Cl⁻는 같은 농도의 NaCl(원수)로 가정해 양쪽에 똑같이 들어가 균형에서 상쇄된다. 왼쪽 차트는 8개 막대와 합계선(점선)을 보여 준다. 예: 상추 표준 양이온 11.0 = 음이온 11.0 meq/L. 이온 길항(K⁺·Mg²⁺·NH₄⁺ ↔ Ca²⁺, Na⁺ ↔ K⁺, Cl⁻ ↔ NO₃⁻)은 14.2.5절 표 14-13.</p>
+
+        <h3>3. 예상 EC — 몰전도도 합산식 (14.2.2절 · 심화 14-A §6)</h3>
+        <div class="formula" role="img" aria-label="EC (mS/cm) ≈ k × Σ λ° c / 1000, k = 0.85">
+          <span class="t">EC (mS/cm) ≈ <i>k</i> · Σ λᵢ° · <i>c</i>ᵢ / 1000</span><br>
+          <span class="t"><i>k</i> = 0.85 &nbsp;·&nbsp; <i>c</i>ᵢ mmol/L &nbsp;·&nbsp; λᵢ° S·cm²·mol⁻¹ (25 ℃)</span>
+        </div>
+        <p class="note">λ° (무한희석 몰전도도): K⁺ 73.5 · NH₄⁺ 73.5 · Ca²⁺ 119.0 · Mg²⁺ 106.0 · Na⁺ 50.1 · NO₃⁻ 71.4 · H₂PO₄⁻ 33.0 · SO₄²⁻ 160.0 · HCO₃⁻ 44.5 · Cl⁻ 76.3. 유한농도 보정 <b><i>k</i> = 0.85</b>는 문헌 처방 12종(van Delden et al., 2020 표 3 등)의 보고 EC와 몰전도도 합을 대조해 정했다(평균 절대오차 약 8%, 편향 ≈ 0). 심화 14-A §6: “EC 1 dS m⁻¹ ≈ 총 이온 10~15 mmol L⁻¹(1가 기준) 또는 640~700 mg L⁻¹ TDS” — 정확한 EC는 몰농도×몰전도도로 계산하거나 배합 후 센서로 확인한다. 참고로 현장 경험칙 EC ≈ 0.1 × 양이온 당량 합(meq/L)은 상추 표준에서 1.10으로 1.30을 과소평가한다(다가 이온·음이온 기여 무시). EC는 총량만 말하고 이온 조성은 말하지 못한다(14.2.2절; Majumder et al., 2026). 기준: 일반 수경 1.5~2.5 · PFAL 2.0~4.0 · 상추 공급 1.2~2.1 dS m⁻¹(Fathidarehnijeh et al., 2024; Bantis et al., 2024; Yang et al., 2024).</p>
+
+        <h3>4. 원수 알칼리도와 산 중화 (14.2.4절 · 표 14-12 · 심화 14-B)</h3>
+        <div class="formula" role="img" aria-label="ΔAlk = Alk0 − Alk_res, Alk_res = min(Alk0, 0.5); 1 meq/L = 50 mg/L CaCO3 = 61 mg/L HCO3; HNO3: ΔAlk mmol/L, H2SO4: ΔAlk/2, H3PO4: ΔAlk">
+          <span class="t">ΔAlk = Alk₀ − Alk<sub>res</sub></span><br>
+          <span class="t">Alk<sub>res</sub> = min(Alk₀, 0.5)</span><br>
+          <span class="t">1 meq/L = 50 mg/L CaCO₃ = 61 mg/L HCO₃⁻</span><br>
+          <span class="t">HNO₃ → NO₃⁻-N ΔAlk mmol/L</span><br>
+          <span class="t">H₂SO₄ → SO₄²⁻ ΔAlk/2 mmol/L</span><br>
+          <span class="t">H₃PO₄ → H₂PO₄⁻ ΔAlk mmol/L</span>
+        </div>
+        <p class="note">반응: HCO₃⁻ + H₃O⁺ ⇌ H₂CO₃ + H₂O ⇌ CO₂↑ + 2H₂O — 열린 혼합 탱크에서 CO₂가 빠져야 pH가 내려간다(Savvas et al., 2024). 질산은 1 meq/L당 NO₃⁻-N 1 mmol/L(14 mg N/L)를 더하므로 처방 질소에서 빼야 하고, 황산은 SO₄²⁻ 0.5 mmol/L를 더해 CaSO₄ 침전에, 인산은 인 목표(0.7~2 mmol/L)를 쉽게 넘고 CaHPO₄ 침전 위험이 있어 대량 사용이 제한적이다(표 14-12). <b>산 질량(1,000 L = kL, 순수 기준)</b>: HNO₃ ΔAlk×63.01 g(65% 상용 → ÷0.65), H₂SO₄ ΔAlk/2×98.08 g(98%), H₃PO₄ ΔAlk×98.0 g(85%). 심화 14-B 계산 예(1,000 L, 3.0→0.5 meq/L, ΔAlk 2.5): 질산 157.5 g 순(65% 242 g·약 173 mL, N 35 mg/L), 황산 122.6 g 순(98% 125 g), 인산 245 g 순(85% 288 g). 공급액 pH는 5.4~5.5로 맞추고(근권 5.5~6.5; Savvas et al., 2024), pH와 알칼리도는 다른 축이다(그림 14-11 4분면). <b>이 랩의 가정</b>: 원수 알칼리도는 Ca(HCO₃)₂ 상당 → 원수 Ca²⁺ = Alk₀/2 mmol/L가 목표 Ca²⁺에 포함되어 Ca(NO₃)₂ 양을 줄인다. 원수의 SO₄²⁻·Mg²⁺·K⁺는 0, Na⁺는 Cl⁻와 같은 농도의 NaCl로 본다.</p>
+
+        <h3>5. 질소 형태·이온 길항·팁번 (14.2.3·14.2.5·14.5.4절)</h3>
+        <p class="note">NO₃⁻ 흡수는 OH⁻/HCO₃⁻ 방출로 pH를 올리고 NH₄⁺ 흡수는 H⁺ 방출로 pH를 내린다(14.2.3절). NH₄⁺는 Ca²⁺ 흡수를 저해해 팁번·배꼽썩음을 키우므로 총 N의 5~15%로 제한한다(Langenfeld et al., 2022; Tzortzakis et al., 2022). 이 랩은 NH₄⁺ 1.0 mmol/L 고정 — 위 표의 NH₄⁺/총N 비율은 슬라이더에 따라 6~12%로 권장대 안에 있다. <b>Ca 경쟁지수</b> <i>R</i> = (K⁺ + 2Mg²⁺ + NH₄⁺)/(2Ca²⁺) [당량비] — K⁺·Mg²⁺·NH₄⁺가 Ca²⁺ 흡수를 경쟁·억제한다는 14.2.5절 서술을 당량비로 요약한 실습용 지표다(공인 기준값 아님). <i>R</i> ≥ 3.0이면 “팁번 위험”으로 표시한다. 높은 EC(삼투 스트레스)도 원인이므로 EC ≥ 2.5 mS/cm는 “EC 과다”로 표시한다. 실제 팁번은 기류·VPD·생육속도·품종이 크게 좌우한다(14.5.4절: Haibo et al., 2023 팁번 64.3·69.1%↓, Moosavi-Nezhad &amp; Meng, 2025 생물자극제 94~96%↓).</p>
+
+        <h3>6. 폐쇄 순환 Na⁺ 수지와 블리드 (14.3.3절 · 심화 14-A §4–5 · 14-D)</h3>
+        <div class="formula" role="img" aria-label="C_ss = C_in / β; β = B/(Q_ET + B); C_ss = C_u + (C_in − C_u)/β; Sonneveld C_t = C_u + a(C_d − C_u)">
+          <span class="t"><i>C</i><sub>ss</sub> = <span class="frac"><span class="num"><i>C</i><sub>in</sub></span><span class="den">β</span></span> &nbsp;(작물 Na⁺ 흡수 0)</span><br>
+          <span class="t">β = <i>B</i> / (<i>Q</i><sub>ET</sub> + <i>B</i>)</span><br>
+          <span class="t"><i>C</i><sub>ss</sub> = <i>C</i><sub>u</sub> + (<i>C</i><sub>in</sub> − <i>C</i><sub>u</sub>)/β &nbsp;(작물 흡수 <i>C</i><sub>u</sub> 포함)</span><br>
+          <span class="t">Sonneveld: <i>C</i><sub>t</sub> = <i>C</i><sub>u</sub> + <i>a</i>(<i>C</i><sub>d</sub> − <i>C</i><sub>u</sub>)</span><br>
+          <span class="t"><i>a</i> = (<i>C</i><sub>t</sub> − <i>C</i><sub>u</sub>)/(<i>C</i><sub>d</sub> − <i>C</i><sub>u</sub>)</span>
+        </div>
+        <p class="note">Na⁺의 유일한 유입원은 원수다(비료에 거의 없음 — Savvas et al., 2024). 작물 흡수가 미미하므로 <i>C</i><sub>in</sub> &gt; <i>C</i><sub>u</sub>면 계속 축적된다. 정상상태 전체 Na 수지: (<i>Q</i><sub>ET</sub> + <i>B</i>)·<i>C</i><sub>in</sub> = <i>B</i>·<i>C</i><sub>ss</sub> → <b><i>C</i><sub>ss</sub> = <i>C</i><sub>in</sub>/β</b>. β(블리드 비율)는 전체 물 유입(증산 + 블리드) 중 블리드로 내보내는 비율이다. 예: 원수 Na⁺ 1.5 mmol/L, β 25% → <i>C</i><sub>ss</sub> 6.0 mmol/L(허용 6 경계). 이 랩의 허용 최대 배액 Na⁺ 6 mmol/L는 14-A·14-D 계산 예의 값이며, 필요 블리드 β* = <i>C</i><sub>in</sub>/<i>C</i><sub>max</sub> = 1.5/6 = 0.25(25%)다. 14-A §5는 흡수농도 <i>C</i><sub>u</sub> 0.1을 넣어 <i>a</i> = (1.5 − 0.1)/(6.0 − 0.1) = 0.237(23.7%)이라 한다. 우측 차트: β 2~40%의 <i>C</i><sub>ss</sub> 곡선, 허용 6 mmol/L 위 붉은 음영 = 축적 위험, 20~30% 초록 띠 = 개방식·관행 배액률 20~30%(14.4.5절; Mielcarek et al., 2024; 토마토 25~50%). 절감: 물 20~35%·비료 40~50%(Savvas et al., 2024); 딸기 폐쇄형 2·4주 이온 보정 NUE 94·88%↑ vs 개방, 36·32%↑ vs 무보정(Lim et al., 2024). 대응 전략(표 14-19): 원수 희석(빗물·RO), 배액률 조절, 블리드, 시비량 조정(EC 유지·eustress), ISE·DSS 실시간(Giannothanasis et al., 2024, 2025). Cl⁻도 같은 경로를 탄다.</p>
+
+        <h3>7. 급액·배액률·적산일사 비례 급액 (14.4.5절)</h3>
+        <div class="formula" role="img" aria-label="배액률 DF = 배액량 / 공급량; 급액 횟수 = 적산일사 ÷ 임계값">
+          <span class="t">DF = 배액량 / 공급량 → 개방식 목표 20~30%</span><br>
+          <span class="t">급액 횟수 = 적산일사 ÷ 임계값</span><br>
+          <span class="t">급액량 = 횟수 × 1회 급액량</span>
+        </div>
+        <p class="note">Roh &amp; Lee(1996) 오이 고형배지경: <b>펄라이트 10 cal cm⁻²(≈41.8 J cm⁻²)</b>마다, <b>암면·혼합배지 20~30 cal cm⁻²(≈83.7~125.5 J cm⁻²)</b>마다 급액(1 cal = 4.184 J). Choi et al.(2021) 딸기: <b>적산일사 100·150·250 J cm⁻²</b>마다 자동 급액 + 배지 수분 &lt;60%면 강제 관수(1회 50 mL) — 100 J cm⁻²에서 생체중·건물중·수량이 가장 높았다. 배액률이 낮으면 염류·Na⁺ 축적·과건조, 높으면 물·비료 낭비(Savvas et al., 2024). 폐쇄형에서는 배액률이 Sonneveld 식의 <i>a</i>로서 Na⁺ 평형에 직접 쓰인다(14.3.3절). FDR 40~50% 유지 시 무배액이지만 배꼽썩음 24~26%, 60% 처리 배액률 22%·타이머 38%(Choi et al., 2013).</p>
+
+        <h3>8. 시나리오 5종의 설정 값</h3>
+        <ul class="params">
+          <li><b>🥬 상추 표준</b>: K⁺ 4.0 · Ca²⁺ 2.0 · Mg²⁺ 1.0 mmol/L, 알칼리도 1.0, Na⁺ 0.5, β 25%, HNO₃ → NO₃⁻ 7.5 · EC 1.30 · C<sub>ss</sub> 2.0 mmol/L · ΔAlk 0.50 (1/2 Enshi 계열; 보고 EC 1.4와 같은 자릿수).</li>
+          <li><b>🍅 토마토 생식생장</b>: K⁺ 7.5 · Ca²⁺ 4.0 · Mg²⁺ 1.8, 알칼리도 1.5, Na⁺ 0.5, β 25% → NO₃⁻ 15.0 · 총 N 16.0(NH₄⁺ 6.3%) · EC 2.35 · C<sub>ss</sub> 2.0 · ΔAlk 1.00 (표 14-15의 토마토 EC 2.2~7.5 범위 참고, 실습용 예시).</li>
+          <li><b>⛲ 고알칼리 지하수</b>: 알칼리도 3.0 meq/L(150 mg/L CaCO₃) · Na⁺ 1.5 · 나머지 상추 표준 → ΔAlk 2.50 · 질산 157.5 g/kL(65% 242 g) · EC 1.40 · C<sub>ss</sub> 6.0(허용 경계).</li>
+          <li><b>🧂 저블리드 염류 축적</b>: 원수 Na⁺ 1.5 · β 8% → C<sub>ss</sub> = 1.5/0.08 = 18.8 mmol/L(허용 6의 3배 이상) · 허용 유지에는 β ≥ 25%.</li>
+          <li><b>⚠️ EC 과다(팁번 위험)</b>: K⁺ 10.0 · Ca²⁺ 2.5 · Mg²⁺ 3.0, 알칼리도 1.0, Na⁺ 0.5, β 25% → NO₃⁻ 14.5 · EC 2.60 · Ca 경쟁지수 R 3.40(≥3.0).</li>
+        </ul>
+
+        <h3>9. 이 랩의 가정과 한계</h3>
+        <ul class="params">
+          <li><b>고정값</b>: H₂PO₄⁻ 1.0 mmol/L(KH₂PO₄)·NH₄⁺ 1.0 mmol/L(NH₄NO₃). NH₄⁺는 총 N의 5~15% 권장대 안(화면 표의 비율 참조).</li>
+          <li><b>염 조합</b>: Ca(NO₃)₂ · KNO₃ · KH₂PO₄ · NH₄NO₃ · MgSO₄ + 산. Fe 킬레이트·미량원소는 넣지 않았다 → 실제 EC는 미량원소·불순물만큼 조금 더 높다.</li>
+          <li><b>원수</b>: 알칼리도는 Ca(HCO₃)₂ 상당(원수 Ca²⁺ = Alk₀/2 mmol/L, 목표 Ca²⁺에 포함), Na⁺ = Cl⁻ = 입력값(NaCl). 원수의 SO₄²⁻·Mg²⁺·K⁺는 0으로 가정.</li>
+          <li><b>잔류 알칼리도 목표</b> 0.5 meq/L(14-B 계산 예) → ΔAlk = max(Alk₀ − 0.5, 0), Alk<sub>res</sub> = min(Alk₀, 0.5). Alk₀ &lt; 0.5면 산을 넣지 않는다.</li>
+          <li><b>산</b>: 완전 해리(인산은 1차 해리 1 eq 기준, 2차 해리 무시). 상용 농도 질량은 순수 기준 질량 ÷ 함량(65·98·85%).</li>
+          <li><b>EC 예측</b>: 25 ℃ 무한희석 몰전도도 λ° × 0.85 경험 보정. 온도·pH·짝지음·미량원소 미반영 → 실측 EC와 ±10% 내외 차이 가능(14-A §6).</li>
+          <li><b>Na 정상상태</b>: 작물 Na⁺ 흡수 0 가정(14-D §2–3), 완전 혼합·정상상태, 블리드 외 Na 유출 없음. β = 블리드량/(증산량 + 블리드량).</li>
+          <li><b>Ca 경쟁지수 R·팁번 위험 기준(≥3.0)·EC 과다 기준(≥2.5 mS/cm)</b>: 14.2.2·14.2.5·14.5.4절 서술을 요약한 실습용 지표 — 공인 기준값이 아니다.</li>
+          <li><b>검증</b>: 차트·배지·표의 모든 숫자는 위 식과 현재 슬라이더에서 계산한 값이며 실측 데이터가 아니다.</li>
+        </ul>
+
+        <h3>10. 원고 대조 메모 — 확인이 필요한 수치</h3>
+        <ul class="params">
+          <li><b>심화 14-D §3</b>: <i>f</i><sub>b</sub> = 1.5/6 = 0.25(전체 물 유입 중 블리드 비율)와 “배액률 <i>a</i> = 30%일 때 공급액 <i>Q</i><sub>in</sub>의 0.25<i>Q</i><sub>in</sub>을 블리드, 나머지 5% 재순환”이 섞여 있다. <i>a</i> = 30%이면 <i>Q</i><sub>ET</sub> = 0.70<i>Q</i><sub>in</sub>이고 <i>f</i><sub>b</sub> = <i>B</i>/(<i>Q</i><sub>ET</sub>+<i>B</i>) = 0.25면 <i>B</i> = 0.233<i>Q</i><sub>in</sub>(23.3%)·재순환 6.7%다. 0.25<i>Q</i><sub>in</sub>은 <i>f</i><sub>b</sub>(유입 대비)를 공급량 대비로 옮겨 쓴 값이며, 이 경우 <i>f</i><sub>b</sub> = 0.263이 되어 <i>C</i><sub>ss</sub> = 5.7 mmol/L로 6.0이 아니다.</li>
+          <li><b>심화 14-A §5 vs 14-D §3</b>: 같은 1.5→6.0 예에서 14-A는 <i>C</i><sub>u</sub> 0.1을 넣어 <i>a</i> = 0.237, 14-D는 <i>C</i><sub>u</sub> 0으로 <i>f</i><sub>b</sub> = 0.250 — 흡수농도·정의가 달라 숫자가 다른데 본문 모두 “배액률”로 표기한다.</li>
+          <li><b>기호</b>: 14-A §1은 <i>Q</i><sub>in</sub>을 “보충수 유입”, 14-D §3은 “공급액”으로 쓴다(같은 기호, 다른 뜻).</li>
+          <li><b>표 14-10 ‘Enshi 1/2 강도’</b>: 적힌 다섯 이온만으로는 양이온 10.0 vs 음이온 8.67 meq/L로 1.33 meq/L가 남는다 — 표에 NH₄⁺·SO₄²⁻가 빠져 있어(N·S 열 비어 있음)로 보인다. 표준 엔시(Enshi) 1단위는 NO₃-N 16 · NH₄-N 1.3 · P 4 · K 8 · Ca 8 · Mg 4 · SO₄ 4 meq/L(EC 2.4)로 NH₄⁺·SO₄²⁻가 함께 들어가고, 반량의 N 8·K 4·Ca 2·Mg 1은 표와 같지만 P는 2 meq/L(H₂PO₄⁻ 2 mmol/L)로 표의 0.67 mmol/L와 다르다 — 표기·원문(Xu et al., 2021) 확인 필요.</li>
+          <li><b>심화 14-C §4</b>: 암면 φ ≈ 0.91을 “TPS 95~97%와 근접”이라 서술 — 4~6%p 차이(입자밀도 0.9 가정에 따른 차이).</li>
+          <li>확인됨: 14-A §3 환산(180/14.007 = 12.9·200/39.10 = 5.1·60/40.08 = 1.5·16/24.31 = 0.66), 14-A §5 <i>a</i> = 1.4/5.9 = 0.237, 14-B 산 질량(157.5·242 g·173 mL·122.6·125 g·245·288 g·35 mg N/L), 1 meq/L = 50 mg/L CaCO₃ = 61 mg/L HCO₃⁻, 14-E UV(V<sub>r</sub> 10.4 L)·완속모래여과(50 m²), 14.4.5절 cal→J 환산(41.8·83.7~125.5 J cm⁻²), Lim et al.(2024) NUE 비율(94/36 = 1.94/1.36, 88/32 = 1.88/1.32)·2주가 4주보다 3%↑.</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 아틀라스 14장 — 14.2절(표 14-8~14-16·그림 14-07~14-13), 14.3절(표 14-17~14-22·그림 14-14~14-20), 14.4절(표 14-23~14-27·그림 14-21~14-28), 14.5.4절, 심화 14-A·14-B·14-C·14-D·14-E. 원논문: Savvas et al.(2024); Savvas &amp; Gruda(2018); Sonneveld(2000); Langenfeld et al.(2022); Neocleous et al.(2024); Tzortzakis et al.(2022); Whipker et al.(1996); Cambra et al.(2018); Lim et al.(2024); Mielcarek et al.(2024); van Os(2001); Sutton et al.(2006); Roh &amp; Lee(1996); Choi et al.(2013, 2015, 2021); Majumder et al.(2026); Fathidarehnijeh et al.(2024); Bantis et al.(2024); Yang et al.(2024); Giannothanasis et al.(2024, 2025); Birlanga et al.(2022); Haibo et al.(2023); Moosavi-Nezhad &amp; Meng(2025); van Delden et al.(2020). 아틀라스 랩의 고정값(P 1.0·NH₄⁺ 1.0 mmol/L, 잔류 알칼리도 0.5 meq/L, EC 보정 <i>k</i> 0.85, 허용 Na 6 mmol/L)과 시나리오 값은 실습용 가정입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 상수 (14.2~14.4절 · 실습 가정) ---------- */
+  var P_FIX = 1.0, NH4_FIX = 1.0, ALK_T = 0.5, K_FAC = 0.85, C_MAX = 6.0;
+  var MW  = { no3:62.00, nh4:18.04, h2po4:96.99, k:39.10, ca:40.08, mg:24.31, so4:96.06, hco3:61.02, na:22.99, cl:35.45 };
+  var Z   = { no3:1, nh4:1, h2po4:1, k:1, ca:2, mg:2, so4:2, hco3:1, na:1, cl:1 };
+  var LAM = { no3:71.4, nh4:73.5, h2po4:33.0, k:73.5, ca:119.0, mg:106.0, so4:160.0, hco3:44.5, na:50.1, cl:76.3 };
+  var ACID = {
+    hno3:  { name:'질산', sym:'HNO₃',  mw:63.01, pct:65, molDiv:1 },
+    h2so4: { name:'황산', sym:'H₂SO₄', mw:98.08, pct:98, molDiv:2 },
+    h3po4: { name:'인산', sym:'H₃PO₄', mw:98.00, pct:85, molDiv:1 }
+  };
+
+  /* ---------- 계산 ---------- */
+  function compute(st){
+    var r = {};
+    r.alk0 = st.alk;
+    r.alkRes = Math.min(st.alk, ALK_T);
+    r.dAlk = st.alk - r.alkRes;
+    r.caRaw = st.alk / 2;                     /* Ca(HCO3)2 상당 원수 Ca²⁺ mmol/L */
+    r.caEff = Math.max(st.ca, r.caRaw);
+    r.caF = r.caEff - r.caRaw;
+    r.k = st.k; r.mg = st.mg;
+    r.kF = Math.max(st.k - P_FIX, 0);
+    r.nh4 = NH4_FIX;
+    r.no3 = 2 * r.caF + NH4_FIX + r.kF;
+    r.so4 = st.mg;
+    r.h2po4 = P_FIX;
+    if (st.acid === 'hno3') r.no3 += r.dAlk;
+    else if (st.acid === 'h2so4') r.so4 += r.dAlk / 2;
+    else r.h2po4 += r.dAlk;
+
+    r.ions = { no3:r.no3, nh4:r.nh4, h2po4:r.h2po4, k:r.k, ca:r.caEff, mg:r.mg, so4:r.so4, hco3:r.alkRes, na:st.na, cl:st.na };
+
+    r.catEq = r.k + 2 * r.caEff + 2 * r.mg + r.nh4;
+    r.anEq  = r.no3 + r.h2po4 + 2 * r.so4 + r.alkRes;
+    r.err = r.catEq - r.anEq;
+    if (Math.abs(r.err) < 1e-9) r.err = 0;
+
+    var us = 0, contrib = {}, key;
+    for (key in r.ions){ contrib[key] = LAM[key] * r.ions[key]; us += contrib[key]; }
+    r.contrib = contrib; r.ecUs = us;
+    r.ec = us * K_FAC / 1000;
+
+    r.beta = st.beta / 100;
+    r.css = st.na / r.beta;
+    r.betaStar = st.na / C_MAX * 100;
+    r.R = (st.k + 2 * st.mg + NH4_FIX) / (2 * r.caEff);
+    r.totalN = r.no3 + r.nh4;
+    r.nh4Share = r.nh4 / r.totalN * 100;
+
+    var a = ACID[st.acid];
+    r.acidMol = r.dAlk / a.molDiv;            /* mmol/L */
+    r.acidG = r.acidMol * a.mw;                /* g per 1,000 L, pure */
+    r.acidCommG = r.acidG / (a.pct / 100);
+
+    r.tipburn = r.R >= 3.0;
+    r.ecHigh = r.ec >= 2.5;
+    r.ecLow = r.ec < 1.0;
+    r.naRisk = r.css > C_MAX;
+    return r;
+  }
+
+  /* ---------- 시나리오 ---------- */
+  var PRESETS = {
+    lettuce:  { k:4.0,  ca:2.0, mg:1.0, alk:1.0, na:0.5, beta:25, acid:'hno3' },
+    tomato:   { k:7.5,  ca:4.0, mg:1.8, alk:1.5, na:0.5, beta:25, acid:'hno3' },
+    alkaline: { k:4.0,  ca:2.0, mg:1.0, alk:3.0, na:1.5, beta:25, acid:'hno3' },
+    lowbleed: { k:4.0,  ca:2.0, mg:1.0, alk:1.0, na:1.5, beta:8,  acid:'hno3' },
+    ecHigh:   { k:10.0, ca:2.5, mg:3.0, alk:1.0, na:0.5, beta:25, acid:'hno3' }
+  };
+  var KEYS = ['k', 'ca', 'mg', 'alk', 'na', 'beta'];
+  function copyPreset(key){
+    var p = PRESETS[key], s = { preset: key };
+    for (var i = 0; i < KEYS.length; i++) s[KEYS[i]] = p[KEYS[i]];
+    s.acid = p.acid;
+    return s;
+  }
+  var state = copyPreset('lettuce');
+  var STD = compute(PRESETS.lettuce);
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function minus(s){ return String(s).replace('-', '−'); }
+  function f1(v){ if (Math.abs(v) < 0.05) v = 0; return minus((Math.round(v * 10) / 10).toFixed(1)); }
+  function f2(v){ if (Math.abs(v) < 0.005) v = 0; return minus(v.toFixed(2)); }
+  function f0(v){ if (Math.abs(v) < 0.5) v = 0; return minus(String(Math.round(v))); }
+  function fmtNa(v){ return v >= 100 ? minus(String(Math.round(v))) : f1(v); }
+  function comma(v){
+    var s = String(Math.abs(Math.round(v)));
+    return (v < 0 ? '−' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function axisTick(v){
+    if (Math.abs(v) < 0.05) return '0';
+    if (Math.abs(v) >= 10) return minus(String(Math.round(v)));
+    var s = (Math.round(v * 10) / 10).toString();
+    return minus(s);
+  }
+  function fmtTick(v){
+    if (Math.abs(v) >= 10) return minus(String(Math.round(v)));
+    var s = (Math.round(v * 10) / 10).toString();
+    return minus(s);
+  }
+  function niceStep(x){
+    if (x <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(x)));
+    var n = x / p;
+    var c = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < c.length; i++) if (n <= c[i] + 1e-9) return c[i] * p;
+    return 10 * p;
+  }
+  function niceCeil(v){
+    if (v <= 0) return 0;
+    var s = niceStep(v / 3);
+    return Math.ceil(v / s - 1e-9) * s;
+  }
+  function mgOf(ion, r){ return Math.round(r.ions[ion] * MW[ion]); }
+
+  /* ---------- 해설 ---------- */
+  function ecWord(r){
+    if (r.tipburn) return '팁번 위험';
+    if (r.ecHigh) return 'EC 과다';
+    if (r.ecLow) return '저농도';
+    return '적정대';
+  }
+  function ecCls(r){
+    if (r.tipburn) return 'bad';
+    if (r.ecHigh || r.ecLow) return 'warn';
+    return 'ok';
+  }
+  function acidShort(st){ return ACID[st.acid].sym; }
+
+  function whyPreset(r, st, key){
+    var src = ' 근거: 스마트농업 아틀라스 14장 ';
+    if (key === 'lettuce'){
+      return '상추 표준 — K⁺ 4.0·Ca²⁺ 2.0·Mg²⁺ 1.0 mmol/L(1/2 Enshi 계열)에서 NO₃⁻ 7.5(' + mgOf('no3', r) + ' mg/L)·NH₄⁺ 1.0·H₂PO₄⁻ 1.0·SO₄²⁻ 1.0 mmol/L, 예상 EC ' + f2(r.ec) +
+        ' mS/cm, 양이온 = 음이온 ' + f1(r.catEq) + ' meq/L(오차 ' + f2(r.err) + '). 원수 알칼리도 1.0 meq/L 중 0.5를 질산 ' + f2(r.acidMol) + ' mmol/L(' + f1(r.acidG) +
+        ' g/1,000 L)로 중화. β 25%면 Na⁺ ' + f1(st.na) + '→정상 ' + f1(r.css) + ' mmol/L.' + src + '14.2.1~14.2.4절·표 14-9~14-12·14.3.3절·14.4.5절.';
+    }
+    if (key === 'tomato'){
+      return '토마토 생식생장 — K⁺ 7.5·Ca²⁺ 4.0·Mg²⁺ 1.8 mmol/L에서 NO₃⁻ 15.0(' + mgOf('no3', r) + ' mg/L), 총 N ' + f1(r.totalN) + '(NH₄⁺ ' + f1(r.nh4Share) +
+        '%), 예상 EC ' + f2(r.ec) + ' mS/cm, 양이온 = 음이온 ' + f1(r.catEq) + ' meq/L. 원수 알칼리도 1.5 → 질산 ' + f2(r.acidMol) + ' mmol/L(' + f1(r.acidG) +
+        ' g/1,000 L). Ca 경쟁지수 R ' + f2(r.R) + '로 Ca 여유 — β 25%면 Na⁺ 정상 ' + f1(r.css) + ' mmol/L.' + src + '14.2.3절·표 14-15·14.3.3절.';
+    }
+    if (key === 'alkaline'){
+      return '고알칼리 지하수 — 원수 알칼리도 3.0 meq/L(150 mg/L CaCO₃)·Na⁺ 1.5 mmol/L. 잔류 0.5까지 질산 ' + f2(r.acidMol) + ' mmol/L(' + f1(r.acidG) +
+        ' g/1,000 L, 65% ' + f0(r.acidCommG) + ' g)로 중화 — N 35 mg/L가 따라 들어옵니다. 원수 Ca²⁺ 1.5 mmol/L(알칼리도/2)가 목표 Ca에 포함되어 질산칼슘 Ca를 1.5→0.5로 줄이고 NO₃⁻ 3→1 mmol/L. β 25%면 Na⁺ 1.5→정상 ' + f1(r.css) +
+        ' mmol/L(허용 경계).' + src + '14.2.4절·표 14-12·심화 14-B·14.3.3절.';
+    }
+    if (key === 'lowbleed'){
+      return '저블리드 염류 축적 — 원수 Na⁺ 1.5 mmol/L인데 블리드 β 8%면 정상상태 Na⁺ = 1.5/0.08 = ' + f1(r.css) +
+        ' mmol/L로 허용 6의 3배 이상 — K⁺ 흡수 경쟁·삼투 스트레스. 허용 6 이하로 두려면 β ≥ ' + f1(r.betaStar) + '%(C_in/C_max). β 20~30%로 복귀하거나 원수 희석.' + src + '14.3.3절·심화 14-A·14-D·표 14-19.';
+    }
+    if (key === 'ecHigh'){
+      return 'EC 과다(팁번 위험) — K⁺ 10.0·Mg²⁺ 3.0에 Ca²⁺ 2.5 mmol/L → NO₃⁻ 14.5, 예상 EC ' + f2(r.ec) + ' mS/cm(일반 1.5~2.5 초과), Ca 경쟁지수 R ' + f2(r.R) +
+        '. 높은 EC·K⁺·Mg²⁺가 Ca²⁺ 흡수를 막아 팁번 위험 — Ca를 올리고 K·Mg를 낮춰 R ≤ 2로.' + src + '14.2.5절·14.5.4절.';
+    }
+    return '';
+  }
+  function autoWhy(r, st){
+    var a = ACID[st.acid];
+    var s = '직접 설정 — K⁺ ' + f1(st.k) + '·Ca²⁺ ' + f1(st.ca) + '·Mg²⁺ ' + f1(st.mg) + ' mmol/L → NO₃⁻ ' + f1(r.no3) + '(' + mgOf('no3', r) + ' mg/L), 예상 EC ' + f2(r.ec) +
+      ' mS/cm(' + ecWord(r) + '), 양이온 = 음이온 ' + f1(r.catEq) + ' meq/L(오차 ' + f2(r.err) + '). 원수 알칼리도 ' + f1(st.alk) + ' meq/L → ' + a.name + ' ' + f2(r.acidMol) +
+      ' mmol/L(' + f1(r.acidG) + ' g/1,000 L), β ' + st.beta + '% → Na⁺ 정상 ' + fmtNa(r.css) + ' mmol/L' + (r.naRisk ? '(허용 초과)' : '') + ', R ' + f2(r.R) + '.';
+    if (r.caEff > st.ca + 1e-9) s += ' 원수 Ca²⁺ ' + f1(r.caRaw) + ' mmol/L가 목표 Ca를 넘어 원수 Ca로 대체.';
+    s += ' 근거: 스마트농업 아틀라스 14장 14.2~14.4절 — 7대 이온 염 조합, 전하 균형, 몰전도도 EC, ΔAlk 중화, C_ss=C_in/β.';
+    return s;
+  }
+  function whyFull(r){
+    return (state.preset && PRESETS[state.preset]) ? whyPreset(r, state, state.preset) : autoWhy(r, state);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mEC').textContent = f2(r.ec);
+    el('mECSub').textContent = ecWord(r);
+    el('mECSub').className = 'm-s ' + ecCls(r);
+
+    el('mBal').textContent = f2(r.err);
+    el('mBalSub').textContent = '양 ' + f1(r.catEq) + ' = 음 ' + f1(r.anEq);
+    el('mBalSub').className = 'm-s ok';
+
+    el('mAcid').textContent = f2(r.dAlk);
+    if (r.dAlk < 0.005){
+      el('mAcidSub').textContent = '산 불필요 (Alk<0.5)';
+    } else {
+      el('mAcidSub').textContent = acidShort(state) + ' ' + f1(r.acidG) + ' g/kL';
+    }
+    el('mAcidSub').className = 'm-s';
+
+    el('mNa').textContent = fmtNa(r.css);
+    if (state.na <= 0.001){
+      el('mNaSub').textContent = '원수 Na⁺ 0';
+      el('mNaSub').className = 'm-s ok';
+    } else {
+      el('mNaSub').textContent = r.naRisk ? '축적 위험 >6' : '허용 6 이하 ✓';
+      el('mNaSub').className = 'm-s ' + (r.naRisk ? 'bad' : 'ok');
+    }
+  }
+  function paintCaps(r){
+    el('cap1a').textContent = '양이온 ' + f1(r.catEq) + ' = 음이온 ' + f1(r.anEq) + ' meq/L';
+    el('cap1b').textContent = '오차 ' + f2(r.err) + ' · NO₃⁻ ' + f1(r.no3) + ' = ' + mgOf('no3', r) + ' mg/L';
+    el('cap2a').textContent = 'β ' + state.beta + '% → Na⁺ ' + fmtNa(r.css) + ' mmol/L';
+    var t;
+    if (state.na <= 0.001) t = '원수 Na⁺ 0 — 축적 없음';
+    else if (r.betaStar > 40) t = 'β* ' + f1(r.betaStar) + '% — 40%로는 부족';
+    else t = 'β* ' + f1(r.betaStar) + '% 이상에서 허용 6 이하';
+    el('cap2b').textContent = t;
+  }
+  function paintWhy(r){
+    el('whyText').textContent = whyFull(r);
+  }
+
+  /* ---------- 시트의 현재 처방 표 ---------- */
+  function ionRow(lab, key, r){
+    var v = r.ions[key];
+    return '<tr><td>' + lab + '</td><td>' + f2(v) + '</td><td>' + f1(v * MW[key]) + '</td><td>' + f2(v * Z[key]) + '</td><td>' + f0(r.contrib[key]) + '</td></tr>';
+  }
+  function paintSheet(r){
+    var h = '';
+    h += ionRow('K⁺', 'k', r);
+    h += ionRow('Ca²⁺', 'ca', r);
+    h += ionRow('Mg²⁺', 'mg', r);
+    h += ionRow('NH₄⁺', 'nh4', r);
+    var catUs = r.contrib.k + r.contrib.ca + r.contrib.mg + r.contrib.nh4;
+    h += '<tr class="sum"><td>양이온 합 (4종)</td><td>—</td><td>—</td><td>' + f2(r.catEq) + '</td><td>' + f0(catUs) + '</td></tr>';
+    h += ionRow('NO₃⁻', 'no3', r);
+    h += ionRow('H₂PO₄⁻', 'h2po4', r);
+    h += ionRow('SO₄²⁻', 'so4', r);
+    h += ionRow('HCO₃⁻', 'hco3', r);
+    var anUs = r.contrib.no3 + r.contrib.h2po4 + r.contrib.so4 + r.contrib.hco3;
+    h += '<tr class="sum"><td>음이온 합 (4종)</td><td>—</td><td>—</td><td>' + f2(r.anEq) + '</td><td>' + f0(anUs) + '</td></tr>';
+    h += ionRow('Na⁺', 'na', r);
+    h += ionRow('Cl⁻', 'cl', r);
+    h += '<tr class="aux"><td>Na⁺·Cl⁻ 합 (NaCl)</td><td>—</td><td>—</td><td>' + f2(r.ions.na + r.ions.cl) + '</td><td>' + f0(r.contrib.na + r.contrib.cl) + '</td></tr>';
+    el('ionTbody').innerHTML = h;
+
+    el('ionNote').textContent = 'Σλ·c = ' + f0(r.ecUs) + ' μS/cm × ' + K_FAC + ' → 예상 EC ' + f2(r.ec) + ' mS/cm · 전하 오차 ' + f2(r.err) + ' meq/L · NH₄⁺/총N ' + f1(r.nh4Share) + '% · Ca 경쟁지수 R ' + f2(r.R) + ' (≥3.0 팁번 위험) · β ' + state.beta + '% → C_ss ' + fmtNa(r.css) + ' mmol/L(허용 6) · ΔAlk ' + f2(r.dAlk) + ' meq/L → ' + ACID[state.acid].sym + ' ' + f2(r.acidMol) + ' mmol/L = ' + f1(r.acidG) + ' g/kL(순).';
+  }
+
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  var acidEls = Array.prototype.slice.call(document.querySelectorAll('.acid-btn'));
+  function syncInputs(){
+    el('k').value = state.k;
+    el('ca').value = state.ca;
+    el('mg').value = state.mg;
+    el('alk').value = state.alk;
+    el('na').value = state.na;
+    el('beta').value = state.beta;
+    KEYS.forEach(function(id){ setFill(el(id)); });
+    el('kOut').innerHTML = f1(state.k) + ' <i>mmol/L</i>';
+    el('caOut').innerHTML = f1(state.ca) + ' <i>mmol/L</i>';
+    el('mgOut').innerHTML = f1(state.mg) + ' <i>mmol/L</i>';
+    el('alkOut').innerHTML = f1(state.alk) + ' <i>meq/L</i>';
+    el('naOut').innerHTML = f1(state.na) + ' <i>mmol/L</i>';
+    el('betaOut').innerHTML = state.beta + ' <i>%</i>';
+    acidEls.forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-acid') === state.acid ? 'true' : 'false');
+    });
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['cat', 'ani', 'na', 'lim', 'grid', 'ann', 'axis', 'band'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim();
+    });
+    ['text', 'quiet', 'card', 'ok', 'warn', 'bad', 'risk'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+
+  function roundRectPath(ctx, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* 왼쪽 차트: 양이온 4종 vs 음이온 4종(잔류 HCO₃⁻ 포함) 당량 막대 + 합계선 */
+  function drawBalance(C){
+    var ctx = c1._ctx, W = c1._w, H = c1._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 8 : 10.5;
+    var L = nar ? 33 : 52, R = nar ? 25 : 42, Tp = nar ? 3 : 8, B = nar ? 13 : 21;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var rows = [
+      { lab: 'K⁺',     v: res.k,          col: C.cat },
+      { lab: 'Ca²⁺',   v: 2 * res.caEff,  col: C.cat },
+      { lab: 'Mg²⁺',   v: 2 * res.mg,     col: C.cat },
+      { lab: 'NH₄⁺',   v: NH4_FIX,        col: C.cat },
+      { lab: 'NO₃⁻',   v: res.no3,        col: C.ani },
+      { lab: 'H₂PO₄⁻', v: res.h2po4,      col: C.ani },
+      { lab: 'SO₄²⁻',  v: 2 * res.so4,    col: C.ani },
+      { lab: 'HCO₃⁻',  v: res.alkRes,     col: C.ani }
+    ];
+    var vmax = res.catEq;
+    for (i = 0; i < rows.length; i++) if (rows[i].v > vmax) vmax = rows[i].v;
+    var top = niceCeil(vmax * 1.02);
+    if (top <= 0) top = 1;
+    var X = function(v){ return L + Math.min(v, top) / top * pw; };
+
+    /* 세로 격자 + x 눈금 */
+    var ticks = [0, top / 2, top];
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.lineWidth = 1;
+    for (i = 0; i < ticks.length; i++){
+      var tv = ticks[i], tx = X(tv);
+      if (tv > 0){
+        ctx.strokeStyle = C.grid;
+        ctx.beginPath(); ctx.moveTo(tx, Tp); ctx.lineTo(tx, Tp + ph); ctx.stroke();
+      }
+      ctx.fillStyle = C.quiet;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = tv === 0 ? 'left' : (tv >= top ? 'right' : 'center');
+      ctx.fillText(axisTick(tv), tx, H - B + (nar ? 3 : 5));
+    }
+    /* x=0 축 */
+    ctx.strokeStyle = C.axis;
+    ctx.beginPath(); ctx.moveTo(L, Tp); ctx.lineTo(L, Tp + ph); ctx.stroke();
+
+    /* 합계선 (양이온 합 = 음이온 합) */
+    if (res.catEq > 0.01){
+      var xt = X(res.catEq);
+      ctx.save();
+      ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.moveTo(xt, Tp); ctx.lineTo(xt, Tp + ph); ctx.stroke();
+      ctx.restore();
+    }
+
+    var n = rows.length, rh = ph / n, bh = Math.max(5, Math.min(nar ? 8 : 16, rh * 0.6));
+    for (i = 0; i < n; i++){
+      var row = rows[i];
+      var cy = Tp + rh * (i + 0.5);
+      var bw = row.v > 0.005 ? Math.max(1.5, X(row.v) - L) : 0;
+      if (bw > 0){
+        ctx.fillStyle = row.col;
+        roundRectPath(ctx, L, cy - bh / 2, bw, bh, nar ? 2.5 : 5);
+        ctx.fill();
+      }
+      ctx.fillStyle = C.quiet;
+      ctx.font = '700 ' + fs + 'px ' + FONT;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(row.lab, L - (nar ? 3 : 6), cy + 0.5);
+      var val = f1(row.v);
+      ctx.font = '600 ' + fs + 'px ' + FONT;
+      var tw = ctx.measureText(val).width;
+      if (L + bw + 3 + tw <= W - 1){
+        ctx.fillStyle = C.text;
+        ctx.textAlign = 'left';
+        ctx.fillText(val, L + bw + 3, cy + 0.5);
+      } else {
+        ctx.fillStyle = C.card;
+        ctx.textAlign = 'right';
+        ctx.fillText(val, L + bw - 3, cy + 0.5);
+      }
+    }
+  }
+
+  /* 오른쪽 차트: 블리드 β(%)에 따른 순환 Na⁺ 정상상태 C_ss = C_in / β */
+  function drawNa(C){
+    var ctx = c2._ctx, W = c2._w, H = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, W, H);
+    var nar = W < 235;
+    var fs = nar ? 8 : 10.5;
+    var L = nar ? 22 : 32, R = nar ? 6 : 10, Tp = nar ? 4 : 9, B = nar ? 14 : 21;
+    var pw = W - L - R, ph = H - Tp - B;
+    if (pw < 10) return;
+
+    var X0 = 0, X1 = 40;
+    var X = function(b){ return L + (Math.min(Math.max(b, X0), X1) - X0) / (X1 - X0) * pw; };
+    var cin = state.na;
+    var ymax = cin > 0.001 ? niceCeil(Math.max(8, Math.min(cin / 0.02, 30))) : 8;
+    var Y = function(v){ return Tp + (ymax - Math.min(Math.max(v, 0), ymax)) / ymax * ph; };
+
+    /* 권장 배액률 20~30% 띠 */
+    ctx.fillStyle = C.band;
+    ctx.fillRect(X(20), Tp, X(30) - X(20), ph);
+
+    /* 허용 6 초과 = 축적 위험 음영 */
+    if (C_MAX < ymax){
+      ctx.fillStyle = C.risk;
+      ctx.fillRect(L, Tp, pw, Y(C_MAX) - Tp);
+    }
+
+    /* y 격자 + 눈금 */
+    var step = niceStep(ymax / 3);
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.lineWidth = 1;
+    ctx.textBaseline = 'middle';
+    for (var yv = 0; yv <= ymax + 1e-9; yv += step){
+      var yy = Y(yv);
+      ctx.strokeStyle = yv === 0 ? C.axis : C.grid;
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      ctx.fillStyle = C.quiet; ctx.textAlign = 'right';
+      ctx.fillText(fmtTick(yv), L - (nar ? 3 : 5), yy);
+    }
+
+    /* 허용 6 선 */
+    var y6 = Y(C_MAX);
+    if (C_MAX < ymax){
+      ctx.save();
+      ctx.strokeStyle = C.lim; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(L, y6); ctx.lineTo(L + pw, y6); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = C.lim;
+      ctx.font = '700 ' + (nar ? 7.5 : 9.5) + 'px ' + FONT;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      ctx.fillText('6', L + pw - 1, y6 - 1.5);
+    }
+
+    /* x 눈금 */
+    ctx.fillStyle = C.quiet;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    ctx.textBaseline = 'top';
+    var xt = nar ? [0, 20, 40] : [0, 10, 20, 30, 40];
+    for (i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : (i === xt.length - 1 ? 'right' : 'center');
+      ctx.fillText(String(xt[i]), X(xt[i]), H - B + (nar ? 3 : 5));
+    }
+
+    /* 곡선 C_ss = C_in / β */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, Tp, pw, ph); ctx.clip();
+    ctx.strokeStyle = C.na; ctx.lineWidth = nar ? 1.9 : 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    var N = 90;
+    for (i = 0; i <= N; i++){
+      var b = X0 + (X1 - X0) * i / N;
+      var v = cin <= 0.0001 ? 0 : (b > 0.05 ? cin / (b / 100) : ymax * 2);
+      var px = X(b), py = Y(v);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* β* — 허용 6 선과 곡선이 만나는 점 */
+    if (cin > 0.0001){
+      var bs = cin / C_MAX * 100;
+      if (bs >= X0 && bs <= X1){
+        ctx.fillStyle = C.card;
+        ctx.beginPath(); ctx.arc(X(bs), y6, nar ? 3.4 : 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = C.lim; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(X(bs), y6, nar ? 3.4 : 5.2, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    /* 현재 β 세로선 + 점 */
+    var bx = X(state.beta);
+    ctx.save();
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeStyle = C.ann; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); ctx.moveTo(bx, Tp); ctx.lineTo(bx, Tp + ph); ctx.stroke();
+    ctx.restore();
+    var by = Y(res.css);
+    ctx.fillStyle = C.card;
+    ctx.beginPath(); ctx.arc(bx, by, nar ? 4.2 : 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.na;
+    ctx.beginPath(); ctx.arc(bx, by, nar ? 2.7 : 4, 0, Math.PI * 2); ctx.fill();
+    if (res.css > ymax + 1e-9){
+      ctx.fillStyle = C.na;
+      ctx.font = '700 ' + (nar ? 7.5 : 9.5) + 'px ' + FONT;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('▲', bx, Tp + 0.5);
+    }
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawBalance(C);
+    if (c2._ctx) drawNa(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = compute(state);
+    paintMetrics(res);
+    paintCaps(res);
+    paintWhy(res);
+    paintSheet(res);
+    draw();
+  }
+  function onSlider(which){
+    state[which] = +el(which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  KEYS.forEach(function(id){
+    el(id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  /* 시나리오 칩 */
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 중화 산 종류 */
+  acidEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var a = btn.getAttribute('data-acid');
+      if (!ACID[a] || state.acid === a) return;
+      state.acid = a;
+      state.preset = null;
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    var open = whyBox.classList.toggle('open');
+    whyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw();
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+})();
+</script>
+</body>
+</html>

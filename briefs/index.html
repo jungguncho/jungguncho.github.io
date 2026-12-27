@@ -1,0 +1,2147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>스마트농업 아틀라스 브리프 · 최신 동향 아카이브</title>
+  <meta name="description" content="해외 스마트팜·우주농업 최신 연구와 동향을 모아 정리한 최신 동향 아카이브. 각 글은 「스마트농업 아틀라스」 장별 연계." />
+  <link rel="alternate" type="application/rss+xml" title="스마트농업 아틀라스 브리프 · 최신 동향 아카이브" href="feed.xml" />
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1c242b;
+      --muted: #47525d;
+      --line: #e4e7eb;
+      --accent: #1f4e5f;
+      --accent-soft: #eef4f6;
+      --tag-bg: #f1f4f6;
+      /* 오늘의 브리프 전용 팔레트 (은은한 아이보리·그린 틴트) */
+      --syn-bg: #f5f8ef;
+      --syn-bg-strong: #e4f0da;
+      --syn-line: #c9dec0;
+      --syn-line-strong: #6ea579;
+      --syn-fg: #235531;
+      --syn-solid: #2f7a45;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0);
+      white-space: nowrap; border: 0;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 44px 24px 72px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    header.site {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 29px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .role {
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .affil {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .affil .dot { margin: 0 6px; color: #b7c0c8; }
+
+    .controls {
+      margin-top: 22px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .chip .n {
+      font-size: 11.5px;
+      margin-left: 4px;
+      opacity: 0.65;
+    }
+    /* ── 1~7부 은은한 학술 팔레트 (연한 배경 + 짙은 글자, 대비비 AA 이상) ── */
+    [data-part="1"] { --p-bg: #eef2f8; --p-bd: #c6d3e6; --p-fg: #294b78; --p-solid: #355d8f; }
+    [data-part="2"] { --p-bg: #e8f4f2; --p-bd: #b9ddd7; --p-fg: #145e57; --p-solid: #1c766d; }
+    [data-part="3"] { --p-bg: #f0eefb; --p-bd: #cdc7ea; --p-fg: #44398a; --p-solid: #5147a3; }
+    [data-part="4"] { --p-bg: #eaf4ed; --p-bd: #bcdcc6; --p-fg: #1d5f3a; --p-solid: #257a4a; }
+    [data-part="5"] { --p-bg: #faf2e6; --p-bd: #e6cda6; --p-fg: #82480f; --p-solid: #a05c18; }
+    [data-part="6"] { --p-bg: #fbedec; --p-bd: #e7c3be; --p-fg: #8a3c33; --p-solid: #a34a3f; }
+    [data-part="7"] { --p-bg: #eceff6; --p-bd: #bec7da; --p-fg: #1e2f58; --p-solid: #2a3d6b; }
+
+    /* 부 칩: 부 컬러를 은은하게, 선택 시 진한 색으로 강조 */
+    .chip.part:not([data-part="all"]) {
+      color: var(--p-fg);
+      background: var(--p-bg);
+      border-color: var(--p-bd);
+    }
+    .chip.part:not([data-part="all"]):not([aria-pressed="true"]):hover {
+      border-color: var(--p-solid);
+      background: var(--p-bg);
+      color: var(--p-fg);
+    }
+    .chip.part[aria-pressed="true"],
+    .chip.part[aria-pressed="true"]:hover {
+      background: var(--p-solid, var(--accent));
+      border-color: var(--p-solid, var(--accent));
+      color: #ffffff;
+    }
+    /* ── 2단 필터: 1줄 부(Part I~VII) 칩 + 선택한 부의 장 칩 ── */
+    .part-chips {
+      gap: 4px;
+    }
+    .part-chips .chip {
+      font-size: 12px;
+      padding: 5px 7px;
+    }
+    .part-chips .chip .n { margin-left: 2px; font-size: 11px; }
+    .chip:disabled,
+    .chip:disabled:hover,
+    .chip.part[data-part]:disabled,
+    .chip.part[data-part]:disabled:hover {
+      color: #98a3ad;
+      background: #f5f6f7;
+      border-color: #e8ebee;
+      cursor: default;
+      opacity: 0.9;
+    }
+    .chip.sub[data-part] {
+      color: var(--p-fg);
+      border-color: var(--p-bd);
+      background: var(--surface);
+    }
+    .chip.sub[data-part]:hover {
+      border-color: var(--p-solid);
+      color: var(--p-fg);
+    }
+    .chip.sub[aria-pressed="true"],
+    .chip.sub[aria-pressed="true"]:hover {
+      background: var(--p-solid);
+      border-color: var(--p-solid);
+      color: #ffffff;
+    }
+    .chapter-row {
+      margin-top: 8px;
+      padding: 9px 11px 10px;
+      border: 1px solid #d5e2e8;
+      border-radius: 8px;
+      background: #f4f8fa;
+    }
+    .chapter-row[hidden] { display: none; }
+    .chapter-row[data-part] {
+      border-color: var(--p-bd);
+      background: var(--p-bg);
+    }
+    .chapter-row[data-part] .sub-head .part-full { color: var(--p-fg); }
+    .sub-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 3px 8px;
+      margin: 0 0 7px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .sub-head .part-full {
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .sub-head .sub-hint { color: #7a8792; }
+    .sub-chips .chip {
+      font-size: 12.5px;
+      padding: 4px 10px;
+    }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .search {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 12px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .month-select {
+      flex: 0 0 auto;
+      height: 38px;
+      max-width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 30px 0 11px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2347525d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 11px center;
+    }
+    .month-select:hover { border-color: var(--accent); color: var(--accent); }
+    .month-select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .filter-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .filter-status[hidden] { display: none; }
+    .fchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #cfe0e7;
+      border-radius: 999px;
+      padding: 4px 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fchip:hover { border-color: var(--accent); background: #e4eef2; }
+    .fchip .x { font-size: 11px; opacity: 0.7; margin-left: 1px; }
+    .search::placeholder { color: #8b96a1; }
+    .search:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .count {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 오늘의 브리프 필터 칩 (✨ 오늘의 브리프) */
+    .chip.syn-chip {
+      color: var(--syn-fg);
+      background: var(--syn-bg);
+      border-color: var(--syn-line);
+      font-weight: 600;
+    }
+    .chip.syn-chip:hover {
+      border-color: var(--syn-solid);
+      background: var(--syn-bg);
+      color: var(--syn-fg);
+    }
+    .chip.syn-chip[aria-pressed="true"],
+    .chip.syn-chip[aria-pressed="true"]:hover {
+      background: var(--syn-solid);
+      border-color: var(--syn-solid);
+      color: #ffffff;
+    }
+
+    /* ── 목록: 날짜별 묶음 + 블로그 글 카드 ── */
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      margin-top: 20px;
+    }
+    .date-group {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .date-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #d7e0e5;
+    }
+    .date-head-main {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+    .date-head .date-btn {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .date-head .date-btn:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+    }
+    .date-head-dow {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .date-head-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.5;
+      padding: 1px 8px;
+      border-radius: 999px;
+      color: var(--syn-fg);
+      background: var(--syn-bg-strong);
+      border: 1px solid var(--syn-line);
+      white-space: nowrap;
+    }
+    .date-head-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .date-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brief {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 22px 24px 18px;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .brief:hover {
+      border-color: #b9cbd3;
+      box-shadow: 0 3px 14px rgba(31, 78, 95, 0.07);
+    }
+
+    /* ── 오늘의 브리프(synthesis) 카드: 날짜별 대표 에디토리얼 ── */
+    .brief.synthesis {
+      background: linear-gradient(180deg, #f7faf2 0%, #f1f6e9 100%);
+      border: 1px solid var(--syn-line);
+      border-left: 4px solid var(--syn-solid);
+      padding-left: 21px;
+    }
+    .brief.synthesis:hover {
+      border-color: var(--syn-line-strong);
+      border-left-color: var(--syn-solid);
+      box-shadow: 0 5px 18px rgba(47, 122, 69, 0.12);
+    }
+    .brief.synthesis h2.card-title a:hover { color: var(--syn-solid); }
+    .brief.synthesis .read-more { color: var(--syn-solid); }
+    .brief.synthesis .brief-foot { border-top-color: #d2e2c9; }
+    .brief.synthesis .brief-thumb { border-color: #d2e2c9; background: #eef4e8; }
+    .syn-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+      padding: 1px 10px;
+      border-radius: 999px;
+      color: var(--syn-fg);
+      background: var(--syn-bg-strong);
+      border: 1px solid #bed6b3;
+      white-space: nowrap;
+    }
+    .thumb-count {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(18, 35, 25, 0.72);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .brief-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    /* 목록 카드 썸네일: 데스크톱은 우측 작은 이미지(DOM은 썸네일 먼저 → row-reverse), 모바일은 상단 배너 */
+    .brief-main {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      gap: 18px;
+    }
+    .brief-info { flex: 1 1 auto; min-width: 0; }
+    .brief-thumb {
+      position: relative;
+      flex: 0 0 172px;
+      width: 172px;
+      height: 118px;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f3f5f7;
+    }
+    .brief-thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transition: transform 0.25s ease;
+    }
+    .brief:hover .brief-thumb img { transform: scale(1.03); }
+    .chap-line { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+      padding: 1px 7px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: var(--p-bg, var(--accent-soft));
+      color: var(--p-fg, var(--accent));
+      cursor: pointer;
+      white-space: nowrap;
+      letter-spacing: 0;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .chap:hover { border-color: var(--p-bd, #cfe0e7); }
+    .chap.secondary {
+      background: transparent;
+      color: var(--p-fg, var(--muted));
+      border-color: var(--p-bd, var(--line));
+      font-weight: 500;
+    }
+    .chap.secondary:hover { border-color: var(--p-solid, var(--accent)); }
+    .chap.current,
+    .chap.current:hover,
+    .chap.secondary.current,
+    .chap.secondary.current:hover {
+      background: var(--p-solid, var(--accent));
+      border-color: var(--p-solid, var(--accent));
+      color: #ffffff;
+    }
+    .brief-date {
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .date-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-decoration-color: #b3bfc7;
+      text-underline-offset: 3px;
+    }
+    .date-btn:hover {
+      color: var(--accent);
+      text-decoration-style: solid;
+      text-decoration-color: var(--accent);
+    }
+    .date-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+    h2.card-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+    }
+    h2.card-title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    h2.card-title a:hover { color: var(--accent); }
+    .title-en {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      font-style: italic;
+    }
+    /* 제목·영문 소제목 아래 한 줄 메타: 출처 · 원문 발행일 (개별 브리프만, synthesis 제외) */
+    .src-meta {
+      display: flex;
+      align-items: baseline;
+      max-width: 100%;
+      margin: 5px 0 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #7b8791;
+      white-space: nowrap;
+    }
+    .src-meta-name {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      color: #66737e;
+    }
+    .src-meta-sep { flex: 0 0 auto; padding: 0 5px; color: #b6c1c9; }
+    .src-meta-date { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+    p.lead {
+      margin: 12px 0 0;
+      font-size: 15px;
+      line-height: 1.75;
+      color: #2c363f;
+    }
+    .brief-foot {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .read-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .read-more {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13.5px;
+      white-space: nowrap;
+    }
+    .read-more:hover { text-decoration: underline; }
+
+    /* ── 본문: 블로그 아티클 ── */
+    .post-view { margin-top: 4px; }
+    .post {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 30px 34px 28px;
+    }
+    .post-nav-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .post-back {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .post-back:hover { text-decoration: underline; }
+    .post-kicker {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .post-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px 12px;
+      margin-bottom: 12px;
+    }
+    h1.post-title {
+      font-size: 27px;
+      line-height: 1.36;
+      letter-spacing: -0.02em;
+      margin: 8px 0 8px;
+    }
+    .post .title-en { font-size: 13.5px; margin-top: 6px; }
+    .post .src-meta { font-size: 12.5px; margin-top: 8px; }
+    /* 상세 화면 상단: 축약하지 않은 풀 출처(길면 줄바꿈 허용) */
+    .post .src-meta-full {
+      display: block;
+      white-space: normal;
+      line-height: 1.5;
+    }
+    .post-lead {
+      margin: 22px 0 8px;
+      padding: 2px 0 2px 16px;
+      border-left: 3px solid var(--p-solid, var(--accent));
+      font-size: 17px;
+      line-height: 1.8;
+      font-weight: 500;
+      color: #22313b;
+    }
+    /* 본문 figure: 리드 아래, 둥근 모서리, 클릭 시 라이트박스 확대 */
+    .post-figure {
+      margin: 22px 0 4px;
+    }
+    .post-figure .fig-zoom {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f5f7f9;
+      cursor: zoom-in;
+    }
+    .post-figure .fig-zoom:hover { border-color: var(--p-bd, #b9cbd3); }
+    .post-figure .fig-zoom:focus-visible {
+      outline: 2px solid var(--p-solid, var(--accent));
+      outline-offset: 2px;
+    }
+    .post-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 520px;
+      object-fit: contain;
+    }
+    .post-figure figcaption {
+      margin-top: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .post-figure .fig-cap { font-weight: 600; color: #39444e; }
+    .post-figure .fig-credit { display: block; margin-top: 2px; font-size: 12px; color: #7a8792; }
+    .post-view[data-part] .post-section h2::before,
+    .post-view[data-part] .post-section li::before { background: var(--p-solid); }
+
+    /* 오늘의 브리프 상세 화면: 그린 강조선·틴트 */
+    .post-view[data-kind="synthesis"] .post {
+      background: #fcfdf9;
+      border-color: var(--syn-line);
+      border-top: 4px solid var(--syn-solid);
+    }
+    .post-view[data-kind="synthesis"] .post-kicker { color: var(--syn-solid); }
+    .post-view[data-kind="synthesis"] .post-lead { border-left-color: var(--syn-solid); }
+    .post-view[data-kind="synthesis"] .post-section h2::before,
+    .post-view[data-kind="synthesis"] .post-section li::before { background: var(--syn-solid); }
+    .post-view[data-kind="synthesis"] .post-section li a { color: var(--syn-solid); }
+    .post-view[data-kind="synthesis"] .src-link,
+    .post-view[data-kind="synthesis"] .post-back,
+    .post-view[data-kind="synthesis"] .read-more { color: var(--syn-solid); }
+
+    /* 다중 이미지 갤러리 (images 배열) */
+    .post-gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 14px;
+      margin: 22px 0 4px;
+      align-items: start;
+    }
+    .post-gallery .post-figure { margin: 0; }
+    .post-gallery .post-figure img { max-height: 300px; }
+    .post-gallery.count-3 .gallery-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .post-gallery.count-3 .gallery-item:last-child img { max-height: 420px; }
+
+    /* 오늘의 브리프 하단: 같은 날짜 개별 브리프 링크 */
+    .same-day-box {
+      margin-top: 30px;
+      padding: 16px 18px 15px;
+      border: 1px solid var(--syn-line);
+      border-radius: 9px;
+      background: var(--syn-bg);
+    }
+    .same-day-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 11px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0;
+      line-height: 1.5;
+      color: var(--syn-fg);
+    }
+    .same-day-title::before { content: none; }
+    .same-day-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .same-day-list li { padding: 0; }
+    .same-day-list li::before { content: none; }
+    .same-day-list a {
+      display: block;
+      padding: 10px 13px;
+      background: #ffffff;
+      border: 1px solid #d6e4cf;
+      border-radius: 7px;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .same-day-list a:hover {
+      border-color: var(--syn-solid);
+      box-shadow: 0 2px 9px rgba(47, 122, 69, 0.10);
+    }
+    .same-day-list .sd-title {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .same-day-list a:hover .sd-title { color: var(--syn-solid); }
+    .same-day-list .sd-meta {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .same-day-list .sd-more {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--syn-solid);
+    }
+
+    /* 라이트박스 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(16, 22, 28, 0.94);
+      cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox figure {
+      margin: 0;
+      max-width: min(1100px, 100%);
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .lightbox img {
+      display: block;
+      max-width: 100%;
+      max-height: 80vh;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      background: #ffffff;
+      box-shadow: 0 12px 44px rgba(0, 0, 0, 0.45);
+    }
+    .lightbox figcaption {
+      margin-top: 12px;
+      max-width: 760px;
+      color: #e6ebef;
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: center;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover { background: rgba(0, 0, 0, 0.6); }
+    .post-section {
+      margin-top: 30px;
+    }
+    .post-section h2 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 12px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .post-section h2::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .post-section p {
+      margin: 0 0 13px;
+      font-size: 15.5px;
+      line-height: 1.9;
+      color: #2c363f;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .post-section p:last-child { margin-bottom: 0; }
+    .post-section ul {
+      margin: 6px 0 14px;
+      padding: 0 0 0 4px;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .post-section li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 14.5px;
+      line-height: 1.8;
+      color: #2c363f;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .post-section li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 0.72em;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .post-section li:last-child { margin-bottom: 0; }
+    .post-section li a { color: var(--accent); }
+
+    .post-sourcebox {
+      margin-top: 32px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafb;
+    }
+    .src-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .src-link {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .src-link:hover { text-decoration: underline; }
+    .src-cite {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .post-actions {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .post-actions .actions { gap: 10px; }
+    .copy-summary {
+      font-family: inherit;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .copy-summary.copied {
+      border-color: var(--p-solid, var(--accent));
+      background: var(--p-bg, var(--accent-soft));
+      color: var(--p-fg, var(--accent));
+    }
+    .copy-summary.failed {
+      border-color: #c9a0a0;
+      color: #8a3c33;
+    }
+    .copy-summary:focus-visible {
+      outline: 2px solid var(--p-solid, var(--accent));
+      outline-offset: 2px;
+    }
+    .post .tags-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .tag {
+      background: var(--tag-bg);
+      color: #36414b;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .post-pager {
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .post-pager a {
+      font-size: 13.5px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      max-width: 48%;
+    }
+    .post-pager a:hover { text-decoration: underline; }
+    .post-pager .pager-label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .post-pager .next { margin-left: auto; text-align: right; }
+
+    .empty {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border: 1px dashed #cfd6dd;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+    .note {
+      margin: 18px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 26px 18px 56px; }
+      h1 { font-size: 24px; }
+      .role { font-size: 15px; }
+      .affil { font-size: 13.5px; }
+      .feed { gap: 24px; }
+      .date-head .date-btn { font-size: 15px; }
+      .brief { padding: 17px 16px 15px; }
+      .brief.synthesis { padding-left: 13px; border-left-width: 4px; }
+      h2.card-title { font-size: 17px; }
+      p.lead { font-size: 14.5px; }
+      .brief-main { flex-direction: column; gap: 11px; }
+      .brief-thumb { flex: 0 0 auto; width: 100%; height: auto; border-radius: 7px; }
+      .brief-thumb img { height: auto; max-height: 200px; object-fit: contain; }
+      .post-figure { margin: 18px 0 2px; }
+      .post-figure img { max-height: 320px; }
+      .post-figure figcaption { font-size: 12px; }
+      .post-gallery { grid-template-columns: 1fr; gap: 16px; margin: 18px 0 2px; }
+      .post-gallery .post-figure img,
+      .post-gallery.count-3 .gallery-item:last-child img { max-height: 320px; }
+      .same-day-box { padding: 13px 12px 12px; }
+      .same-day-list .sd-title { font-size: 14px; }
+      .lightbox { padding: 14px; }
+      .lightbox img { max-height: 72vh; }
+      .lightbox figcaption { font-size: 12px; }
+      .part-chips .chip { font-size: 11.5px; padding: 5px 7px; }
+      .chapter-row { padding: 8px 9px 9px; }
+      .sub-chips .chip { font-size: 12px; padding: 4px 9px; }
+      .sub-head .sub-hint { display: none; }
+      .search-row { flex-wrap: wrap; gap: 8px; }
+      .search { flex: 1 1 100%; }
+      .month-select { flex: 1 1 auto; min-width: 0; }
+      .count { margin-left: auto; text-align: right; }
+      .brief-foot { flex-direction: column; align-items: flex-start; }
+      .post { padding: 22px 18px 20px; }
+      h1.post-title { font-size: 22px; }
+      .post-lead { font-size: 15.5px; margin-top: 18px; }
+      .post-section h2 { font-size: 16.5px; }
+      .post-section p { font-size: 15px; }
+      .post-section li { font-size: 14px; }
+      .post-pager a { max-width: 100%; }
+      .post-pager { flex-direction: column; }
+      .post-pager .next { margin-left: 0; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="wrap">
+    <div class="topbar">
+      <a class="pill" href="feed.xml" title="RSS 피드 구독">RSS</a>
+    </div>
+
+    <header class="site" id="siteHeader">
+      <h1>🌱 스마트농업 아틀라스 브리프</h1>
+      <p class="role">해외 스마트팜·우주농업 최신 연구와 동향을 매일 정리하는 최신 동향 아카이브</p>
+      <p class="affil">
+        각 글은 「스마트농업 아틀라스」 장(章)과 연결됩니다<span class="dot">·</span>본문 한국어, 매일 오전 11:30 업데이트<span class="dot">·</span>Jung Gun Cho
+      </p>
+    </header>
+
+    <nav class="controls" id="controls" aria-label="글 필터">
+      <div class="chips part-chips" id="partChips" role="group" aria-label="부별 필터"></div>
+      <div class="chapter-row" id="chapterRow" hidden>
+        <div class="sub-head" id="chapterHead"></div>
+        <div class="chips sub-chips" id="chapterChips" role="group" aria-label="선택한 부의 장별 필터"></div>
+      </div>
+      <div class="search-row">
+        <label class="sr-only" for="search">글 검색</label>
+        <input id="search" class="search" type="search" placeholder="제목 · 리드 · 본문 · 태그 검색" autocomplete="off" />
+        <label class="sr-only" for="monthFilter">월별 필터</label>
+        <select id="monthFilter" class="month-select" aria-label="월별 필터"></select>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+      <div class="filter-status" id="filterStatus" aria-live="polite" hidden></div>
+    </nav>
+
+    <main id="listView">
+      <div id="feed" class="feed" aria-live="polite"></div>
+      <p id="empty" class="empty" hidden>조건에 맞는 글이 없습니다. 필터를 바꾸거나 검색어를 지워 보세요.</p>
+    </main>
+
+    <section id="postView" class="post-view" hidden aria-live="polite"></section>
+
+    <noscript>
+      <p class="empty">이 페이지는 JavaScript로 <a href="briefs.json">briefs.json</a>을 불러옵니다. 피드 구독은 <a href="feed.xml">feed.xml</a>을 이용하세요.</p>
+    </noscript>
+
+    <p class="note" id="note"></p>
+
+    <footer>
+      <span>Jung Gun Cho · Rural Development Administration</span>
+      <span><a href="feed.xml">RSS</a> · <span id="updated">—</span></span>
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="그림 크게 보기">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="닫기">✕</button>
+    <figure>
+      <img id="lightboxImg" src="" alt="" />
+      <figcaption id="lightboxCap"></figcaption>
+    </figure>
+  </div>
+
+  <script>
+  (function () {
+    var DATA = null;
+    var state = { part: null, chapter: 'all', kind: 'all', month: null, date: null, query: '', postId: null };
+
+    // 「스마트농업 아틀라스」 7부 29장 구성 (smartfarm-textbook/TOC.md 기준)
+    var PARTS = [
+      { id: 1, roman: 'I',   label: '1부', short: '기초',      title: '스마트농업의 패러다임과 학문적 기초', from: 1, to: 4 },
+      { id: 2, roman: 'II',  label: '2부', short: '센싱',      title: '센싱, 원격탐사 및 작물 표현형', from: 5, to: 8 },
+      { id: 3, roman: 'III', label: '3부', short: '데이터·AI', title: '데이터 인프라, AI 및 디지털 트윈', from: 9, to: 12 },
+      { id: 4, roman: 'IV',  label: '4부', short: '온실',      title: '환경제어농업(CEA): 스마트 온실과 식물공장', from: 13, to: 16 },
+      { id: 5, roman: 'V',   label: '5부', short: '노지·로봇', title: '노지 정밀농업, 로보틱스, 축산 및 에너지', from: 17, to: 21 },
+      { id: 6, roman: 'VI',  label: '6부', short: '가치사슬',  title: '가치사슬, 거버넌스 및 지속가능성', from: 22, to: 25 },
+      { id: 7, roman: 'VII', label: '7부', short: '글로벌',    title: '글로벌 사례와 차세대 프런티어', from: 26, to: 29 }
+    ];
+
+    var wrapEl = document.getElementById('wrap');
+    var siteHeader = document.getElementById('siteHeader');
+    var controlsEl = document.getElementById('controls');
+    var listView = document.getElementById('listView');
+    var postView = document.getElementById('postView');
+    var feedEl = document.getElementById('feed');
+    var partsEl = document.getElementById('partChips');
+    var chapterRowEl = document.getElementById('chapterRow');
+    var chapterHeadEl = document.getElementById('chapterHead');
+    var chipsEl = document.getElementById('chapterChips');
+    var countEl = document.getElementById('count');
+    var searchEl = document.getElementById('search');
+    var monthSelectEl = document.getElementById('monthFilter');
+    var filterStatusEl = document.getElementById('filterStatus');
+    var emptyEl = document.getElementById('empty');
+    var noteEl = document.getElementById('note');
+    var updatedEl = document.getElementById('updated');
+    var lightboxEl = document.getElementById('lightbox');
+    var lightboxImg = document.getElementById('lightboxImg');
+    var lightboxCap = document.getElementById('lightboxCap');
+
+    var entries = [];
+    var BASE_TITLE = document.title;
+
+    function esc(s) {
+      return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function chapterInfo(code) {
+      var ch = (DATA && DATA.chapters || {})[code] || {};
+      return { code: code, short: ch.short || code, title: ch.title || '', en: ch.en || '' };
+    }
+
+    function isSynthesis(b) {
+      return !!b && b.kind === 'synthesis';
+    }
+
+    // source 필드에서 카드·본문 상단 메타 한 줄("출처 · 원문 발행일")을 만든다.
+    // 예: "Agriculture 16(24):2718 · MDPI · 2026-12-09 (Review, CC BY 4.0)" → 출처 "Agriculture" · 발행일 "2026-12-09"
+    // 괄호 부가설명·권(호):쪽·유통사는 떼어 내고, 개별 브리프(kind !== 'synthesis')에만 표시한다.
+    function sourceMeta(b) {
+      if (!b || isSynthesis(b)) return null;
+      var raw = String(b.source || '').trim();
+      if (!raw) return null;
+      var clean = raw.replace(/\s+\([^()]*\)/g, '').replace(/\s+/g, ' ').trim();
+      var segs = clean.split(' · ').map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!segs.length) return null;
+      var outlet = segs[0]
+        .replace(/\s+\d+\(\d+\):\S+$/, '')
+        .replace(/\s+\d+\(\d+\)(?:\s+창간호)?(?:\s+(?:Review|Article|Original Article))?$/i, '')
+        .replace(/\s+\d+:\S+$/, '')
+        .trim() || segs[0];
+      var date = '';
+      for (var i = 1; i < segs.length; i++) {
+        var m = segs[i].match(/^((?:19|20)\d{2}(?:-\d{2}(?:-\d{2})?)?(?:~\d{1,2})?)/);
+        if (m) { date = m[1]; break; }
+      }
+      return { outlet: outlet, date: date, raw: raw };
+    }
+
+    function sourceMetaHtml(b) {
+      var m = sourceMeta(b);
+      if (!m) return '';
+      return '<p class="src-meta" title="' + esc('출처: ' + m.raw) + '">' +
+        '<span class="src-meta-name">' + esc(m.outlet) + '</span>' +
+        (m.date ? '<span class="src-meta-sep" aria-hidden="true">·</span><span class="src-meta-date">' + esc(m.date) + '</span>' : '') +
+      '</p>';
+    }
+
+    // 상세 화면 상단에는 축약하지 않은 원문 출처(source 전체)를 그대로 보여 준다.
+    // 예: "Agriculture 16(24):2718 · MDPI · 2026-12-09 (Review, CC BY 4.0)" (개별 브리프만, synthesis 제외)
+    function sourceFullHtml(b) {
+      if (!b || isSynthesis(b)) return '';
+      var raw = String(b.source || '').trim();
+      if (!raw) return '';
+      return '<p class="src-meta src-meta-full">' + esc(raw) + '</p>';
+    }
+
+    // image(단일)와 images(배열: [{src, caption, credit}] 또는 문자열)를 모두 하나의 목록으로 정리한다.
+    function entryImages(b) {
+      var list = [];
+      if (b && Array.isArray(b.images)) {
+        b.images.forEach(function (it) {
+          if (!it) return;
+          if (typeof it === 'string') {
+            list.push({ src: it, caption: '', credit: '' });
+          } else if (it.src || it.image || it.url) {
+            list.push({
+              src: it.src || it.image || it.url,
+              caption: it.caption || it.image_caption || '',
+              credit: it.credit || it.image_credit || ''
+            });
+          }
+        });
+      }
+      if (!list.length && b && b.image) {
+        list.push({ src: b.image, caption: b.image_caption || '', credit: b.image_credit || '' });
+      }
+      return list;
+    }
+
+    function chapterChipsHtml(b, small) {
+      return (b.chapters || []).map(function (c, i) {
+        var info = chapterInfo(c);
+        var num = String(c).replace(/^Ch\./, '');
+        var part = partOfChapter(c);
+        return '<button type="button" class="chap' + (i === 0 ? '' : ' secondary') +
+          (state.chapter === c ? ' current' : '') + '" data-ch="' + esc(c) + '"' +
+          (part ? ' data-part="' + part + '"' : '') +
+          ' title="' + esc(info.title) + '">[Ch.' + esc(num) + '] ' + esc(info.short) + '</button>';
+      }).join('');
+    }
+
+    function articleText(b) {
+      var parts = [b.lead || ''];
+      (b.article || []).forEach(function (sec) {
+        parts.push(sec.heading || '');
+        (sec.paragraphs || []).forEach(function (p) { parts.push(p); });
+        (sec.bullets || []).forEach(function (p) { parts.push(p); });
+      });
+      return parts.join('\n');
+    }
+
+    function articleChars(b) {
+      return articleText(b).replace(/\s+/g, '').length;
+    }
+
+    function readMinutes(b) {
+      return Math.max(1, Math.round(articleChars(b) / 500));
+    }
+
+    function postUrl(b) {
+      var base = (DATA && DATA.meta && DATA.meta.url) || (location.origin + location.pathname);
+      if (base.charAt(base.length - 1) !== '/') base += '/';
+      return base + '#post-' + encodeURIComponent(b.id || '');
+    }
+
+    // ── 메신저 공유용 3줄 요약 ──
+    // briefs.json의 summary(편집 3줄 요약)가 3개 이상이면 그 문장을 쓰고,
+    // 없으면 lead·article(why/detail/link/takeaway)에서 자동 추출한다.
+    var SUMMARY_LINE_MAX = 170;
+
+    function splitSentences(text) {
+      var s = String(text || '').replace(/\s+/g, ' ').trim();
+      var out = [], start = 0;
+      for (var i = 0; i < s.length; i++) {
+        var ch = s.charAt(i);
+        if (ch === '.' || ch === '!' || ch === '?') {
+          var j = i + 1;
+          while (j < s.length && "\"'”’)]}".indexOf(s.charAt(j)) !== -1) j++;
+          if (j >= s.length || s.charAt(j) === ' ') {
+            var piece = s.slice(start, j).trim();
+            if (piece && /(?:^|\s)(?:et al|e\.g|i\.e|vs|Fig|No|Dr|Prof|Mr|Ms|St)\.$/.test(piece)) {
+              i = j - 1;
+              continue;
+            }
+            if (piece) out.push(piece);
+            start = j;
+            i = j - 1;
+          }
+        }
+      }
+      var rest = s.slice(start).trim();
+      if (rest) out.push(rest);
+      return out;
+    }
+
+    function clipSummaryLine(text, maxLen) {
+      var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+      if (!s) return '';
+      var first = splitSentences(s)[0] || s;
+      if (first.length <= maxLen) return first;
+
+      var limit = maxLen - 1;
+      var pairs = { '(': ')', '[': ']', '（': '）' };
+      function isOpen(ch) { return ch === '(' || ch === '[' || ch === '（'; }
+      function isClose(ch) { return ch === ')' || ch === ']' || ch === '）'; }
+
+      // 괄호 밖(깊이 0)의 조항 경계(쉼표·세미콜론·대시·화살표) 중 가장 뒤쪽
+      var cut = -1, depth = 0;
+      for (var i = 0; i < first.length && i <= limit; i++) {
+        var c = first.charAt(i);
+        if (isOpen(c)) depth++;
+        else if (isClose(c)) { if (depth > 0) depth--; }
+        else if (depth === 0 && (c === ',' || c === ';')) cut = i;
+        else if (depth === 0 && (c === '—' || c === '–' || c === '→') && i > 0 && first.charAt(i - 1) === ' ' && first.charAt(i + 1) === ' ') cut = i - 1;
+      }
+
+      var out;
+      if (cut >= Math.floor(maxLen * 0.4)) {
+        out = first.slice(0, cut);
+      } else {
+        // 괄호 안을 자르지 않도록 한도까지의 괄호 깊이를 따라가며 자를 위치를 찾는다
+        var stack = [], lastSpaceAtZero = -1;
+        for (var k = 0; k < first.length && k <= limit; k++) {
+          var ch = first.charAt(k);
+          if (isOpen(ch)) stack.push(k);
+          else if (isClose(ch)) { if (stack.length) stack.pop(); }
+          else if (ch === ' ' && stack.length === 0) lastSpaceAtZero = k;
+        }
+        if (stack.length && stack[0] >= Math.floor(maxLen * 0.4)) out = first.slice(0, stack[0]);
+        else if (lastSpaceAtZero >= Math.floor(maxLen * 0.4)) out = first.slice(0, lastSpaceAtZero);
+        else out = first.slice(0, limit);
+      }
+      return out.replace(/[\s,;—–→·:]+$/, '') + '…';
+    }
+
+    function summaryLines(b) {
+      var secs = b.article || [];
+      function firstSec(type) {
+        for (var i = 0; i < secs.length; i++) {
+          if (secs[i] && secs[i].type === type) return secs[i];
+        }
+        return null;
+      }
+      function firstText(sec) {
+        if (!sec) return '';
+        if (sec.paragraphs && sec.paragraphs.length) return sec.paragraphs[0];
+        if (sec.bullets && sec.bullets.length) return sec.bullets[0];
+        return '';
+      }
+
+      var sum = Array.isArray(b.summary)
+        ? b.summary.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean)
+        : [];
+      if (sum.length >= 3) {
+        return [
+          clipSummaryLine(sum[0], SUMMARY_LINE_MAX),
+          clipSummaryLine(sum[1], SUMMARY_LINE_MAX),
+          clipSummaryLine(sum[2], SUMMARY_LINE_MAX)
+        ];
+      }
+
+      // summary가 없는 글: ① lead(또는 why) ② detail ③ takeaway/link
+      var why = firstSec('why'), detail = firstSec('detail'), link = firstSec('link'), take = firstSec('takeaway');
+      var l1 = clipSummaryLine(b.lead || firstText(why) || b.title || '', SUMMARY_LINE_MAX);
+      var l2 = clipSummaryLine(firstText(detail) || b.title || '', SUMMARY_LINE_MAX);
+      var l3 = clipSummaryLine(b.takeaway || firstText(take) || firstText(link) || b.title || '', SUMMARY_LINE_MAX);
+      return [l1, l2, l3];
+    }
+
+    function briefShareText(b) {
+      var lines = summaryLines(b).map(function (l) { return '• ' + (l || b.title || ''); }).join('\n');
+      return '🌱 [스마트농업 아틀라스 브리프] ' + (b.title || '') + '\n\n' +
+        lines + '\n\n' +
+        '🔗 전체 보기: ' + postUrl(b);
+    }
+
+    function copyToClipboard(text, done) {
+      function legacyCopy() {
+        var ok = false;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, ta.value.length); } catch (e) { /* ignore */ }
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {
+          ok = false;
+        }
+        done(!!ok);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, legacyCopy);
+        } catch (e) {
+          legacyCopy();
+        }
+      } else {
+        legacyCopy();
+      }
+    }
+
+    function flashCopyButton(btn, ok) {
+      if (!btn) return;
+      if (btn._copyTimer) clearTimeout(btn._copyTimer);
+      btn.textContent = ok ? '✓ 복사됨' : '⚠ 복사 실패';
+      btn.classList.toggle('copied', !!ok);
+      btn.classList.toggle('failed', !ok);
+      btn._copyTimer = setTimeout(function () {
+        btn.textContent = '📋 3줄 요약 복사';
+        btn.classList.remove('copied');
+        btn.classList.remove('failed');
+        btn._copyTimer = null;
+      }, 2000);
+    }
+
+    function monthLabel(m) {
+      return m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7), 10) + '월';
+    }
+
+    function monthCount(m) {
+      return entries.filter(function (b) { return String(b.date || '').slice(0, 7) === m; }).length;
+    }
+
+    function dateCount(d) {
+      return entries.filter(function (b) { return b.date === d; }).length;
+    }
+
+    function buildMonthOptions() {
+      var counts = {};
+      entries.forEach(function (b) {
+        var m = String(b.date || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(m)) counts[m] = (counts[m] || 0) + 1;
+      });
+      var months = Object.keys(counts).sort().reverse();
+      var html = '<option value="">전체 기간 (' + entries.length + ')</option>';
+      html += months.map(function (m) {
+        return '<option value="' + esc(m) + '">' + esc(monthLabel(m)) + ' (' + counts[m] + ')</option>';
+      }).join('');
+      monthSelectEl.innerHTML = html;
+      monthSelectEl.value = state.month || '';
+    }
+
+    function syncMonthSelect() {
+      if (monthSelectEl.value !== (state.month || '')) monthSelectEl.value = state.month || '';
+    }
+
+    function renderFilterStatus() {
+      var html = '';
+      if (state.kind === 'synthesis') {
+        html += '<button type="button" class="fchip" data-clear="kind" title="오늘의 브리프 필터 해제" aria-label="오늘의 브리프 필터 해제"><span aria-hidden="true">✨</span> 오늘의 브리프 (' +
+          entries.filter(isSynthesis).length + '건) <span class="x" aria-hidden="true">✕</span></button>';
+      }
+      if (state.month) {
+        html += '<button type="button" class="fchip" data-clear="month" title="월 필터 해제" aria-label="' +
+          esc(monthLabel(state.month)) + ' 월 필터 해제"><span aria-hidden="true">🗓</span> ' +
+          esc(monthLabel(state.month)) + ' (' + monthCount(state.month) + '건) <span class="x" aria-hidden="true">✕</span></button>';
+      }
+      if (state.date) {
+        html += '<button type="button" class="fchip" data-clear="date" title="날짜 필터 해제" aria-label="' +
+          esc(state.date) + ' 날짜 필터 해제"><span aria-hidden="true">📅</span> ' +
+          esc(state.date) + ' (' + dateCount(state.date) + '건) <span class="x" aria-hidden="true">✕</span></button>';
+      }
+      filterStatusEl.innerHTML = html;
+      filterStatusEl.hidden = html === '';
+      syncMonthSelect();
+    }
+
+    function matches(b) {
+      if (state.month && String(b.date || '').slice(0, 7) !== state.month) return false;
+      if (state.date && b.date !== state.date) return false;
+      if (state.kind === 'synthesis') {
+        if (!isSynthesis(b)) return false;
+      } else if (state.chapter !== 'all') {
+        if ((b.chapters || []).indexOf(state.chapter) === -1) return false;
+      } else if (state.part != null) {
+        if (!briefInPart(b, state.part)) return false;
+      }
+      var q = state.query.trim().toLowerCase();
+      if (!q) return true;
+      var hay = [b.title, b.title_en, b.source, b.lead || '']
+        .concat(b.summary || [])
+        .concat(b.tags || [])
+        .concat(b.hashtags || [])
+        .concat([articleText(b)])
+        .concat((b.chapters || []).map(function (c) {
+          var info = chapterInfo(c);
+          return c + ' ' + info.short + ' ' + info.title + ' ' + info.en;
+        }))
+        .join(' ').toLowerCase();
+      return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
+    }
+
+    function chapterNumber(code) {
+      return parseInt(String(code || '').replace(/[^0-9]/g, ''), 10) || 0;
+    }
+
+    function partById(id) {
+      for (var i = 0; i < PARTS.length; i++) {
+        if (PARTS[i].id === id) return PARTS[i];
+      }
+      return null;
+    }
+
+    function partOfChapter(code) {
+      var n = chapterNumber(code);
+      for (var i = 0; i < PARTS.length; i++) {
+        if (n >= PARTS[i].from && n <= PARTS[i].to) return PARTS[i].id;
+      }
+      return null;
+    }
+
+    function briefInPart(b, partId) {
+      var chs = b.chapters || [];
+      for (var i = 0; i < chs.length; i++) {
+        if (partOfChapter(chs[i]) === partId) return true;
+      }
+      return false;
+    }
+
+    function partCount(partId) {
+      return entries.filter(function (b) { return briefInPart(b, partId); }).length;
+    }
+
+    function renderPartChips() {
+      var synCount = entries.filter(isSynthesis).length;
+      var showAll = state.part == null && state.kind !== 'synthesis';
+      var html = '<button type="button" class="chip part" data-part="all" aria-pressed="' +
+        (showAll ? 'true' : 'false') + '">전체<span class="n">' + entries.length + '</span></button>';
+      html += '<button type="button" class="chip syn-chip" data-filter="synthesis" title="오늘의 브리프만 날짜순으로 보기" aria-pressed="' +
+        (state.kind === 'synthesis' ? 'true' : 'false') + '"><span aria-hidden="true">✨</span> 오늘의 브리프<span class="n">' + synCount + '</span></button>';
+      html += PARTS.map(function (p) {
+        var n = partCount(p.id);
+        var disabled = n === 0;
+        return '<button type="button" class="chip part" data-part="' + p.id + '"' +
+          ' title="' + esc(p.label + ' · ' + p.title) + '"' +
+          ' aria-pressed="' + (state.part === p.id && state.kind !== 'synthesis' ? 'true' : 'false') + '"' +
+          (disabled ? ' disabled aria-disabled="true"' : '') + '>' +
+          esc(p.label) + ' · ' + esc(p.short) + '<span class="n">' + n + '</span></button>';
+      }).join('');
+      partsEl.innerHTML = html;
+    }
+
+    function renderChapterRow() {
+      var p = partById(state.part);
+      if (!p) {
+        chapterRowEl.hidden = true;
+        chapterRowEl.removeAttribute('data-part');
+        chapterHeadEl.innerHTML = '';
+        chipsEl.innerHTML = '';
+        return;
+      }
+      chapterRowEl.setAttribute('data-part', String(p.id));
+      var codes = [];
+      entries.forEach(function (b) {
+        (b.chapters || []).forEach(function (c) {
+          if (partOfChapter(c) === p.id && codes.indexOf(c) === -1) codes.push(c);
+        });
+      });
+      codes.sort(function (a, b) { return chapterNumber(a) - chapterNumber(b); });
+
+      chapterHeadEl.innerHTML = '<span class="part-full">' + esc(p.label + ' · ' + p.title) + '</span>' +
+        '<span class="sub-hint">Part ' + esc(p.roman) + ' · 장을 고르면 더 좁혀집니다</span>';
+
+      var html = '<button type="button" class="chip sub" data-part="' + p.id + '" data-ch="all" aria-pressed="' +
+        (state.chapter === 'all' ? 'true' : 'false') + '">' + esc(p.label) + ' 전체' +
+        '<span class="n">' + partCount(p.id) + '</span></button>';
+      html += codes.map(function (c) {
+        var info = chapterInfo(c);
+        var n = entries.filter(function (b) {
+          return (b.chapters || []).indexOf(c) !== -1;
+        }).length;
+        return '<button type="button" class="chip sub" data-part="' + p.id + '" data-ch="' + esc(c) + '" title="' + esc(info.title) + '"' +
+          ' aria-pressed="' + (state.chapter === c ? 'true' : 'false') + '">' +
+          esc(c + ' · ' + info.short) + '<span class="n">' + n + '</span></button>';
+      }).join('');
+      chipsEl.innerHTML = html;
+      chapterRowEl.hidden = false;
+    }
+
+    function renderChips() {
+      renderPartChips();
+      renderChapterRow();
+    }
+
+    function cardHtml(b) {
+      var href = '#post-' + encodeURIComponent(b.id || '');
+      var syn = isSynthesis(b);
+      var imgs = entryImages(b);
+      var thumb = imgs.length
+        ? '<a class="brief-thumb" href="' + esc(href) + '" tabindex="-1" aria-hidden="true">' +
+            '<img src="' + esc(imgs[0].src) + '" alt="" loading="lazy" decoding="async">' +
+            (imgs.length > 1 ? '<span class="thumb-count">🖼 ' + imgs.length + '</span>' : '') +
+          '</a>'
+        : '';
+      var badgeLine = syn
+        ? '<span class="syn-badge"><span aria-hidden="true">✨</span> 오늘의 브리프</span>'
+        : chapterChipsHtml(b);
+      return '<article class="brief' + (syn ? ' synthesis' : '') + (imgs.length ? ' has-thumb' : '') + '" data-id="' + esc(b.id || '') + '"' + (syn ? ' data-kind="synthesis"' : '') + '>' +
+        '<div class="brief-top">' +
+          '<div class="chap-line">' + badgeLine + '</div>' +
+          '<button type="button" class="brief-date date-btn" data-date="' + esc(b.date) + '" title="이 날짜 글만 보기">' + esc(b.date) + '</button>' +
+        '</div>' +
+        '<div class="brief-main">' +
+          thumb +
+          '<div class="brief-info">' +
+            '<h2 class="card-title"><a href="' + esc(href) + '">' + esc(b.title) + '</a></h2>' +
+            (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
+            sourceMetaHtml(b) +
+            (b.lead ? '<p class="lead">' + esc(b.lead) + '</p>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="brief-foot">' +
+          '<span class="actions">' +
+            '<span class="read-time">약 ' + readMinutes(b) + '분</span>' +
+            '<a class="read-more" href="' + esc(href) + '">' + (syn ? '오늘의 브리프 읽기 →' : '글 읽기 →') + '</a>' +
+          '</span>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function pad2(n) {
+      return (n < 10 ? '0' : '') + n;
+    }
+
+    function weekdayKo(d) {
+      var p = String(d || '').split('-');
+      if (p.length !== 3) return '';
+      var dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+      if (isNaN(dt.getTime())) return '';
+      return ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()] + '요일';
+    }
+
+    function kstToday() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(new Date());
+      } catch (e) {
+        var n = new Date();
+        return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate());
+      }
+    }
+
+    function dateGroupHtml(dateStr, items) {
+      var nSyn = items.filter(isSynthesis).length;
+      var nInd = items.length - nSyn;
+      var meta = [];
+      if (nSyn) meta.push('✨ 오늘의 브리프 ' + nSyn + '편');
+      if (nInd) meta.push('개별 브리프 ' + nInd + '편');
+      var isToday = dateStr === kstToday();
+      return '<section class="date-group" data-date="' + esc(dateStr) + '">' +
+        '<div class="date-head">' +
+          '<div class="date-head-main">' +
+            '<button type="button" class="date-btn date-head-date" data-date="' + esc(dateStr) + '" title="이 날짜 글만 보기">' + esc(dateStr) + '</button>' +
+            '<span class="date-head-dow">' + esc(weekdayKo(dateStr)) + '</span>' +
+            (isToday ? '<span class="date-head-tag">오늘</span>' : '') +
+          '</div>' +
+          '<span class="date-head-meta">' + esc(meta.join(' · ')) + '</span>' +
+        '</div>' +
+        '<div class="date-cards">' + items.map(cardHtml).join('') + '</div>' +
+      '</section>';
+    }
+
+    function renderList() {
+      var shown = entries.filter(matches);
+      var order = [];
+      var byDate = {};
+      shown.forEach(function (b) {
+        var d = b.date || '';
+        if (!byDate[d]) { byDate[d] = []; order.push(d); }
+        byDate[d].push(b);
+      });
+      feedEl.innerHTML = order.map(function (d) { return dateGroupHtml(d, byDate[d]); }).join('');
+      emptyEl.hidden = shown.length !== 0;
+      countEl.textContent = (shown.length === entries.length)
+        ? entries.length + '건'
+        : shown.length + ' / ' + entries.length + '건';
+      Array.prototype.forEach.call(chipsEl.querySelectorAll('.chip'), function (el) {
+        el.setAttribute('aria-pressed', el.getAttribute('data-ch') === state.chapter ? 'true' : 'false');
+      });
+    }
+
+    function postFigureHtml(b) {
+      var imgs = entryImages(b);
+      if (!imgs.length) return '';
+      var multi = imgs.length > 1;
+      var figs = imgs.map(function (im) {
+        var cap = im.caption || b.title || '';
+        return '<figure class="post-figure' + (multi ? ' gallery-item' : '') + '">' +
+          '<button type="button" class="fig-zoom" data-zoom="' + esc(im.src) + '"' +
+            ' data-caption="' + esc(im.caption || '') + '"' +
+            ' data-credit="' + esc(im.credit || '') + '"' +
+            ' aria-label="그림 크게 보기">' +
+            '<img src="' + esc(im.src) + '" alt="' + esc(cap) + '" loading="lazy" decoding="async">' +
+          '</button>' +
+          '<figcaption>' +
+            (im.caption ? '<span class="fig-cap">' + esc(im.caption) + '</span>' : '') +
+            (im.credit ? '<span class="fig-credit">' + esc(im.credit) + '</span>' : '') +
+          '</figcaption>' +
+        '</figure>';
+      }).join('');
+      if (!multi) return figs;
+      return '<div class="post-gallery count-' + imgs.length + '">' + figs + '</div>';
+    }
+
+    function sameDayLinksHtml(b) {
+      if (!isSynthesis(b)) return '';
+      var mates = entries.filter(function (x) {
+        return x !== b && x.date === b.date && !isSynthesis(x);
+      });
+      if (!mates.length) return '';
+      var list = mates.map(function (x) {
+        var chs = (x.chapters || []).map(function (c) { return 'Ch.' + String(c).replace(/^Ch\./, ''); }).join(' · ');
+        var meta = [chs, x.source || ''].filter(Boolean).join(' · ');
+        return '<li><a href="#post-' + encodeURIComponent(x.id) + '">' +
+          '<span class="sd-title">' + esc(x.title) + '</span>' +
+          (meta ? '<span class="sd-meta">' + esc(meta) + '</span>' : '') +
+          '<span class="sd-more">개별 브리프 읽기 →</span>' +
+        '</a></li>';
+      }).join('');
+      return '<section class="same-day-box" aria-label="오늘의 개별 브리프">' +
+        '<h2 class="same-day-title"><span aria-hidden="true">🗂</span> 오늘의 개별 브리프 ' + mates.length + '편 — 자세히 읽기</h2>' +
+        '<ul class="same-day-list">' + list + '</ul>' +
+      '</section>';
+    }
+
+    function postHtml(b) {
+      var idx = entries.indexOf(b);
+      var syn = isSynthesis(b);
+      var newer = idx > 0 ? entries[idx - 1] : null;
+      var older = idx >= 0 && idx < entries.length - 1 ? entries[idx + 1] : null;
+      if (syn) {
+        // 오늘의 브리프의 이웃 글은 같은 날짜 개별 글이 아니라 다른 날짜 글로 잇는다.
+        newer = null;
+        for (var ni = 0; ni < idx; ni++) { if (entries[ni].date !== b.date) { newer = entries[ni]; break; } }
+        older = null;
+        for (var oi = idx + 1; oi < entries.length; oi++) { if (entries[oi].date !== b.date) { older = entries[oi]; break; } }
+      }
+      var backHref = listHash() || '#';
+
+      var sections = (b.article || []).map(function (sec, i) {
+        var heading = sec.heading || ({
+          why: '왜 이 소식이 중요한가',
+          detail: '핵심 내용과 주요 수치',
+          link: '「스마트농업 아틀라스」와의 연결고리 & 현장 시사점'
+        }[sec.type] || ('섹션 ' + (i + 1)));
+        var paras = (sec.paragraphs || []).map(function (p) {
+          return '<p>' + esc(p) + '</p>';
+        }).join('');
+        var bullets = (sec.bullets || []).length
+          ? '<ul>' + sec.bullets.map(function (x) {
+              var safe = esc(x).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+              return '<li>' + safe + '</li>';
+            }).join('') + '</ul>'
+          : '';
+        return '<section class="post-section"><h2>' + esc(heading) + '</h2>' + paras + bullets + '</section>';
+      }).join('');
+
+      var tags = (b.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
+
+      var pager = '';
+      if (newer || older) {
+        pager = '<nav class="post-pager" aria-label="이웃 글">' +
+          (newer ? '<a class="prev" href="#post-' + encodeURIComponent(newer.id) + '"><span class="pager-label">← 최신 글</span>' + esc(newer.title) + '</a>' : '<span></span>') +
+          (older ? '<a class="next" href="#post-' + encodeURIComponent(older.id) + '"><span class="pager-label">이전 글 →</span>' + esc(older.title) + '</a>' : '') +
+          '</nav>';
+      }
+
+      return '<div class="post-nav-top">' +
+          '<a class="post-back" href="' + esc(backHref) + '">← 글 목록</a>' +
+          '<span class="post-kicker">스마트농업 아틀라스 브리프</span>' +
+        '</div>' +
+        '<div class="post">' +
+          '<div class="post-meta">' +
+            '<div class="chap-line">' + (syn ? '<span class="syn-badge"><span aria-hidden="true">✨</span> 오늘의 브리프</span>' : chapterChipsHtml(b)) + '</div>' +
+            '<span class="brief-date"><button type="button" class="date-btn" data-date="' + esc(b.date) + '" title="이 날짜 글만 보기">' + esc(b.date) + '</button> · 약 ' + readMinutes(b) + '분</span>' +
+          '</div>' +
+          '<h1 class="post-title">' + esc(b.title) + '</h1>' +
+          (b.title_en ? '<p class="title-en" lang="en">' + esc(b.title_en) + '</p>' : '') +
+          sourceFullHtml(b) +
+          (b.lead ? '<p class="post-lead">' + esc(b.lead) + '</p>' : '') +
+          postFigureHtml(b) +
+          sections +
+          sameDayLinksHtml(b) +
+          '<div class="post-sourcebox">' +
+            '<div class="src-label">' + (syn ? '브리프 정보' : '원문 출처') + '</div>' +
+            (b.url ? '<a class="src-link" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.url) + ' ↗</a>' : '') +
+            '<div class="src-cite">' + esc(b.source || '') + '</div>' +
+          '</div>' +
+          '<div class="post-actions">' +
+            '<span class="actions">' +
+              (!syn ? '<button type="button" class="pill copy-summary" data-copy-summary="1" title="메신저 공유용 3줄 요약을 복사합니다" aria-label="3줄 요약 복사">📋 3줄 요약 복사</button>' : '') +
+              (b.url ? '<a class="pill" href="' + esc(b.url) + '" target="_blank" rel="noopener">' + (syn ? '참고 논문 ↗' : '원문 보기 ↗') + '</a>' : '') +
+            '</span>' +
+            '<a class="post-back" href="' + esc(backHref) + '">← 글 목록</a>' +
+          '</div>' +
+          (tags ? '<div class="tags-line">' + tags + '</div>' : '') +
+          pager +
+        '</div>';
+    }
+
+    function showList() {
+      wrapEl.classList.remove('reading');
+      siteHeader.hidden = false;
+      controlsEl.hidden = false;
+      listView.hidden = false;
+      postView.hidden = true;
+      postView.innerHTML = '';
+      postView.removeAttribute('data-part');
+      postView.removeAttribute('data-kind');
+      closeLightbox();
+      document.title = BASE_TITLE;
+      renderChips();
+      renderFilterStatus();
+      renderList();
+    }
+
+    function showPost(b) {
+      wrapEl.classList.add('reading');
+      siteHeader.hidden = true;
+      controlsEl.hidden = true;
+      listView.hidden = true;
+      postView.hidden = false;
+      if (isSynthesis(b)) {
+        postView.removeAttribute('data-part');
+        postView.setAttribute('data-kind', 'synthesis');
+      } else {
+        postView.removeAttribute('data-kind');
+        var primaryPart = partOfChapter((b.chapters || [])[0]);
+        if (primaryPart) postView.setAttribute('data-part', String(primaryPart));
+        else postView.removeAttribute('data-part');
+      }
+      postView.innerHTML = postHtml(b);
+      document.title = b.title + ' — 스마트농업 아틀라스 브리프';
+      window.scrollTo(0, 0);
+    }
+
+    function openLightbox(src, caption, credit) {
+      if (!src) return;
+      lightboxImg.src = src;
+      lightboxImg.alt = caption || '';
+      var text = caption || '';
+      if (credit) text += (text ? ' — ' : '') + credit;
+      lightboxCap.textContent = text;
+      lightboxCap.hidden = !text;
+      lightboxEl.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      if (!lightboxEl || lightboxEl.hidden) return;
+      lightboxEl.hidden = true;
+      lightboxImg.removeAttribute('src');
+      document.body.style.overflow = '';
+    }
+
+    lightboxEl.addEventListener('click', closeLightbox);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !lightboxEl.hidden) closeLightbox();
+    });
+
+    function parseHash() {
+      var raw = (window.location.hash || '').replace(/^#/, '');
+      var h = '';
+      try { h = decodeURIComponent(raw); } catch (e) { h = raw; }
+      if (h.indexOf('post-') === 0) return { view: 'post', id: h.slice(5) };
+      var out = { view: 'list', part: null, chapter: 'all', kind: 'all', month: null, date: null };
+      if (!h) return out;
+      h.split('&').forEach(function (tok) {
+        if (tok === 'synthesis' || tok === 'kind=synthesis') {
+          out.kind = 'synthesis';
+          out.part = null;
+          out.chapter = 'all';
+        } else if (/^P[1-7]$/.test(tok)) {
+          out.part = parseInt(tok.slice(1), 10);
+          out.chapter = 'all';
+          out.kind = 'all';
+        } else if (tok.indexOf('month=') === 0 && /^\d{4}-\d{2}$/.test(tok.slice(6))) {
+          out.month = tok.slice(6);
+        } else if (tok.indexOf('date=') === 0 && /^\d{4}-\d{2}-\d{2}$/.test(tok.slice(5))) {
+          out.date = tok.slice(5);
+        } else if (DATA && DATA.chapters && Object.prototype.hasOwnProperty.call(DATA.chapters, tok)) {
+          out.part = partOfChapter(tok);
+          out.chapter = tok;
+        }
+      });
+      return out;
+    }
+
+    function route() {
+      if (!DATA) return;
+      var r = parseHash();
+      if (r.view === 'post') {
+        var b = entries.filter(function (x) { return x.id === r.id; })[0];
+        if (b) {
+          state.postId = b.id;
+          showPost(b);
+          return;
+        }
+      }
+      state.postId = null;
+      if (r.view === 'list') {
+        state.part = r.part == null ? null : r.part;
+        state.chapter = r.chapter || 'all';
+        state.kind = r.kind === 'synthesis' ? 'synthesis' : 'all';
+        if (state.kind === 'synthesis') { state.part = null; state.chapter = 'all'; }
+        state.month = r.month || null;
+        state.date = r.date || null;
+        if (state.month && state.date && state.date.slice(0, 7) !== state.month) state.month = null;
+      }
+      showList();
+    }
+
+    function listHash() {
+      var tokens = [];
+      if (state.kind === 'synthesis') tokens.push('synthesis');
+      else if (state.chapter && state.chapter !== 'all') tokens.push(encodeURIComponent(state.chapter));
+      else if (state.part != null) tokens.push('P' + state.part);
+      if (state.month) tokens.push('month=' + encodeURIComponent(state.month));
+      if (state.date) tokens.push('date=' + encodeURIComponent(state.date));
+      return tokens.length ? '#' + tokens.join('&') : '';
+    }
+
+    function syncHash() {
+      if (!window.history || !window.history.replaceState) return;
+      try {
+        var url = window.location.pathname + window.location.search + listHash();
+        window.history.replaceState(null, '', url);
+      } catch (e) { /* ignore */ }
+    }
+
+    function refreshControls() {
+      syncHash();
+      renderChips();
+      renderFilterStatus();
+      renderList();
+    }
+
+    function setPart(partId) {
+      state.kind = 'all';
+      state.part = partId == null ? null : partId;
+      state.chapter = 'all';
+      refreshControls();
+    }
+
+    function setChapter(code) {
+      var exists = entries.some(function (b) {
+        return (b.chapters || []).indexOf(code) !== -1;
+      });
+      if (!exists) { setPart(null); return; }
+      state.kind = 'all';
+      state.chapter = code;
+      state.part = partOfChapter(code);
+      refreshControls();
+    }
+
+    function setSynthesis() {
+      state.kind = 'synthesis';
+      state.part = null;
+      state.chapter = 'all';
+      refreshControls();
+    }
+
+    function setMonth(m) {
+      state.month = m || null;
+      if (state.date && state.month && state.date.slice(0, 7) !== state.month) state.date = null;
+      refreshControls();
+    }
+
+    function setDate(d) {
+      if (!d) { state.date = null; refreshControls(); return; }
+      state.date = d;
+      if (state.month && d.slice(0, 7) !== state.month) state.month = null;
+      refreshControls();
+    }
+
+    partsEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.chip') : null;
+      if (!btn || btn.disabled) return;
+      if (btn.getAttribute('data-filter') === 'synthesis') { setSynthesis(); return; }
+      var p = btn.getAttribute('data-part');
+      if (p === 'all') setPart(null);
+      else setPart(parseInt(p, 10));
+    });
+
+    chipsEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.chip') : null;
+      if (!btn) return;
+      var ch = btn.getAttribute('data-ch');
+      if (ch === 'all') setPart(state.part);
+      else setChapter(ch);
+    });
+
+    monthSelectEl.addEventListener('change', function () {
+      setMonth(monthSelectEl.value);
+    });
+
+    filterStatusEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.fchip') : null;
+      if (!btn) return;
+      var what = btn.getAttribute('data-clear');
+      if (what === 'date') setDate(null);
+      else if (what === 'month') setMonth(null);
+      else if (what === 'kind') setPart(null);
+    });
+
+    feedEl.addEventListener('click', function (ev) {
+      var dt = ev.target.closest ? ev.target.closest('.date-btn') : null;
+      if (dt) {
+        ev.preventDefault();
+        setDate(dt.getAttribute('data-date'));
+        return;
+      }
+      var chap = ev.target.closest ? ev.target.closest('.chap') : null;
+      if (chap) {
+        ev.preventDefault();
+        setChapter(chap.getAttribute('data-ch'));
+        return;
+      }
+      var a = ev.target.closest ? ev.target.closest('a') : null;
+      if (a) return; // 해시 링크 기본 동작
+      var card = ev.target.closest ? ev.target.closest('.brief') : null;
+      if (!card) return;
+      var id = card.getAttribute('data-id');
+      if (id) window.location.hash = '#post-' + encodeURIComponent(id);
+    });
+
+    postView.addEventListener('click', function (ev) {
+      var copyBtn = ev.target.closest ? ev.target.closest('.copy-summary') : null;
+      if (copyBtn) {
+        var cur = entries.filter(function (x) { return x.id === state.postId; })[0];
+        if (!cur || isSynthesis(cur)) return;
+        copyToClipboard(briefShareText(cur), function (ok) {
+          flashCopyButton(copyBtn, ok);
+        });
+        return;
+      }
+      var zoom = ev.target.closest ? ev.target.closest('.fig-zoom') : null;
+      if (zoom) {
+        openLightbox(zoom.getAttribute('data-zoom'), zoom.getAttribute('data-caption'), zoom.getAttribute('data-credit'));
+        return;
+      }
+      var dt = ev.target.closest ? ev.target.closest('.date-btn') : null;
+      if (dt) {
+        ev.preventDefault();
+        window.location.hash = '#date=' + encodeURIComponent(dt.getAttribute('data-date'));
+        return;
+      }
+      var chap = ev.target.closest ? ev.target.closest('.chap') : null;
+      if (chap) {
+        ev.preventDefault();
+        window.location.hash = '#' + encodeURIComponent(chap.getAttribute('data-ch'));
+        return;
+      }
+    });
+
+    searchEl.addEventListener('input', function () {
+      state.query = searchEl.value || '';
+      renderList();
+    });
+
+    window.addEventListener('hashchange', route);
+    window.addEventListener('popstate', route);
+
+    fetch('briefs.json', { cache: 'no-cache' })
+      .then(function (r) {
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        return r.json();
+      })
+      .then(function (data) {
+        DATA = data;
+        entries = (data.briefs || []).slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          if (isSynthesis(a) !== isSynthesis(b)) return isSynthesis(a) ? 1 : -1; // 같은 날짜에서는 개별 브리프가 중요도(배열) 순으로 먼저, 오늘의 브리프가 맨 아래
+          return (b.issue || 0) - (a.issue || 0);
+        });
+        if (data.meta) {
+          if (data.meta.updated) updatedEl.textContent = 'Last updated: ' + data.meta.updated;
+          noteEl.textContent = '총 ' + entries.length + '편 · 피드 구독(RSS): ' + (data.meta.feed || 'feed.xml');
+        }
+        buildMonthOptions();
+        renderChips();
+        route();
+      })
+      .catch(function (err) {
+        feedEl.innerHTML = '';
+        emptyEl.hidden = false;
+        emptyEl.textContent = '브리핑 데이터를 불러오지 못했습니다. (' + err.message + ')';
+        countEl.textContent = '';
+      });
+  })();
+  </script>
+</body>
+</html>

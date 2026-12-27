@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jung Gun Cho — Smart Agriculture &amp; Orchard Climate Research</title>
+  <style>
+    :root {
+      --bg: #fafaf8;
+      --surface: #ffffff;
+      --text: #1c242b;
+      --muted: #47525d;
+      --line: #e4e7eb;
+      --accent: #1f4e5f;
+      --accent-soft: #eef4f6;
+      --tag-bg: #f1f4f6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    html { scroll-behavior: smooth; }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 44px 24px 72px;
+    }
+    header {
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 29px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .name-ko {
+      font-size: 0.52em;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 8px;
+      vertical-align: middle;
+      letter-spacing: 0;
+    }
+    .role {
+      font-size: 16px;
+      color: var(--accent);
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .affil {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    button.pill {
+      font-family: inherit;
+      line-height: inherit;
+      cursor: pointer;
+    }
+    .jumpnav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      margin: 0 -24px;
+      padding: 10px 24px;
+      background: rgba(250, 250, 248, 0.94);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .jumpnav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 2px 0;
+      border-bottom: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .jumpnav a:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    section {
+      margin-top: 34px;
+      scroll-margin-top: 56px;
+    }
+    @media (max-width: 640px) {
+      section { scroll-margin-top: 92px; }
+    }
+    h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 14px;
+      font-weight: 700;
+    }
+    .bio {
+      margin: 0;
+      font-size: 15.5px;
+      color: #2c363f;
+    }
+    .bio + .bio { margin-top: 10px; }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .tag {
+      background: var(--tag-bg);
+      color: #36414b;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    ul.list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .item-title {
+      font-weight: 600;
+      font-size: 15px;
+      margin: 0 0 4px;
+      color: var(--text);
+    }
+    .item-meta {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .item-meta + .item-meta {
+      margin-top: 3px;
+    }
+    .item-meta a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .item-meta a:hover {
+      text-decoration: underline;
+    }
+    .pub-cite {
+      white-space: nowrap;
+    }
+    .subhead {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+      margin: 0 0 4px;
+    }
+    .subnote {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .subhead + .list,
+    .subnote + .list {
+      margin-top: 12px;
+    }
+    .list + .subhead {
+      margin-top: 26px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .slot {
+      border: 1px dashed #cfd6dd;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media print {
+      @page { margin: 15mm 16mm; }
+      html, body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .wrap {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+      .jumpnav, .save-cv-btn, footer {
+        display: none !important;
+      }
+      header { padding-bottom: 16px; }
+      h1 { font-size: 24px; }
+      section { margin-top: 22px; }
+      h2 {
+        color: #000;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .item, .item-title, .item-meta, .tag, .badge, .pill {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .item {
+        background: #fff !important;
+        border-color: #bbb;
+        box-shadow: none !important;
+        padding: 10px 12px;
+      }
+      .item-title {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .subhead, .subnote {
+        color: #000 !important;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .list + .subhead { margin-top: 18px; }
+      .badge, .tag {
+        background: none !important;
+        box-shadow: none !important;
+        color: #000 !important;
+      }
+      .badge { border: 1px solid #999; }
+      .tag { padding: 0; }
+      .tags { gap: 4px 14px; }
+      .bio, .item-meta, .affil, .role, .name-ko { color: #000 !important; }
+      a, a:visited {
+        color: #000 !important;
+        text-decoration: none !important;
+      }
+      a[href]::after { content: none !important; }
+      .links .pill {
+        background: #fff !important;
+        border: 1px solid #bbb;
+        color: #000 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Jung Gun Cho <span class="name-ko" lang="ko">조정건</span></h1>
+      <p class="role">Deputy Director &amp; Senior Researcher, Smart Agriculture Team · Rural Development Administration (RDA), Korea</p>
+      <p class="affil">Formerly with the Fruit Research Division, National Institute of Horticultural &amp; Herbal Science</p>
+      <div class="links">
+        <a class="pill" href="https://orcid.org/0000-0002-7276-5702" target="_blank" rel="noopener">ORCID</a>
+        <a class="pill" href="https://scholar.google.com/citations?hl=en&amp;user=CNTUNJ0AAAAJ" target="_blank" rel="noopener">Google Scholar</a>
+        <a class="pill" href="https://www.rda.go.kr/" target="_blank" rel="noopener">RDA (Official)</a>
+        <a class="pill" href="mailto:cho.junggun@gmail.com">cho.junggun@gmail.com</a>
+        <button class="pill save-cv-btn" type="button" onclick="window.print()">Save CV (PDF)</button>
+      </div>
+    </header>
+
+    <nav class="jumpnav" aria-label="Section navigation">
+      <a href="#about">About</a>
+      <a href="#education">Education</a>
+      <a href="#publications">Publications</a>
+      <a href="#books">Books</a>
+      <a href="#patents">Patents</a>
+      <a href="#programs">R&amp;D Programs</a>
+      <a href="#awards">Awards</a>
+      <a href="#certifications">Certifications</a>
+    </nav>
+
+    <section id="about">
+      <h2>About &amp; Research Interests</h2>
+      <p class="bio">I am an agricultural researcher working across smart agriculture and fruit tree research. My research has examined fruit tree phenology and suitable growing regions under climate change, with a particular focus on apple. I have also worked on disaster response in fruit production, smart orchard systems, and sensor-based precision horticulture.</p>
+      <p class="bio">I currently work in RDA&rsquo;s Smart Agriculture Team, where I plan, coordinate, and manage national R&amp;D programs in AI-based crop monitoring, agricultural satellite imagery, and intelligent agricultural robotics.</p>
+      <p class="bio">My long-term research interest is to understand how crops respond to changing environments and to translate that understanding into practical technologies and sustainable agricultural systems.</p>
+      <div class="tags">
+        <span class="tag">Smart Agriculture R&amp;D</span>
+        <span class="tag">Pomology</span>
+        <span class="tag">Smart Orchard Systems</span>
+        <span class="tag">Fruit Tree Phenology</span>
+        <span class="tag">Climate Change Impacts on Fruit Trees</span>
+        <span class="tag">Precision Horticulture</span>
+        <span class="tag">GIS &amp; Spatial Analysis</span>
+      </div>
+    </section>
+
+    <section id="education">
+      <h2>Education</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Doctoral Studies in Horticulture (ABD)</p>
+          <p class="item-meta">Department of Horticulture and Landscape Architecture · Colorado State University, USA</p>
+        </li>
+        <li class="item">
+          <p class="item-title">M.S. in Landscape Architecture</p>
+          <p class="item-meta">Sungkyunkwan University, South Korea</p>
+        </li>
+        <li class="item">
+          <p class="item-title">B.S. in Horticulture</p>
+          <p class="item-meta">Chungnam National University, South Korea</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="publications">
+      <h2>Selected Publications</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Apple phenology occurs earlier across South Korea with higher temperatures and increased precipitation</p>
+          <p class="item-meta">
+            <strong>Jung Gun Cho</strong>, Sunil Kumar, Seung Heui Kim, Jeom Hwa Han, Catherine S. Durso, Patrick H. Martin&nbsp;· <em>International Journal of Biometeorology</em> <span class="pub-cite">65(2), 265–276 (2021) · <a href="https://doi.org/10.1007/s00484-020-02029-1" target="_blank" rel="noopener">DOI</a></span>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Climate regulation of fruit-set, orchard synchrony, and future production in apple agroecosystems across the Republic of Korea</p>
+          <p class="item-meta">
+            Arne Buechling, <strong>Jung Gun Cho</strong>, Jakob Pavlin, et&nbsp;al.&nbsp;· <span class="pub-cite"><em>bioRxiv</em> preprint (2026) · <a href="https://doi.org/10.64898/2026.08.18.745556" target="_blank" rel="noopener">DOI</a></span>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Estimation of Apple Leaf Nitrogen Concentration Using Hyperspectral Imaging-Based Wavelength Selection and Machine Learning</p>
+          <p class="item-meta">
+            Si-Hyeong Jang, Jeomhwa Han, <strong>Junggun Cho</strong>, et&nbsp;al.&nbsp;· <em>Horticulturae</em> <span class="pub-cite">10(1), 35 (2024) · <a href="https://doi.org/10.3390/horticulturae10010035" target="_blank" rel="noopener">DOI</a></span>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Predicting Apple Tree Macronutrients Using Unmanned Aerial Vehicle-Based Hyperspectral Imagery</p>
+          <p class="item-meta">
+            Ye-Seong Kang, Chanseok Ryu, <strong>Jung Gun Cho</strong>, et&nbsp;al.&nbsp;· <em>Drones</em> <span class="pub-cite">8(8), 369 (2024) · <a href="https://doi.org/10.3390/drones8080369" target="_blank" rel="noopener">DOI</a></span>
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Establishment of Optimal Quality Indices and Criteria for Ripening Diagnosis on ‘Hongro’ Apple</p>
+          <p class="item-meta">
+            Seul Ki Lee, <strong>Jung Gun Cho</strong>, Jae Hoon Jeong, Dongyong Lee, Taehwan Shin, Si Hyeong Jang&nbsp;· <em>Journal of Bio-Environment Control</em> <span class="pub-cite">34(1), 27–36 (2025) · <a href="https://doi.org/10.12791/ksbec.2025.34.1.027" target="_blank" rel="noopener">DOI</a></span>
+          </p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="books">
+      <h2>Selected Books &amp; Chapters</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Fruit Science General (3rd ed.), Chapter 13: Climate Change and Agricultural Disasters</p>
+          <p class="item-meta">
+            <span class="badge">Forthcoming (Jan 2027)</span>
+            Book Chapter (Co-author) · Hyangmunsa · ISBN 978-89-7187-281-9 (in Korean)
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Open-Field Smart Agriculture for Food Crops</p>
+          <p class="item-meta">
+            <span class="badge">2023</span>
+            Technical Monograph (Co-author) · Rural Development Administration (RDA), Oct 2023 · ISBN 978-89-480-8019-3 (in Korean)
+          </p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="patents">
+      <h2>Selected Patents</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Real-time integrated imaging system using hyperspectral lidar and camera for building 3D spatial information</p>
+          <p class="item-meta">
+            <span class="badge">Granted Korean Patent</span>
+            Patent No.: KR 10-2650401 · Application No.: 10-2023-0050626
+          </p>
+          <p class="item-meta">Filed: Apr 18, 2023 · Inventors: Jung Gun Cho et al. · Assignee: Rural Development Administration (RDA) &amp; Asia Aero Survey Co., Ltd.</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Temperature gradient type soil thermostat</p>
+          <p class="item-meta">
+            <span class="badge">Granted Korean Patent</span>
+            Patent No.: KR 10-2834832 · Application No.: 10-2021-0178563
+          </p>
+          <p class="item-meta">Filed: Dec 14, 2021 · Inventors: Jung Gun Cho et al. · Assignee: Rural Development Administration (RDA) &amp; Dooyoung Nsys Co., Ltd.</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Apparatus for generating artificial frost</p>
+          <p class="item-meta">
+            <span class="badge">Granted Korean Patent</span>
+            Patent No.: KR 10-2788754 · Application No.: 10-2021-0178558
+          </p>
+          <p class="item-meta">Filed: Dec 14, 2021 · Inventors: Jung Gun Cho et al. · Assignee: Rural Development Administration (RDA) &amp; Dooyoung Nsys Co., Ltd.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="programs">
+      <h2>Selected R&amp;D Program Planning &amp; Research Leadership</h2>
+
+      <h3 class="subhead">National R&amp;D Program Planning</h3>
+      <p class="subnote">Planning and coordination of national agricultural R&amp;D programs, including RDA-led and multi-ministry initiatives. Budget figures are planned totals for the periods shown; annual allocations may change.</p>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Physical AI Core Technologies for Autonomous Open-Field Agriculture</p>
+          <p class="item-meta"><strong>Role:</strong> Multi-Ministry Co-Planner (Ministry of Science and ICT [MSIT] · Ministry of Agriculture, Food and Rural Affairs [MAFRA] · RDA)</p>
+          <p class="item-meta"><span class="badge">2027–2031</span> Planned total: KRW 22.8B (approx. USD 16M)</p>
+        </li>
+        <li class="item">
+          <p class="item-title">AI-Based Crop Monitoring and Diagnosis Platform Development</p>
+          <p class="item-meta"><strong>Role:</strong> Lead Planner (RDA)</p>
+          <p class="item-meta"><span class="badge">2026–2030</span> Planned total: KRW 60.4B (approx. USD 43M)</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Core Technologies for Intelligent Agricultural Robots</p>
+          <p class="item-meta"><strong>Role:</strong> Joint Program Planner (MAFRA · RDA)</p>
+          <p class="item-meta"><span class="badge">2026–2030</span> Planned total: KRW 17.4B (approx. USD 12M)</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Agricultural Satellite Imagery Analytics for Data-Driven Crop Observation</p>
+          <p class="item-meta"><strong>Role:</strong> Lead Planner (RDA)</p>
+          <p class="item-meta"><span class="badge">2026–2030</span> Planned total: KRW 16.0B (approx. USD 11M)</p>
+        </li>
+      </ul>
+
+      <h3 class="subhead">Research Project Leadership</h3>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Image-Based Precision Physiological and Ecological Diagnosis for Apple and Pear Productivity</p>
+          <p class="item-meta"><strong>Role:</strong> Principal Investigator (PI)</p>
+          <p class="item-meta"><span class="badge">2021–2023</span> Total budget: KRW 1.80B (approx. USD 1.3M)</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Climate Change Impact Assessment on Fruit Quality and Productivity (Phase 1)</p>
+          <p class="item-meta"><strong>Role:</strong> Principal Investigator (PI)</p>
+          <p class="item-meta"><span class="badge">2020–2023</span> Total budget: KRW 0.95B (approx. USD 0.7M)</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Phenology and Fruit Quality Changes in Major Fruit Crops</p>
+          <p class="item-meta"><strong>Role:</strong> Principal Investigator (PI)</p>
+          <p class="item-meta"><span class="badge">2019–2023</span> Total budget: KRW 2.11B (approx. USD 1.5M)</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="awards">
+      <h2>Honors &amp; Awards</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Grand Prize for Research (Team), Agricultural Technology Awards</p>
+          <p class="item-meta">
+            <span class="badge">2026</span> Rural Development Administration (RDA), Korea
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Administrator&rsquo;s Award for Knowledge and Information Management</p>
+          <p class="item-meta">
+            <span class="badge">2022</span> Rural Development Administration (RDA), Korea
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Top 100 National R&amp;D Achievements</p>
+          <p class="item-meta">
+            <span class="badge">2020</span> Ministry of Science and ICT (MSIT), Korea · Co-researcher
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Minister&rsquo;s Commendation for Climate Change Response</p>
+          <p class="item-meta">
+            <span class="badge">2019</span> Ministry of Agriculture, Food and Rural Affairs (MAFRA), Korea
+          </p>
+        </li>
+        <li class="item">
+          <p class="item-title">Administrator&rsquo;s Commendation for Agricultural Disaster Response</p>
+          <p class="item-meta">
+            <span class="badge">2019</span> Rural Development Administration (RDA), Korea
+          </p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="certifications">
+      <h2>Selected Professional Certifications</h2>
+      <ul class="list">
+        <li class="item">
+          <p class="item-title">Smart Agriculture Manager</p>
+          <p class="item-meta">National Professional Qualification · Ministry of Agriculture, Food and Rural Affairs · Dec 2025</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Engineer Protected Cultivation</p>
+          <p class="item-meta">Human Resources Development Service of Korea (HRD Korea) · Jun 2026</p>
+        </li>
+        <li class="item">
+          <p class="item-title">Pilot of an Ultra Light Vehicle — Unmanned Multicopter, Class 1</p>
+          <p class="item-meta">Korea Transportation Safety Authority · Jul 2022</p>
+          <p class="item-meta">↳ Instructor Qualification · Jun 2023</p>
+        </li>
+      </ul>
+    </section>
+
+    <footer>
+      <span>Jung Gun Cho · Rural Development Administration</span>
+      <span>Last updated: Dec 2026</span>
+    </footer>
+  </div>
+
+</body>
+</html>

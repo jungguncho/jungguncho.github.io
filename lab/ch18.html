@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>아틀라스 랩 · 18장 트랙터 경로 추종</title>
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#E1E4E8;
+    --ok:#0F7B3E; --warn:#8A5A00; --bad:#B3261E;
+    --c-tr:#0E7C86; --c-ec:#2563EB; --c-sig:#B3261E; --c-ref:#8A9099;
+    --zone:rgba(37,99,235,.07);
+    --c-grid:#E4E7EB; --c-ann:#7C838D; --c-axis:#C9CDD3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:rgb(255 255 255 / .18);
+      --ok:#5FD98A; --warn:#FFC46B; --bad:#FF8A80;
+      --c-tr:#5FC9D6; --c-ec:#7AA9FF; --c-sig:#FF8A80; --c-ref:#8B929C;
+      --zone:rgba(122,169,255,.10);
+      --c-grid:rgba(255,255,255,.10); --c-ann:#9AA1AC; --c-axis:rgba(255,255,255,.28);
+    }
+  }
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:15px; line-height:1.5; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+  h1,h2,h3,p,dl,dd,dt{margin:0}
+  .page{max-width:560px; margin:0 auto; padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+  .card{background:var(--card); border-radius:16px; padding:8px 10px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    min-height:42px; padding:5px 2px 3px; position:sticky; top:0; z-index:20; background:var(--ground);
+  }
+  .topbar h1{font-size:17px; line-height:1.2; letter-spacing:-.02em; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .help-btn{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px; border-radius:999px;
+    background:var(--card); font-size:12px; font-weight:600; line-height:1;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, background .15s ease-out;
+  }
+  .help-btn:active{transform:scale(.96)}
+
+  /* ---- lab layout ---- */
+  .lab{display:block}
+  .lab > * + *{margin-top:5px}
+
+  /* metrics */
+  .metrics-wrap{min-width:0}
+  .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 6px; padding:7px 10px}
+  .m{min-width:0}
+  .m-l{display:block; font-size:10.5px; line-height:1.25; color:var(--quiet); white-space:nowrap; letter-spacing:-.01em}
+  .m-v{display:flex; align-items:baseline; gap:1px; margin-top:1px; font-size:18px; font-weight:700; line-height:1.15; letter-spacing:-.02em; white-space:nowrap}
+  .m-v b{font-weight:700}
+  .m-v i{font-style:normal; font-size:10.5px; font-weight:500; color:var(--quiet); letter-spacing:0; margin-left:1px}
+  .m-s{display:block; margin-top:1px; font-size:9.5px; line-height:1.2; color:var(--quiet); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  /* charts — 모바일에서도 좌우 2열 동시 표시 */
+  .charts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0}
+  .chart{background:var(--card); border-radius:16px; padding:6px 6px 5px; min-width:0}
+  .chart-head{display:flex; flex-direction:column; gap:1px; padding:0 2px 2px; min-width:0}
+  .chart-head h2{font-size:11.5px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .legend{display:flex; align-items:center; flex-wrap:nowrap; gap:1px 5px; font-size:9px; line-height:1.35; color:var(--quiet); min-width:0; overflow:hidden}
+  .lg{display:inline-flex; align-items:center; gap:2.5px; white-space:nowrap}
+  .sw{display:inline-block; width:9px; height:0; border-top:2px solid var(--text); border-radius:2px; flex:none}
+  .sw.dash{border-top-style:dashed}
+  canvas{display:block; width:100%; height:128px}
+  .cap{margin-top:2px; padding:0 2px; font-size:9px; line-height:1.3; color:var(--quiet); min-width:0}
+  .cap span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cap sub{font-size:.8em; line-height:0}
+  .cap b{font-weight:600; color:var(--text)}
+
+  /* scenario chips (2줄 3+2 배치) */
+  .scenario{display:flex; flex-direction:column; gap:5px; padding:7px 10px 8px; min-width:0}
+  .scen-head{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; min-height:14px; padding:0 2px}
+  .scenario-label{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.25}
+  .scen-state{
+    display:none; align-items:center; padding:2px 7px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px var(--c-grid); color:var(--quiet);
+    font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap;
+  }
+  .scenario.custom .scen-state{display:inline-flex}
+  .chips{display:flex; flex-wrap:wrap; gap:6px 6px; min-width:0}
+  .chip{
+    display:inline-flex; align-items:center; gap:4px; flex:none;
+    min-height:32px; padding:5px 10px; border-radius:999px;
+    background:var(--fill); color:var(--text);
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; letter-spacing:-.01em;
+    white-space:nowrap;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .chip:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .chip-i{font-size:13px; line-height:1}
+
+  /* why — 1줄 압축, 탭하면 펼침 */
+  .why{background:var(--card); border-radius:16px; min-width:0}
+  .why-btn{
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:0 8px;
+    width:100%; min-height:44px; padding:0 12px; text-align:left;
+  }
+  .why-k{font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); white-space:nowrap; line-height:1.3}
+  .why-t{font-size:11.5px; line-height:1.45; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .why-more{font-size:11px; font-weight:700; color:var(--quiet); white-space:nowrap}
+  .why.open .why-btn{grid-template-columns:minmax(0,1fr) auto; padding:8px 12px 8px; row-gap:3px}
+  .why.open .why-k{grid-column:1; grid-row:1}
+  .why.open .why-more{grid-column:2; grid-row:1}
+  .why.open .why-t{grid-column:1 / -1; grid-row:2; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+  .why-btn:active .why-more{opacity:.6}
+
+  /* controls */
+  .controls{padding:6px 10px 8px}
+  .controls .sec-h{padding:0 2px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--quiet); line-height:1.3}
+  .seg{
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px;
+    margin:3px 2px 1px; padding:2px; border-radius:999px; background:var(--fill); min-width:0;
+  }
+  .seg-btn{
+    height:30px; border-radius:999px; font-size:12.5px; font-weight:600; line-height:1;
+    color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+  }
+  .seg-btn:active{transform:scale(.97)}
+  .seg-btn[aria-pressed="true"]{background:var(--key); color:var(--on-key)}
+  .seg-btn:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+  .ctl-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:2px}
+  .ctl{min-width:0; padding:0 2px; transition:opacity .15s ease-out}
+  .ctl.dim{opacity:.36; pointer-events:none}
+  .ctl-top{display:flex; justify-content:space-between; align-items:baseline; gap:4px; min-width:0}
+  .ctl label{font-size:12.5px; font-weight:600; white-space:nowrap}
+  .ctl output{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}
+  .ctl output i{font-style:normal; font-weight:500; font-size:10px; color:var(--quiet)}
+  .rng{
+    -webkit-appearance:none; appearance:none; display:block; width:100%; height:36px; margin:0;
+    background:linear-gradient(to right, var(--key) 0, var(--key) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%) center / 100% 5px no-repeat;
+    border-radius:0; cursor:pointer; touch-action:pan-y;
+  }
+  .rng::-webkit-slider-runnable-track{height:5px; background:transparent; border:0}
+  .rng::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:26px; height:26px; margin-top:-10.5px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng::-moz-range-track{height:5px; background:transparent; border:0}
+  .rng::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%;
+    background:var(--key); border:3px solid var(--card); box-shadow:0 1px 4px rgb(0 0 0 / .25);
+  }
+  .rng:focus-visible{outline:2px solid var(--key); outline-offset:2px}
+
+  /* help sheet */
+  .sheet-back{position:fixed; inset:0; z-index:50; background:rgb(0 0 0 / .44); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s ease-out}
+  .sheet-back[hidden]{display:none}
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; max-height:88dvh; background:var(--card);
+    border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -8px 30px rgb(0 0 0 / .20); animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(26px); opacity:.7} to{transform:none; opacity:1}}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px 6px 16px; flex:none}
+  .sheet-head h2{font-size:15px; font-weight:700; letter-spacing:-.01em}
+  .sheet-close{width:36px; height:36px; border-radius:50%; background:var(--fill); font-size:13px; display:flex; align-items:center; justify-content:center; flex:none}
+  .sheet-close:active{opacity:.7}
+  .sheet-body{overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 16px calc(22px + env(safe-area-inset-bottom)); font-size:13.5px; line-height:1.62}
+  .sheet-body .lead{margin-bottom:4px; font-size:12px; line-height:1.5; color:var(--quiet)}
+  .sheet-body h3{margin:18px 0 6px; font-size:13.5px; font-weight:700}
+  .sheet-body h3:first-of-type{margin-top:10px}
+  .sheet-body p.note{margin-top:6px; color:var(--quiet); font-size:12.5px; line-height:1.6}
+  .sheet-body p.note b{color:var(--text); font-weight:600}
+  .formula{
+    padding:8px 4px 6px; font-family:Hahmlet, Georgia, "Times New Roman", serif; font-size:16px;
+    line-height:2.0; text-align:center; overflow-x:auto;
+  }
+  .formula .t{display:inline-block; white-space:nowrap; margin:0 3px}
+  .formula i{font-style:italic}
+  .formula sub,.formula sup{font-size:.6em; line-height:1}
+  .formula sub{vertical-align:-.22em}
+  .formula sup{vertical-align:.55em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin-left:3px; vertical-align:middle}
+  .frac .num{border-bottom:1.2px solid currentColor; padding:0 3px}
+  .frac .den{padding:0 3px}
+  .tbl{width:100%; border-collapse:collapse; margin:6px 0 2px; font-size:12px; line-height:1.45}
+  .tbl th,.tbl td{padding:4px 5px; border-bottom:1px solid var(--c-grid); text-align:left; vertical-align:top}
+  .tbl th{font-weight:700; color:var(--quiet); font-size:11px; white-space:nowrap}
+  .tbl td:last-child,.tbl th:last-child{text-align:right; white-space:nowrap}
+  .params{margin:6px 0 0; padding-left:16px; font-size:12.5px; line-height:1.6; color:var(--quiet)}
+  .params li{margin:3px 0}
+  .params b{color:var(--text); font-weight:600}
+  .foot{margin-top:18px; padding-top:12px; border-top:1px solid var(--c-grid); font-size:11.5px; line-height:1.55; color:var(--quiet)}
+
+  /* ---- wide-ish (tablet / unfolded) ---- */
+  @media (min-width: 600px) and (max-width: 859px){
+    canvas{height:210px}
+  }
+  @media (max-width: 379px){
+    .m-l{font-size:9.5px}
+    .chip{font-size:11px; padding:4px 7px; gap:3px}
+    .chip-i{font-size:12px}
+    .chips{gap:5px}
+    .seg-btn{font-size:11.5px}
+  }
+  @media (max-width: 339px){
+    .m-l{font-size:8.6px}
+    .legend{font-size:8px; gap:1px 4px}
+    .cap{font-size:8.5px}
+    .chart-head h2{font-size:11px}
+  }
+  /* 작은 세로 화면(예: 360x640)도 한 화면에 들어오게 */
+  @media (max-width: 859px) and (max-height: 700px){
+    .topbar{min-height:38px; padding:3px 2px 2px}
+    .lab > * + *{margin-top:4px}
+    canvas{height:104px}
+    .why-t{line-height:1.38}
+    .why-btn{min-height:40px}
+    .rng{height:33px}
+    .chip{min-height:28px; padding:3px 8px}
+    .scenario{padding:5px 10px 6px; gap:4px}
+    .chips{gap:4px 6px}
+    .seg-btn{height:27px}
+  }
+  @media (min-width: 860px){
+    .page{max-width:1120px; padding:0 24px 36px}
+    .topbar{position:static; min-height:0; padding:22px 2px 14px}
+    .topbar h1{font-size:24px}
+    .help-btn{height:40px; padding:0 15px; font-size:13px}
+    .lab{display:grid; grid-template-columns:minmax(0,1fr) 368px; grid-template-areas:"metrics metrics" "charts scenario" "charts why" "charts controls"; gap:10px 18px; align-items:start}
+    .lab > * + *{margin-top:0}
+    .metrics-wrap{grid-area:metrics}
+    .metrics{padding:12px 16px; border-radius:20px; gap:4px 10px}
+    .m-l{font-size:12px}
+    .m-v{font-size:26px}
+    .m-v i{font-size:12.5px}
+    .m-s{font-size:12px; margin-top:2px}
+    .charts{grid-area:charts; grid-template-columns:minmax(0,1fr); gap:10px}
+    .chart{border-radius:20px; padding:12px 12px 8px}
+    .chart-head{flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:0 2px 4px}
+    .chart-head h2{font-size:13.5px; letter-spacing:.01em; white-space:normal; overflow:visible}
+    .legend{flex-wrap:wrap; gap:2px 10px; font-size:11px; overflow:visible}
+    .sw{width:14px; border-top-width:2.5px}
+    canvas{height:235px}
+    .cap{margin-top:2px; padding:0 2px; font-size:11.5px; line-height:1.45}
+    .cap span{display:inline; white-space:normal; overflow:visible; text-overflow:clip}
+    .cap span + span::before{content:" · "}
+    .scenario{grid-area:scenario; gap:7px; border-radius:20px; padding:10px 14px}
+    .scenario-label{font-size:12.5px}
+    .scen-state{font-size:11px; padding:3px 9px}
+    .chips{gap:7px}
+    .chip{min-height:36px; padding:6px 12px; font-size:13px}
+    .chip-i{font-size:14px}
+    .why{grid-area:why; border-radius:20px}
+    .why-btn{display:block; min-height:0; padding:10px 14px; gap:0; cursor:default}
+    .why-k{font-size:11.5px}
+    .why-t{display:block; margin-top:4px; font-size:13px; line-height:1.6; white-space:normal; overflow:visible; text-overflow:clip; text-wrap:pretty}
+    .why-more{display:none}
+    .why.open .why-btn{display:block; padding:10px 14px}
+    .why.open .why-t{font-size:13px; line-height:1.6}
+    .controls{grid-area:controls; border-radius:20px; padding:12px 14px}
+    .controls .sec-h{font-size:12.5px; padding:0 2px}
+    .seg{margin:5px 2px 3px}
+    .seg-btn{height:34px; font-size:13px}
+    .ctl-grid{grid-template-columns:minmax(0,1fr); gap:0; margin-top:2px}
+    .ctl{padding:2px 2px 0}
+    .ctl label{font-size:13.5px}
+    .ctl output{font-size:13px}
+    .ctl output i{font-size:11.5px}
+    .rng{height:38px}
+    .rng::-webkit-slider-thumb{width:28px; height:28px; margin-top:-11.5px}
+    .sheet-back{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:84vh}
+  }
+  /* ---------- site nav: 아틀라스 랩 목록으로 ---------- */
+  .back-link{
+    flex:none; display:inline-flex; align-items:center; gap:3px; height:34px; padding:0 11px 0 8px;
+    border-radius:999px; background:var(--card); color:var(--quiet); text-decoration:none; white-space:nowrap;
+    font-size:12px; font-weight:600; line-height:1; letter-spacing:-.01em;
+    box-shadow:inset 0 0 0 1px var(--c-grid);
+    transition:transform .12s ease-out, color .15s ease-out;
+  }
+  .back-link:hover{color:var(--text)}
+  .back-link:active{transform:scale(.96)}
+  .back-link .bl-arrow{font-size:13px; line-height:1}
+  @media (min-width: 860px){
+    .back-link{height:40px; padding:0 15px 0 11px; font-size:13px}
+  }
+  @media (max-width: 430px){
+    .topbar{gap:4px}
+    .back-link{padding:0 9px 0 6px}
+    .help-btn{padding:0 8px; gap:2px}
+    .topbar h1{font-size:clamp(12px, calc(7.3vw - 13.5px), 17px)}
+  }
+  @media (max-width: 380px){
+    .back-link{padding:0 8px 0 6px; gap:2px}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <a class="back-link" href="./index.html" aria-label="아틀라스 랩 목록"><span class="bl-arrow" aria-hidden="true">←</span> 랩 목록</a>
+    <h1>🚜 18장 트랙터 경로 추종</h1>
+    <button type="button" class="help-btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpSheet">📖 수식·해설</button>
+  </header>
+
+  <div class="lab">
+    <div class="metrics-wrap">
+      <section class="metrics card" aria-label="경로 추종 핵심 지표">
+        <div class="m">
+          <span class="m-l">횡오차 RMSE</span>
+          <span class="m-v"><b id="mRmse">2.2</b><i>cm</i></span>
+          <span class="m-s" id="mRmseSub">AB 0–85 m</span>
+        </div>
+        <div class="m">
+          <span class="m-l">최대 이탈</span>
+          <span class="m-v"><b id="mMax">10.0</b><i>cm</i></span>
+          <span class="m-s" id="mMaxSub">초기 e₀ 포함</span>
+        </div>
+        <div class="m">
+          <span class="m-l">작업 겹침률</span>
+          <span class="m-v"><b id="mOv">0.14</b><i>%</i></span>
+          <span class="m-s" id="mOvSub">누락 0.23%</span>
+        </div>
+        <div class="m">
+          <span class="m-l">작업능률</span>
+          <span class="m-v"><b id="mCap">5.72</b><i>ha/h</i></span>
+          <span class="m-s" id="mCapSub">선회 포함·η 0.89</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="그래프">
+      <div class="chart" id="panePlan">
+        <div class="chart-head">
+          <h2>AB 선·헤드랜드 U-turn</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-ref)"></span>경로</span>
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-tr)"></span>궤적</span>
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-ann)"></span>밭머리</span>
+          </div>
+        </div>
+        <canvas id="c1" role="img" aria-label="AB 선 끝과 헤드랜드 U-turn 평면도. 점선이 참조 경로, 실선이 차량 궤적이며 횡방향 이탈을 과장해 표시합니다."></canvas>
+        <p class="cap">
+          <span id="cap1a">U-turn R 4.0 m · 선회 28 cm</span>
+          <span id="cap1b">이탈 과장 ×8</span>
+        </p>
+      </div>
+
+      <div class="chart" id="paneErr">
+        <div class="chart-head">
+          <h2>횡오차 e_ct · 100 m</h2>
+          <div class="legend" aria-label="범례">
+            <span class="lg"><span class="sw" style="border-top-color:var(--c-ec)"></span>e_ct</span>
+            <span class="lg"><span class="sw dash" style="border-top-color:var(--c-sig)"></span>±σ</span>
+          </div>
+        </div>
+        <canvas id="c2" role="img" aria-label="AB 직진 100 m 동안의 횡오차 e_ct 추종 곡선(cm). 0이 기준선이고 오른쪽 이탈이 양수입니다. 오른쪽 끝 15 m는 선회 준비 구간 음영입니다."></canvas>
+        <p class="cap">
+          <span id="cap2a">RMSE 2.2 · 최대 10.0 cm</span>
+          <span id="cap2b">100 m = 45 s @8 km/h</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="scenario card" id="scenBox" aria-label="시나리오">
+      <div class="scen-head">
+        <span class="scenario-label" id="scenarioLabel">시나리오</span>
+        <span class="scen-state" id="scenState">직접 설정</span>
+      </div>
+      <div class="chips" role="group" aria-labelledby="scenarioLabel">
+        <button type="button" class="chip" data-preset="normal" aria-pressed="true"><span class="chip-i" aria-hidden="true">🎯</span><span>정상 RTK 추종</span></button>
+        <button type="button" class="chip" data-preset="shade" aria-pressed="false"><span class="chip-i" aria-hidden="true">🌳</span><span>과수원 음영</span></button>
+        <button type="button" class="chip" data-preset="osc" aria-pressed="false"><span class="chip-i" aria-hidden="true">📉</span><span>Ld 과소·발진</span></button>
+        <button type="button" class="chip" data-preset="fast" aria-pressed="false"><span class="chip-i" aria-hidden="true">💨</span><span>고속 주행 이탈</span></button>
+        <button type="button" class="chip" data-preset="stanley" aria-pressed="false"><span class="chip-i" aria-hidden="true">🧭</span><span>Stanley 정밀</span></button>
+      </div>
+    </section>
+
+    <section class="why" id="whyBox" aria-label="해설">
+      <button type="button" class="why-btn" id="whyToggle" aria-expanded="false" aria-controls="whyText">
+        <span class="why-k">18장 해설</span>
+        <span class="why-t" id="whyText" aria-live="polite">—</span>
+        <span class="why-more" id="whyMore">더보기 ▾</span>
+      </button>
+    </section>
+
+    <section class="card controls" aria-label="조절">
+      <h2 class="sec-h">조절</h2>
+      <div class="seg" role="group" aria-label="제어기 선택">
+        <button type="button" class="seg-btn" data-ctrl="pp" aria-pressed="true">Pure Pursuit</button>
+        <button type="button" class="seg-btn" data-ctrl="st" aria-pressed="false">Stanley</button>
+      </div>
+      <div class="ctl-grid">
+        <div class="ctl" id="ctlLd">
+          <div class="ctl-top">
+            <label for="ld">전방주시거리 Ld</label>
+            <output id="ldOut" for="ld"></output>
+          </div>
+          <input class="rng" id="ld" type="range" min="1" max="12" step="0.5" value="4" aria-label="전방주시거리 Ld, 미터 (Pure Pursuit)">
+        </div>
+
+        <div class="ctl dim" id="ctlK">
+          <div class="ctl-top">
+            <label for="kk">제어이득 k</label>
+            <output id="kkOut" for="kk"></output>
+          </div>
+          <input class="rng" id="kk" type="range" min="0.1" max="3" step="0.1" value="1" aria-label="Stanley 제어이득 k, 초의 역수">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="v">주행속도 v</label>
+            <output id="vOut" for="v"></output>
+          </div>
+          <input class="rng" id="v" type="range" min="2" max="16" step="0.5" value="8" aria-label="주행속도, 시간당 킬로미터">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="sig">GNSS 노이즈 σ</label>
+            <output id="sigOut" for="sig"></output>
+          </div>
+          <input class="rng" id="sig" type="range" min="0" max="10" step="0.5" value="1.5" aria-label="GNSS 위치 노이즈 표준편차, 센티미터">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="e0">초기 이탈 e₀</label>
+            <output id="e0Out" for="e0"></output>
+          </div>
+          <input class="rng" id="e0" type="range" min="0" max="30" step="1" value="10" aria-label="초기 횡방향 이탈 오프셋, 센티미터 (오른쪽 +)">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-top">
+            <label for="ww">작업폭 W</label>
+            <output id="wwOut" for="ww"></output>
+          </div>
+          <input class="rng" id="ww" type="range" min="4" max="12" step="0.5" value="8" aria-label="작업폭, 미터">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-back" id="helpSheet" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet-head">
+        <h2 id="helpTitle">아틀라스 랩 · 수식·근거</h2>
+        <button type="button" class="sheet-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">아틀라스 랩 18장 — 스마트농업 아틀라스 18장 18.2.6절(Pure Pursuit·Stanley 경로 추종), 심화 18-B(운동학 자전거 모델·추종 기하·오차 전파), 심화 18-C(피복 경로·헤드랜드 선회·현장효율·작업능률)를 실습용 가정으로 손조종합니다. 화면의 모든 숫자는 아래 식과 슬라이더 값으로 계산한 시뮬레이션 값이며 실측이 아닙니다.</p>
+
+        <h3>1. 운동학 자전거 모델 — 18.2.6절 · 심화 18-B §1</h3>
+        <div class="formula" role="img" aria-label="x 점 = v cos psi, y 점 = v sin psi, psi 점 = (v 나누기 L) tan delta; R min = L 나누기 tan delta max = 2.5 나누기 tan 35도 = 3.57 m">
+          <span class="t"><i>ẋ</i> = <i>v</i> cos <i>ψ</i>&nbsp;&nbsp;&nbsp;<i>ẏ</i> = <i>v</i> sin <i>ψ</i>&nbsp;&nbsp;&nbsp;<i>ψ̇</i> = <span class="frac"><span class="num"><i>v</i></span><span class="den"><i>L</i></span></span> tan <i>δ</i></span><br>
+          <span class="t"><i>R</i><sub>min</sub> = <span class="frac"><span class="num"><i>L</i></span><span class="den">tan <i>δ</i><sub>max</sub></span></span> = <span class="frac"><span class="num">2.5</span><span class="den">tan 35°</span></span> = 3.57 m</span>
+        </div>
+        <p class="note"><b>18-B 계산 예 그대로</b>: L = 2.5 m, δ<sub>max</sub> = 35° → R<sub>min</sub> = 2.5/0.700 = 3.57 m. 이 랩은 뒤축(rear axle) 기준 자전거 모델을 10 Hz 닫힌 루프로 계산(적분 0.01 s)합니다. 조향각은 ±35°로 포화되고, 조향 액추에이터는 1차 지연 τ = 0.2 s(가정)를 가집니다.</p>
+
+        <h3>2. Pure Pursuit — 18.2.6절 · 심화 18-B §2</h3>
+        <div class="formula" role="img" aria-label="kappa = 2 sin alpha 나누기 L d; delta = arctan(kappa L) = arctan(2 L sin alpha 나누기 L d)">
+          <span class="t"><i>κ</i> = <span class="frac"><span class="num">2 sin <i>α</i></span><span class="den"><i>L</i><sub>d</sub></span></span>&nbsp;&nbsp;&nbsp;&nbsp;<i>δ</i> = arctan(<i>κ L</i>) = arctan<span style="vertical-align:middle"><span class="frac"><span class="num">2 <i>L</i> sin <i>α</i></span><span class="den"><i>L</i><sub>d</sub></span></span></span></span>
+        </div>
+        <p class="note"><i>α</i>는 차량 헤딩에서 경로 위 전방주시점(호길이 s + L<sub>d</sub>)을 바라보는 각이고, L<sub>d</sub>는 뒤축에서 그 점까지의 거리입니다. <b>18-B 계산 예</b>: α = 10°·Ld = 6 m → κ = 0.0579 m⁻¹(R 17.3 m)·δ = arctan(0.0579×2.5) = 8.23°; Ld = 3 m → κ = 0.1158 m⁻¹·δ = 16.1°. L<sub>d</sub>가 짧으면 바짝 따라가지만 조향이 떨리고, 길면 부드럽지만 곡선에서 안쪽을 깎습니다(18.2.6절).</p>
+
+        <h3>3. Stanley — 18.2.6절 · 심화 18-B §3</h3>
+        <div class="formula" role="img" aria-label="delta = psi e + arctan(k e ct 나누기 v)">
+          <span class="t"><i>δ</i> = <i>ψ</i><sub>e</sub> + arctan<span style="vertical-align:middle"><span class="frac"><span class="num"><i>k</i> <i>e</i><sub>ct</sub></span><span class="den"><i>v</i></span></span></span></span>
+        </div>
+        <p class="note"><i>e</i><sub>ct</sub>는 <b>앞축(front axle)</b>이 경로 오른쪽으로 벗어난 거리(오른쪽 +), ψ<sub>e</sub> = 경로 접선 방향 − 차량 헤딩(rad)입니다. <b>18-B 계산 예</b>: e = 0.2 m, ψ<sub>e</sub> = 2° = 0.0349 rad, v = 2 m/s, k = 1 → δ = 0.0349 + arctan(0.1) = 0.1346 rad = 7.71°. 저속에서는 e<sub>ct</sub> 항이, 고속에서는 ψ<sub>e</sub> 항이 상대적으로 커집니다. Pure Pursuit의 e<sub>ct</sub>는 뒤축 기준이므로 두 제어기의 횡오차 지표는 기준점이 2.5 m 다릅니다.</p>
+
+        <h3>4. 측위 오차와 오차 전파 — 18.2.2절 · 심화 18-B §4</h3>
+        <div class="formula" role="img" aria-label="e psi 근사 d tan delta psi; e RSS = 루트(시그마 e i 제곱)">
+          <span class="t"><i>e</i><sub>ψ</sub> ≈ <i>d</i> tan <i>δψ</i> ≈ <i>d</i>·<i>δψ</i>&nbsp;&nbsp;&nbsp;&nbsp;<i>e</i><sub>RSS</sub> = √(Σ <i>e</i><sub><i>i</i></sub><sup>2</sup>)</span>
+        </div>
+        <p class="note"><b>18-B</b>: 헤딩 오차 0.5°면 50 m에서 0.44 m, 0.1°면 8.7 cm. 독립 오차 합성 예: RTK 2.5 cm + 모델·슬립 5 cm + 정상상태 3 cm → √(2.5²+5²+3²) = 6.3 cm, 헤딩 오차 0.1°(8.7 cm)를 더하면 √(6.3²+8.7²) = 10.8 cm. 이 랩의 GNSS 노이즈 σ는 위치(x·y)에 더하는 가우스 잡음이며, 상관시간 2 s의 AR(1) 과정 n<sub>k+1</sub> = ρ n<sub>k</sub> + √(1−ρ²)·σ·w<sub>k</sub> (ρ = e<sup>−0.1/2</sup>, 시드 고정, 10 Hz 갱신)으로 가정했습니다. σ 8~10 cm는 과수원 수관 아래 RTK 음영·멀티패스를 흉내 낸 값입니다.</p>
+
+        <h3>5. 헤드랜드 U-turn과 선회 시간 — 18.2.5절 · 심화 18-C §3</h3>
+        <div class="formula" role="img" aria-label="반원 U-turn 반지름 R = W 나누기 2 (W 가 2 R min 이상일 때); L turn = 파이 R; W 가 2 R min 보다 작으면 반원 반지름이 R min 보다 작아 조향 포화로 이탈">
+          <span class="t"><i>R</i> = <i>W</i>/2&nbsp;&nbsp;(<i>W</i> ≥ 2<i>R</i><sub>min</sub>)&nbsp;&nbsp;&nbsp;&nbsp;<i>L</i><sub>turn</sub> = π<i>R</i></span><br>
+          <span class="t"><i>W</i> &lt; 2<i>R</i><sub>min</sub> → <i>R</i> &lt; <i>R</i><sub>min</sub> → 조향 포화·선회 이탈</span>
+        </div>
+        <p class="note">참조 경로는 AB선 끝 (100 m, 0)에서 반지름 R = W/2인 반원으로 다음 AB선 (100 m, W)에 들어가는 U-turn입니다. <b>18-C</b>: R<sub>min</sub> = 2.5/tan35° = 3.57 m이므로 U-turn은 폭 2R<sub>min</sub> + 작업기 여유가 필요합니다(예: 2×3.57 + 2 = 9.1 m). W &lt; 2R<sub>min</sub> ≈ 7.14 m이면 반원 반지름이 R<sub>min</sub>보다 작아 최대 조향각 35°로는 그 반원을 따라갈 수 없고 선회 이탈이 커집니다 — 18-C가 Ω-turn(원호+직선)을 따로 다루는 이유입니다. 선회 시간 T<sub>turn</sub>은 시뮬레이션에서 차량의 경로 진행이 U-turn 끝에 도달할 때까지 걸린 시간입니다.</p>
+
+        <h3>6. 작업폭·겹침률·현장효율·작업능률 — 심화 18-C §1–2 · 18.4절</h3>
+        <div class="formula" role="img" aria-label="w e = w(1 − o); L = A 나누기 w e; T run = L 나누기 v; eta f = T run 나누기 T total; C a = w v 나누기 10; C e = C a eta f">
+          <span class="t"><i>w</i><sub>e</sub> = <i>w</i>(1 − <i>o</i>)&nbsp;&nbsp;&nbsp;<i>L</i> = <i>A</i>/<i>w</i><sub>e</sub>&nbsp;&nbsp;&nbsp;<i>T</i><sub>run</sub> = <i>L</i>/<i>v</i>&nbsp;&nbsp;&nbsp;<i>η</i><sub>f</sub> = <i>T</i><sub>run</sub>/<i>T</i><sub>total</sub></span><br>
+          <span class="t"><i>C</i><sub>a</sub> = <i>w v</i>/10&nbsp;&nbsp;(ha/h, w m, v km/h)&nbsp;&nbsp;&nbsp;<i>C</i><sub>e</sub> = <i>C</i><sub>a</sub>·<i>η</i><sub>f</sub></span>
+        </div>
+        <p class="note"><b>18-C 정의 그대로</b>입니다. 이 랩의 가정: 포장 A = 100 m × 60 m = 0.6 ha, 패스 수 n = ceil(60/W), T<sub>total</sub> = T<sub>run</sub> + (n−1)·T<sub>turn</sub>, 보충·이동 시간과 18-C의 별도 헤드랜드 주행은 제외. o(겹침률)는 1패스와 U-turn 뒤 2패스의 실제 스웨스 중심 간격을 같은 횡좌표 x에서 비교해 <b>o = mean(max(0, W − |y₂ − y₁|))/W × 100</b>으로 계산하며, 추종 오차가 만든 실측 겹침입니다(18-C 예시의 설계 겹침 5%와는 다름). 누락은 mean(max(0, |y₂ − y₁| − W))/W × 100.</p>
+        <p class="note"><b>18-C 예시 검산(일치)</b>: A = 10 ha, w = 6 m, o = 5% → w<sub>e</sub> = 5.7 m, L = 17,544 m, v = 1.5 m/s → T<sub>run</sub> = 11,696 s = 3.25 h; 통과 250/5.7 ≈ 43.9 → 44회, 선회 43회×15 s = 645 s = 0.18 h; 헤드랜드 2×400 m = 800 m → 533 s = 0.15 h; 보충 0.2 h → T<sub>total</sub> ≈ 3.78 h, η<sub>f</sub> = 3.25/3.78 = 0.86, C<sub>e</sub> = 6×5.4/10 × 0.86 = 2.79 ha/h. o를 5→10%로 늘리면 L은 5.7/5.4 = 1.056 → 약 5.6% 증가.</p>
+
+        <h3>7. 시나리오 · 고정 상수 · 실습 가정</h3>
+        <ul class="params">
+          <li><b>정상 RTK 추종</b>: Pure Pursuit · Ld 4 m · v 8 km/h · σ 1.5 cm · e₀ 10 cm · W 8 m</li>
+          <li><b>과수원 음영</b>: Pure Pursuit · Ld 4 m · v 6 km/h · σ 10 cm · e₀ 10 cm · W 8 m</li>
+          <li><b>Ld 과소·발진</b>: Pure Pursuit · Ld 1 m · v 13 km/h · σ 2.5 cm · e₀ 20 cm · W 8 m</li>
+          <li><b>고속 주행 이탈</b>: Pure Pursuit · Ld 4 m · v 16 km/h · σ 4 cm · e₀ 30 cm · W 6 m — W 6 m &lt; 2R<sub>min</sub> 7.14 m</li>
+          <li><b>Stanley 정밀</b>: Stanley · k 1.0 s⁻¹ · v 6 km/h · σ 1.5 cm · e₀ 10 cm · W 8 m</li>
+          <li><b>고정 상수</b>: L 2.5 m · δ<sub>max</sub> 35° · R<sub>min</sub> 3.57 m · τ 0.2 s · 제어 10 Hz · 적분 0.01 s · 노이즈 상관 2 s · AB선 100 m · 포장 폭 60 m(0.6 ha) · 초기 헤딩 오차 0 · 보충/이동 시간 없음</li>
+          <li><b>기본 W = 8 m</b>: W ≥ 2R<sub>min</sub>(7.14 m)을 만족해 반원 U-turn이 가능한 실습 기본값입니다(18-C 설계 예시의 w 6 m는 W 슬라이더로 확인).</li>
+          <li><b>지표 정의</b>: 횡오차 RMSE·최대 이탈은 1패스 AB 직진 0~85 m(선회 진입 전 15 m 제외, 초기 e₀ 과도 포함)에서 측정하며, 제어 기준점은 Pure Pursuit 뒤축·Stanley 앞축입니다. 선회 최대 이탈은 U-turn 구간의 최대 |e<sub>ct</sub>|입니다. 왼쪽 차트의 궤적은 횡방향 이탈을 ×8로 과장해 그리되, 표시된 반원 반지름의 0.88배에서 부드럽게 포화시켜 큰 이탈에서도 곡선이 자기교차하지 않게 했습니다(기하적 정확도는 실제 좌표 기준).</li>
+        </ul>
+
+        <h3>8. 원고 대조 메모 — 확인한 수치</h3>
+        <ul class="params">
+          <li><b>재계산 일치</b>: 18-B §1 R<sub>min</sub> 3.57 m; §2 κ 0.0579 m⁻¹·R 17.3 m·δ 8.23°(α 10°, Ld 6 m), κ 0.1158·R 8.6 m·δ 16.1°(Ld 3 m); §3 Stanley 0.1346 rad = 7.71°; §4 0.5°→0.44 m(50 m), 0.1°→8.7 cm, RSS 6.3 cm → 10.8 cm; 18-C w<sub>e</sub> 5.7 m, L 17,544 m, T<sub>run</sub> 11,696 s = 3.25 h, 44회·43선회 645 s, 헤드랜드 533 s, T<sub>total</sub> 3.78 h, η<sub>f</sub> 0.86, C<sub>e</sub> 2.79 ha/h, U-turn 헤드랜드 9.1 m; 18.2.6절·표 18-11의 Wang et al. 평균 4.16 cm·최대 9.82 cm, Jiang &amp; Ahamed 11.4~15.5 cm, RTK+INS ≤3 cm·0.6°·1°, Qu et al. 추적 오차 20% 감소 — 모두 원문과 일치합니다.</li>
+          <li><b>수식 위치</b>: 브리프가 18.3절로 지목한 작업폭·겹침률·유효포장작업능률·선회 시간 수식은 실제로는 18.6절 심화 18-C §1–3과 18.4절(작업능률 기본 식·표 18-23)에 있습니다. 18.3절에는 18.3.5절 작업 품질 모니터링의 "작업 폭·겹침" 언급만 있고 수식은 없습니다.</li>
+          <li><b>표기 주의(오류 아님)</b>: 18.2.6절 "Jiang &amp; Ahamed(2023)의 … 선회 구간 위치 RMSE 11.4~15.5 cm"는 18.2.4절의 콘크리트 좌·우회전 11.6·12.0, 잔디 12.6·15.5, 시설 과수원 13.8·11.4 cm의 전체 범위를 요약한 것입니다. 18-C의 "헤드랜드 2회×400 m"는 필지 400 m 변을 2회 주행한 800 m입니다(533 s = 0.15 h와 일치).</li>
+          <li><b>참고(18-A, 랩 범위 밖)</b>: 18-A의 “내리막+젖은 흙은 평지 마른 흙보다 약 1.7배 긴 감지거리”는 정지거리 비율(2.81/1.62 = 1.73)과는 맞지만, 감지 지연(0.2 s)과 20% 여유를 포함한 값(3.37→4.0 m 대 2.18→2.6 m)으로는 1.54~1.55배입니다 — “정지거리 약 1.7배(감지거리 약 1.5배)”로 다듬으면 정확합니다.</li>
+          <li><b>랩의 가정</b>: 18-C 예시 속도 1.5 m/s(5.4 km/h)와 이 랩 기본 8 km/h가 다르므로 작업능률 절대값을 18-C 예시(2.79 ha/h)와 직접 비교하지 않습니다. 겹침률 o·선회 시간 T<sub>turn</sub>·노이즈 σ 결과는 시뮬레이션 값입니다.</li>
+        </ul>
+
+        <footer class="foot">
+          출처: 스마트농업 아틀라스 18장 — 18.2절(18.2.2·18.2.4·18.2.5·18.2.6절·표 18-6~18-11), 18.4절(작업능률·표 18-23), 18.6절 심화 18-B·18-C. 원논문: Qu et al.(2024a); Wu et al.(2025); Wang et al.(2024a); Jiang &amp; Ahamed(2023); Liu &amp; Nguyen(2024); Mier et al.(2023, 2024); Pourreau et al.(2023); Soitinaho et al.(2024). 랩의 포장·제어 주기·지연·노이즈 가정은 실습용입니다.
+        </footer>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 상수 (18-B·18-C 문헌값 + 실습 가정) ---------- */
+  var LWB = 2.5;
+  var DMAX = 35 * Math.PI / 180;
+  var RMIN = LWB / Math.tan(DMAX);      /* 3.57 m */
+  var LF = 100;                          /* AB 선 길이 m */
+  var WF = 60;                           /* 포장 폭 m (A = 0.6 ha) */
+  var DS = 0.05;                         /* 경로 샘플 간격 m */
+  var DT_CTRL = 0.1;                     /* 10 Hz */
+  var DT = 0.01;
+  var NSUB = 10;
+  var TAU = 0.2;                         /* 조향 1차 지연 s (가정) */
+  var AR_TAU = 2.0;                      /* GNSS 노이즈 상관시간 s */
+  var RHO = Math.exp(-DT_CTRL / AR_TAU);
+  var INN = Math.sqrt(1 - RHO * RHO);
+  var SEED = 20261225;
+  var A_HA = LF * WF / 10000;            /* 0.6 ha */
+  var MAXSTEP = 6000;
+
+  /* ---------- 결정론적 난수 (mulberry32 + Box–Muller) ---------- */
+  function makeRng(seed){
+    var s = seed >>> 0, hasCache = false, cache = 0;
+    function u(){
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+      var x = Math.imul(t ^ (t >>> 7), t | 61) >>> 0;
+      var full = t + x;
+      var v = ((full >>> 0) ^ t) >>> 0;
+      var hi = full >= 4294967296 ? 1 : 0;
+      return ((v ^ ((hi << 18) | (v >>> 14))) >>> 0) / 4294967296;
+    }
+    return function g(){
+      if (hasCache){ hasCache = false; return cache; }
+      var u1, u2;
+      do { u1 = u(); u2 = u(); } while (u1 <= 1e-12);
+      var r = Math.sqrt(-2 * Math.log(u1));
+      cache = r * Math.sin(2 * Math.PI * u2);
+      hasCache = true;
+      return r * Math.cos(2 * Math.PI * u2);
+    };
+  }
+
+  /* ---------- 참조 경로: AB선1 → 반원 U-turn(R=W/2) → AB선2 ---------- */
+  function makePath(W){
+    var R = W / 2;
+    var xs = [], ys = [], ths = [], ss = [];
+    var n1 = Math.round(LF / DS), i, phi;
+    for (i = 0; i <= n1; i++){ xs.push(i * DS); ys.push(0); ths.push(0); ss.push(i * DS); }
+    var s0 = n1 * DS;
+    var nA = Math.max(8, Math.round(R * Math.PI / DS));
+    for (i = 1; i <= nA; i++){
+      phi = Math.PI * i / nA;
+      xs.push(LF + R * Math.sin(phi));
+      ys.push(R - R * Math.cos(phi));
+      ths.push(phi);
+      ss.push(s0 + R * phi);
+    }
+    var s1 = s0 + R * Math.PI;
+    var n2 = Math.round(LF / DS);
+    for (i = 1; i <= n2; i++){
+      xs.push(LF - i * DS); ys.push(W); ths.push(Math.PI); ss.push(s1 + i * DS);
+    }
+    return {xs: xs, ys: ys, ths: ths, ss: ss, n: xs.length,
+            Stot: ss[ss.length - 1], Lturn: (s1 + DS) - LF, R: R,
+            iTurn0: n1, iTurn1: n1 + nA};
+  }
+
+  function wrap(a){
+    while (a > Math.PI) a -= 2 * Math.PI;
+    while (a < -Math.PI) a += 2 * Math.PI;
+    return a;
+  }
+
+  function nearest(ps, x, y, i0, adv){
+    var lo = Math.max(0, i0 - 80), hi = Math.min(ps.n - 1, i0 + adv);
+    var best = lo, bd = Infinity, i, dx, dy, d;
+    for (i = lo; i <= hi; i++){
+      dx = ps.xs[i] - x; dy = ps.ys[i] - y;
+      d = dx * dx + dy * dy;
+      if (d < bd){ bd = d; best = i; }
+    }
+    return best;
+  }
+
+  /* ---------- 시뮬레이션 ---------- */
+  function simulate(st){
+    var ps = makePath(st.W);
+    var v = st.v / 3.6;
+    var sig = st.sig / 100;
+    var adv = Math.max(60, Math.ceil(2.0 * v * DT_CTRL / DS) + 6);
+    var rng = makeRng(SEED);
+    var nsx = 0, nsy = 0;
+    var x = 0, y = -st.e0 / 100, th = 0, delta = 0;   /* e0>0: 오른쪽 이탈(y<0) */
+    var idx = 0, t = 0, step = 0;
+    var rT = [], rSd = [], rX = [], rY = [], rTh = [], rDel = [], rE = [], rEd = [], rSp = [], rSeg = [], rIdx = [];
+    var tTurn0 = null, tTurn = null;
+    var eW = [], p1x = [], p1y = [], p2x = [], p2y = [];   /* working e / swath lookup */
+    var i, j, nsub, sPath, ci, fi, thref, ex, ey, ect, psiE, dcmd, xm, ym;
+    var xf, yf, exf, eyf, seg, Lturn = ps.Lturn, Stot = ps.Stot;
+    var turnMax = 0, done = false, settleDist = -1;
+
+    for (step = 0; step < MAXSTEP && !done; step++){
+      nsx = RHO * nsx + INN * rng() * sig;
+      nsy = RHO * nsy + INN * rng() * sig;
+      xm = x + nsx; ym = y + nsy;
+
+      ci = nearest(ps, x, y, idx, adv);
+      idx = ci;
+      sPath = ps.ss[ci];
+
+      if (st.ctrl === 'pp'){
+        var sLa = Math.min(Stot, sPath + st.ld);
+        /* 이분 탐색: ss[j] >= sLa */
+        var lo = 0, hi = ps.n - 1, mid;
+        while (lo < hi){ mid = (lo + hi) >> 1; if (ps.ss[mid] < sLa) lo = mid + 1; else hi = mid; }
+        var alpha = wrap(Math.atan2(ps.ys[lo] - ym, ps.xs[lo] - xm) - th);
+        dcmd = Math.atan(2 * LWB * Math.sin(alpha) / st.ld);
+      } else {
+        xf = xm + LWB * Math.cos(th); yf = ym + LWB * Math.sin(th);
+        fi = nearest(ps, xf, yf, idx, adv);
+        thref = ps.ths[fi];
+        ex = xf - ps.xs[fi]; ey = yf - ps.ys[fi];
+        ect = ex * Math.sin(thref) - ey * Math.cos(thref);
+        psiE = wrap(thref - th);
+        dcmd = psiE + Math.atan(st.kk * ect / v);
+      }
+      if (dcmd > DMAX) dcmd = DMAX;
+      if (dcmd < -DMAX) dcmd = -DMAX;
+
+      for (nsub = 0; nsub < NSUB; nsub++){
+        delta += (dcmd - delta) * Math.min(1, DT / TAU);
+        th += v / LWB * Math.tan(delta) * DT;
+        x += v * Math.cos(th) * DT;
+        y += v * Math.sin(th) * DT;
+        t += DT;
+      }
+
+      ci = nearest(ps, x, y, idx, adv);
+      idx = ci;
+      sPath = ps.ss[ci];
+      thref = ps.ths[ci];
+      ex = x - ps.xs[ci]; ey = y - ps.ys[ci];
+      var eDisp = ex * Math.sin(thref) - ey * Math.cos(thref);   /* 뒤축 횡오차(오른쪽 +) */
+      if (st.ctrl === 'pp'){
+        ect = eDisp;
+      } else {
+        xf = x + LWB * Math.cos(th); yf = y + LWB * Math.sin(th);
+        fi = nearest(ps, xf, yf, ci, adv);
+        var tr2 = ps.ths[fi];
+        exf = xf - ps.xs[fi]; eyf = yf - ps.ys[fi];
+        ect = exf * Math.sin(tr2) - eyf * Math.cos(tr2);
+      }
+      seg = sPath <= LF + 1e-9 ? 0 : (sPath >= LF + Lturn - 1e-9 ? 2 : 1);
+
+      rT.push(t); rSd.push((step + 1) * DT_CTRL * v); rX.push(x); rY.push(y); rTh.push(th);
+      rDel.push(delta); rE.push(ect); rEd.push(eDisp); rSp.push(sPath); rSeg.push(seg); rIdx.push(ci);
+
+      if (seg === 0){
+        if (sPath <= LF - 15 + 1e-9){
+          eW.push(ect);
+          if (settleDist < 0 && Math.abs(ect) < 0.02) settleDist = (step + 1) * DT_CTRL * v;
+        }
+        p1x.push(x); p1y.push(y);
+      } else if (seg === 2){
+        p2x.push(x); p2y.push(y);
+      }
+      if (seg === 1 && Math.abs(ect) > turnMax) turnMax = Math.abs(ect);
+
+      if (tTurn0 === null && sPath >= LF - 1e-9) tTurn0 = t;
+      if (tTurn === null && sPath >= LF + Lturn - 1e-9) tTurn = t - tTurn0;
+      if (sPath >= Stot - 1.0 || x <= -0.5) done = true;
+    }
+
+    /* 지표 */
+    var sum2 = 0, mx = 0;
+    for (i = 0; i < eW.length; i++){
+      sum2 += eW[i] * eW[i];
+      if (Math.abs(eW[i]) > mx) mx = Math.abs(eW[i]);
+    }
+    var rmse = eW.length ? Math.sqrt(sum2 / eW.length) : NaN;
+
+    /* 2패스 x 오름차순으로 뒤집고, 1패스 각 점의 x에서 2패스 y를 선형 보간해 스웨스 겹침/누락 계산 */
+    var p2sx = [], p2sy = [], i2;
+    for (i2 = p2x.length - 1; i2 >= 0; i2--){ p2sx.push(p2x[i2]); p2sy.push(p2y[i2]); }
+    var ovPx = 0, gpPx = 0, nx = 0, jj = 0;
+    if (p2sx.length >= 2){
+      for (i2 = 0; i2 < p1x.length; i2++){
+        var xx = p1x[i2];
+        if (xx < p2sx[0] || xx > p2sx[p2sx.length - 1]) continue;
+        while (jj < p2sx.length - 2 && p2sx[jj + 1] < xx) jj++;
+        var dx2 = p2sx[jj + 1] - p2sx[jj];
+        var tt = dx2 > 1e-9 ? (xx - p2sx[jj]) / dx2 : 0;
+        var y2i = p2sy[jj] + tt * (p2sy[jj + 1] - p2sy[jj]);
+        var dy = Math.abs(y2i - p1y[i2]);
+        ovPx += Math.max(0, st.W - dy);
+        gpPx += Math.max(0, dy - st.W);
+        nx++;
+      }
+    }
+    var ov = nx ? ovPx / nx / st.W * 100 : 0;
+    var gap = nx ? gpPx / nx / st.W * 100 : 0;
+
+    var Tturn = (tTurn !== null && tTurn > 0) ? tTurn : (Math.PI * ps.R / v);
+    var we = st.W * (1 - ov / 100);
+    var Ltot = A_HA * 10000 / we;
+    var Trun = Ltot / v;
+    var nPass = Math.ceil(WF / st.W);
+    var Ttotal = Trun + (nPass - 1) * Tturn;
+    var Ce = A_HA / (Ttotal / 3600);
+    var Ca = st.W * st.v / 10;
+    var eta = Ce / Ca;
+
+    return {ps: ps, R: ps.R, Lturn: Lturn, Stot: Stot, turnTime: Tturn, turnMax: turnMax * 100,
+            rT: rT, rSd: rSd, rX: rX, rY: rY, rTh: rTh, rDel: rDel, rE: rE, rEd: rEd,
+            rSp: rSp, rSeg: rSeg, rIdx: rIdx,
+            rmse: rmse * 100, mx: mx * 100, ov: ov, gap: gap,
+            settleDist: settleDist,
+            Ce: Ce, Ca: Ca, eta: eta, nPass: nPass, Trun: Trun, Ttotal: Ttotal, done: done};
+  }
+
+  /* ---------- 상태 · 시나리오 ---------- */
+  var PRESETS = {
+    normal:  {ctrl: 'pp', ld: 4, kk: 1.0, v: 8,  sig: 1.5, e0: 10, W: 8},
+    shade:   {ctrl: 'pp', ld: 4, kk: 1.0, v: 6,  sig: 10,  e0: 10, W: 8},
+    osc:     {ctrl: 'pp', ld: 1, kk: 1.0, v: 13, sig: 2.5, e0: 20, W: 8},
+    fast:    {ctrl: 'pp', ld: 4, kk: 1.0, v: 16, sig: 4,   e0: 30, W: 6},
+    stanley: {ctrl: 'st', ld: 4, kk: 1.0, v: 6,  sig: 1.5, e0: 10, W: 8}
+  };
+  var KEYS = ['ld', 'kk', 'v', 'sig', 'e0', 'W'];
+  var state = {ctrl: 'pp', ld: 4, kk: 1.0, v: 8, sig: 1.5, e0: 10, W: 8, preset: 'normal'};
+  function copyPreset(key){
+    var p = PRESETS[key], s = {preset: key, ctrl: p.ctrl};
+    for (var i = 0; i < KEYS.length; i++) s[KEYS[i]] = p[KEYS[i]];
+    return s;
+  }
+
+  var el = function(id){ return document.getElementById(id); };
+  var c1 = el('c1'), c2 = el('c2');
+  var res = null;
+
+  /* ---------- 수치 서식 ---------- */
+  function minus(s){ return String(s).replace('-', '−'); }
+  function f0(v){ return minus(String(Math.round(v))); }
+  function f1(v){ return minus((Math.round(v * 10) / 10).toFixed(1)); }
+  function f2(v){ return minus((Math.round(v * 100) / 100).toFixed(2)); }
+  function niceStep(x){
+    if (x <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(x)));
+    var n = x / p;
+    var c = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < c.length; i++) if (n <= c[i] + 1e-9) return c[i] * p;
+    return 10 * p;
+  }
+  function niceCeil(v){
+    if (v <= 0) return 0;
+    var s = niceStep(v / 2.5);
+    return Math.ceil(v / s - 1e-9) * s;
+  }
+
+  /* ---------- 해설 ---------- */
+  function baseWhy(){ return ' 근거: 스마트농업 아틀라스 18장 '; }
+  function whyPreset(key, r){
+    var st = state;
+    var t = 'U-turn 선회 최대 이탈 ' + f0(r.turnMax) + ' cm';
+    if (key === 'normal'){
+      var sTxt = r.settleDist >= 0 ? ('e₀ ' + st.e0 + ' cm가 AB 진입 후 ' + f0(r.settleDist) + ' m에서 2 cm 아래로 수렴, ') : '';
+      return '정상 RTK 추종 — Pure Pursuit Ld ' + st.ld + ' m·' + st.v + ' km/h·σ ' + st.sig + ' cm: ' + sTxt + 'RMSE ' + f1(r.rmse) +
+        ' cm·최대 ' + f1(r.mx) + ' cm·겹침 ' + f2(r.ov) + '%, ' + t + '. ' + baseWhy() + '18.2.6절 δ=arctan(2L sinα/Ld)·심화 18-B.';
+    }
+    if (key === 'shade'){
+      return '과수원 음영 — σ ' + st.sig + ' cm·' + st.v + ' km/h: 수관 아래 RTK 흔들림이 그대로 추종 오차로 옮겨 RMSE ' + f1(r.rmse) + ' cm·최대 ' + f1(r.mx) +
+        ' cm·겹침 ' + f2(r.ov) + '%(누락 ' + f2(r.gap) + '%), ' + t + '·능률 ' + f2(r.Ce) + ' ha/h. ' + baseWhy() + '18.2.4절 GNSS 음영 대응(IMU·LiDAR 보완).';
+    }
+    if (key === 'osc'){
+      var wn = Math.SQRT2 * (st.v / 3.6) / st.ld;
+      return 'Look-ahead 과소(발진) — Ld ' + st.ld + ' m·' + st.v + ' km/h: ωn = √2·v/Ld ≈ ' + f1(wn) + ' rad/s로 조향 지연(τ 0.2 s)에 비해 응답이 너무 빨라 ' +
+        '±' + f0(r.mx) + ' cm 발진, RMSE ' + f1(r.rmse) + ' cm·겹침 ' + f2(r.ov) + '%, ' + t + '. ' + baseWhy() + '18.2.6절 “Ld가 짧으면 조향이 떨린다”.';
+    }
+    if (key === 'fast'){
+      return '고속 주행 이탈 — ' + st.v + ' km/h·W ' + st.W + ' m: 작업폭이 2Rmin 7.1 m보다 좁아 반지름 ' + f1(r.R) + ' m인 U-turn 반원을 최대 조향 35°(Rmin 3.57 m)로 따라가지 못해 ' +
+        t + '·겹침 ' + f2(r.ov) + '%·누락 ' + f2(r.gap) + '%, σ ' + st.sig + ' cm·e₀ ' + st.e0 + ' cm로 RMSE ' + f1(r.rmse) + ' cm. ' + baseWhy() + '심화 18-C §3(U-turn 폭 2Rmin+여유).';
+    }
+    if (key === 'stanley'){
+      var ppr = simulate({ctrl: 'pp', ld: 4, kk: 1, v: st.v, sig: st.sig, e0: st.e0, W: st.W});
+      return 'Stanley 정밀 추종 — k ' + f1(st.kk) + '·' + st.v + ' km/h: 앞축 횡오차와 헤딩 오차를 함께 보정해 RMSE ' + f1(r.rmse) + ' cm·최대 ' + f1(r.mx) +
+        ' cm(같은 조건 Pure Pursuit Ld 4 m ' + f1(ppr.rmse) + ' cm보다 작음)·겹침 ' + f2(r.ov) + '%, ' + t + '. ' + baseWhy() + '18.2.6절 δ=ψe+arctan(k e_ct/v).';
+    }
+    return '';
+  }
+  function autoWhy(st, r){
+    var ctrlTxt = st.ctrl === 'pp' ? ('Pure Pursuit Ld ' + st.ld + ' m') : ('Stanley k ' + f1(st.kk) + ' s⁻¹');
+    return '직접 설정 — ' + ctrlTxt + '·' + st.v + ' km/h·σ ' + st.sig + ' cm·e₀ ' + st.e0 + ' cm·W ' + st.W + ' m → RMSE ' + f1(r.rmse) +
+      ' cm·최대 ' + f1(r.mx) + ' cm·겹침 ' + f2(r.ov) + '%(누락 ' + f2(r.gap) + '%)·능률 ' + f2(r.Ce) + ' ha/h(η ' + f2(r.eta) + '), U-turn 선회 최대 이탈 ' +
+      f0(r.turnMax) + ' cm. ' + baseWhy() + '18.2.6절(δ=arctan(2L sinα/Ld)·δ=ψe+arctan(k e_ct/v))·심화 18-B·18-C.';
+  }
+  function whyFull(){
+    return (state.preset && PRESETS[state.preset]) ? whyPreset(state.preset, res) : autoWhy(state, res);
+  }
+
+  /* ---------- DOM 반영 ---------- */
+  function paintMetrics(r){
+    el('mRmse').textContent = f1(r.rmse);
+    el('mRmseSub').textContent = 'AB 0–85 m';
+    el('mMax').textContent = f1(r.mx);
+    el('mMaxSub').textContent = state.e0 > 0 ? ('e₀ ' + state.e0 + ' cm 포함') : '초기 이탈 0';
+    el('mOv').textContent = f2(r.ov);
+    el('mOvSub').textContent = '누락 ' + f2(r.gap) + '%';
+    el('mCap').textContent = f2(r.Ce);
+    el('mCapSub').textContent = '선회 포함·η ' + f2(r.eta);
+  }
+  function paintCaps(r){
+    el('cap1a').textContent = 'U-turn R ' + f1(r.R) + ' m · 선회 ' + f0(r.turnMax) + ' cm';
+    var E = (res._devScale && res._sc) ? Math.round(res._devScale / res._sc) : 8;
+    el('cap1b').textContent = '1패스→U-turn→2패스 · 과장 ×' + E;
+    el('cap2a').textContent = 'RMSE ' + f1(r.rmse) + ' · 최대 ' + f1(r.mx) + ' cm';
+    var tt = LF / (state.v / 3.6);
+    el('cap2b').textContent = '100 m = ' + f0(tt) + ' s @' + state.v + ' km/h';
+  }
+  function paintWhy(r){ el('whyText').textContent = whyFull(); }
+
+  function setFill(input){
+    var min = +input.min, max = +input.max, v = +input.value;
+    input.style.setProperty('--p', ((v - min) / (max - min) * 100).toFixed(2) + '%');
+  }
+  function syncInputs(){
+    el('ld').value = state.ld;
+    el('kk').value = state.kk;
+    el('v').value = state.v;
+    el('sig').value = state.sig;
+    el('e0').value = state.e0;
+    el('ww').value = state.W;
+    KEYS.forEach(function(id){ setFill(el(id === 'W' ? 'ww' : id)); });
+    el('ldOut').innerHTML = f1(state.ld) + ' <i>m</i>';
+    el('kkOut').innerHTML = f1(state.kk) + ' <i>s⁻¹</i>';
+    el('vOut').innerHTML = f1(state.v) + ' <i>km/h</i>';
+    el('sigOut').innerHTML = f1(state.sig) + ' <i>cm</i>';
+    el('e0Out').innerHTML = f0(state.e0) + ' <i>cm</i>';
+    el('wwOut').innerHTML = f1(state.W) + ' <i>m</i>';
+    el('ctlLd').classList.toggle('dim', state.ctrl !== 'pp');
+    el('ctlK').classList.toggle('dim', state.ctrl !== 'st');
+    var segs = document.querySelectorAll('.seg-btn');
+    for (var i = 0; i < segs.length; i++){
+      segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-ctrl') === state.ctrl ? 'true' : 'false');
+    }
+    paintChips();
+  }
+
+  var chipEls = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var scenBox = el('scenBox');
+  function paintChips(){
+    for (var i = 0; i < chipEls.length; i++){
+      chipEls[i].setAttribute('aria-pressed', chipEls[i].getAttribute('data-preset') === state.preset ? 'true' : 'false');
+    }
+    scenBox.classList.toggle('custom', !state.preset);
+  }
+
+  /* ---------- 캔버스 공통 ---------- */
+  function sizeCanvas(cv){
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv._w = w; cv._h = h; cv._ctx = ctx;
+  }
+  function theme(){
+    var cs = getComputedStyle(document.documentElement);
+    var C = {};
+    ['tr', 'ec', 'sig', 'ref', 'grid', 'ann', 'axis', 'zone'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--c-' + k).trim() || cs.getPropertyValue('--' + k).trim();
+    });
+    ['text', 'quiet', 'card', 'ok', 'warn', 'bad'].forEach(function(k){
+      C[k] = cs.getPropertyValue('--' + k).trim();
+    });
+    return C;
+  }
+  var FONT = 'Pretendard, system-ui, sans-serif';
+
+  /* 왼쪽: AB 선 + 헤드랜드 U-turn 평면도 (이탈 과장) */
+  function drawPlan(C){
+    var ctx = c1._ctx, Wc = c1._w, Hc = c1._h, i, k;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, Wc, Hc);
+    var ps = res.ps, st = state;
+    var W = st.W;
+    var X0 = LF - 3.2 * W, X1 = LF + 0.9 * W + 2.0;
+    var padL = 3, padR = 3, padT = 6, padB = 6;
+    var sc = Math.min((Wc - padL - padR) / (X1 - X0), (Hc - padT - padB) / (W * 1.75));
+    var cy = Hc / 2, midY = W / 2;
+    var mx = function(x){ return padL + (x - X0) * sc + Math.max(0, (Wc - padL - padR) - (X1 - X0) * sc) / 2; };
+    var my = function(y){ return cy - (y - midY) * sc; };
+
+    /* 밭머리 영역 (x > LF) */
+    var xB = mx(LF);
+    ctx.fillStyle = C.zone;
+    ctx.fillRect(xB, 0, Wc - xB, Hc);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = C.ann; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xB, 1); ctx.lineTo(xB, Hc - 1); ctx.stroke();
+    ctx.restore();
+
+    /* 참조 경로 (점선) */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, Wc, Hc); ctx.clip();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = C.ref; ctx.lineWidth = 1.3; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    var started = false;
+    for (i = 0; i < ps.n; i += 2){
+      var X = mx(ps.xs[i]), Y = my(ps.ys[i]);
+      if (X < -6 || X > Wc + 6) { started = false; continue; }
+      if (!started){ ctx.moveTo(X, Y); started = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* 궤적: 이탈 과장 배율 */
+    var n = res.rIdx.length, maxDev = 0;
+    for (i = 0; i < n; i++){
+      k = res.rIdx[i];
+      if (mx(ps.xs[k]) >= -20 && mx(ps.xs[k]) <= Wc + 20){
+        if (Math.abs(res.rEd[i]) > maxDev) maxDev = Math.abs(res.rEd[i]);
+      }
+    }
+    var devScale = 8 * sc;
+    var Moff = 0.88 * sc * W / 2;   /* 표시 반경(반원)의 0.88배: 큰 이탈은 부드럽게 포화해 자기교차를 막음 */
+    res._devScale = devScale; res._sc = sc;
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, Wc, Hc); ctx.clip();
+    ctx.strokeStyle = C.tr; ctx.lineWidth = Wc < 260 ? 1.8 : 2.4;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    var pen = false;
+    for (i = 0; i < n; i++){
+      k = res.rIdx[i];
+      var xr = mx(ps.xs[k]);
+      if (xr < -14 || xr > Wc + 14){ if (pen){ pen = false; } continue; }
+      var k0 = k > 0 ? k - 1 : k, k1 = k < ps.n - 1 ? k + 1 : k;
+      var tx = mx(ps.xs[k1]) - mx(ps.xs[k0]);
+      var ty = my(ps.ys[k1]) - my(ps.ys[k0]);
+      var tl = Math.hypot(tx, ty) || 1;
+      tx /= tl; ty /= tl;
+      var raw = devScale * res.rEd[i];
+      var off = Moff * raw / Math.sqrt(Moff * Moff + raw * raw);
+      var px = mx(ps.xs[k]) + off * (-ty);
+      var py = my(ps.ys[k]) + off * (tx);
+      if (!pen){ ctx.moveTo(px, py); pen = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 오른쪽: AB 직진 100 m의 횡오차 e_ct(cm) */
+  function drawErr(C){
+    var ctx = c2._ctx, Wc = c2._w, Hc = c2._h, i;
+    if (!ctx || !res) return;
+    ctx.clearRect(0, 0, Wc, Hc);
+    var nar = Wc < 235;
+    var fs = nar ? 7.5 : 10;
+    var Lp = nar ? 22 : 34, Rp = nar ? 5 : 10, Tp = nar ? 5 : 8, Bp = nar ? 13 : 20;
+    var pw = Wc - Lp - Rp, ph = Hc - Tp - Bp;
+    if (pw < 10) return;
+
+    /* pass 1 데이터 (seg 0) */
+    var n = res.rSd.length, i0 = 0, i1 = -1, maxAbs = 0, minE = 0, maxE = 0;
+    for (i = 0; i < n; i++){
+      if (res.rSeg[i] !== 0) break;
+      i1 = i;
+      var val = res.rE[i] * 100;
+      if (Math.abs(val) > maxAbs) maxAbs = Math.abs(val);
+      if (val < minE) minE = val;
+      if (val > maxE) maxE = val;
+    }
+    if (i1 < 0) return;
+    var yMax = Math.max(5, niceCeil(Math.max(maxAbs * 1.15, 2)));
+    var X = function(s){ return Lp + Math.min(Math.max(s, 0), LF) / LF * pw; };
+    var Y = function(v){ return Tp + ph / 2 - v / yMax * (ph / 2); };
+
+    /* 선회 준비 구간 음영 (85~100 m) */
+    ctx.fillStyle = C.zone;
+    ctx.fillRect(X(85), Tp, X(100) - X(85), ph);
+
+    /* 격자·눈금 */
+    ctx.lineWidth = 1;
+    ctx.font = '500 ' + fs + 'px ' + FONT;
+    var yt = [yMax, yMax / 2, 0, -yMax / 2, -yMax];
+    for (i = 0; i < yt.length; i++){
+      var yy = Y(yt[i]);
+      ctx.strokeStyle = yt[i] === 0 ? C.axis : C.grid;
+      if (yt[i] === 0) ctx.setLineDash([3, 3]); else ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(Lp, yy); ctx.lineTo(Lp + pw, yy); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle = C.quiet;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('+' + f0(yMax), Lp - (nar ? 3 : 5), Y(yMax));
+    ctx.fillText('0', Lp - (nar ? 3 : 5), Y(0));
+    ctx.fillText('−' + f0(yMax), Lp - (nar ? 3 : 5), Y(-yMax));
+
+    /* x 눈금 */
+    ctx.textBaseline = 'top';
+    var xt = [0, 50, 100];
+    for (i = 0; i < xt.length; i++){
+      ctx.textAlign = i === 0 ? 'left' : (i === 2 ? 'right' : 'center');
+      ctx.fillText(String(xt[i]), X(xt[i]), Hc - Bp + (nar ? 3 : 4));
+    }
+
+    /* ±σ 선 */
+    var sg = state.sig;
+    if (sg > 0 && sg < yMax){
+      ctx.save();
+      ctx.setLineDash([3, 2.5]);
+      ctx.strokeStyle = C.sig; ctx.lineWidth = nar ? 1 : 1.2; ctx.globalAlpha = 0.75;
+      ctx.beginPath(); ctx.moveTo(Lp, Y(sg)); ctx.lineTo(Lp + pw, Y(sg)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(Lp, Y(-sg)); ctx.lineTo(Lp + pw, Y(-sg)); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* e_ct 곡선 */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(Lp, Tp, pw, ph); ctx.clip();
+    ctx.strokeStyle = C.ec; ctx.lineWidth = nar ? 1.9 : 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (i = 0; i <= i1; i += 1){
+      var px = X(res.rSd[i]), py = Y(res.rE[i] * 100);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* 시작점 */
+    ctx.fillStyle = C.ec;
+    ctx.beginPath(); ctx.arc(X(res.rSd[0]), Y(res.rE[0] * 100), nar ? 2.2 : 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function draw(){
+    if (!res) return;
+    var C = theme();
+    if (c1._ctx) drawPlan(C);
+    if (c2._ctx) drawErr(C);
+  }
+
+  /* ---------- 갱신 흐름 ---------- */
+  function recompute(){
+    res = simulate(state);
+    paintMetrics(res);
+    draw();
+    paintCaps(res);
+    paintWhy(res);
+  }
+  function onSlider(which){
+    state[which] = +el(which === 'W' ? 'ww' : which).value;
+    state.preset = null;
+    syncInputs();
+    recompute();
+  }
+  KEYS.forEach(function(id){
+    el(id === 'W' ? 'ww' : id).addEventListener('input', function(){ onSlider(id); });
+  });
+
+  var segEls = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
+  segEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var c = btn.getAttribute('data-ctrl');
+      if (c === state.ctrl) return;
+      state.ctrl = c;
+      state.preset = null;
+      syncInputs();
+      recompute();
+    });
+  });
+
+  chipEls.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-preset');
+      if (!PRESETS[key]) return;
+      state = copyPreset(key);
+      syncInputs();
+      recompute();
+    });
+  });
+
+  /* 해설 1줄 ↔ 펼침 */
+  var whyBox = el('whyBox'), whyToggle = el('whyToggle'), whyMore = el('whyMore');
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  whyToggle.addEventListener('click', function(){
+    if (wideMQ && wideMQ.matches) return;
+    var open = whyBox.classList.toggle('open');
+    whyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    whyMore.textContent = open ? '접기 ▴' : '더보기 ▾';
+  });
+
+  /* ---------- 수식·해설 시트 ---------- */
+  var sheet = el('helpSheet');
+  function openHelp(){
+    sheet.hidden = false;
+    el('helpClose').focus();
+  }
+  function closeHelp(){
+    sheet.hidden = true;
+    el('helpBtn').focus();
+  }
+  el('helpBtn').addEventListener('click', openHelp);
+  el('helpClose').addEventListener('click', closeHelp);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) closeHelp(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !sheet.hidden) closeHelp();
+  });
+
+  /* resize / theme */
+  if (window.ResizeObserver){
+    var ro = new ResizeObserver(function(){
+      sizeCanvas(c1); sizeCanvas(c2); draw(); paintCaps(res);
+    });
+    ro.observe(c1); ro.observe(c2);
+  } else {
+    window.addEventListener('resize', function(){ sizeCanvas(c1); sizeCanvas(c2); draw(); paintCaps(res); });
+  }
+  if (window.matchMedia){
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', function(){ draw(); });
+  }
+
+  /* init */
+  state = copyPreset('normal');
+  sizeCanvas(c1); sizeCanvas(c2);
+  syncInputs();
+  recompute();
+
+  /* debug hook (검수용) */
+  window.__lab18 = {
+    simulate: simulate, get state(){ return state; }, get res(){ return res; },
+    setState: function(o){ for (var k in o) state[k] = o[k]; state.preset = null; syncInputs(); recompute(); }
+  };
+})();
+</script>
+</body>
+</html>
